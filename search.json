@@ -4,18 +4,18 @@
     "href": "reports-and-exports.html",
     "title": "Reports and exported tables (page 5)",
     "section": "",
-    "text": "Page 5 of the app, Report export, gives you the results to keep: two reports and the tables of the data. Everything on this page uses one final normalization method.",
+    "text": "Page 5 of the app, Report export, gives you the results to keep: two reports (the box Report, left) and the tables of the data (the box Export tabular data, next to it). The reports use one normalization method; the tables can be exported for several.",
     "crumbs": [
       "5 Report export",
       "Reports and exported tables"
     ]
   },
   {
-    "objectID": "reports-and-exports.html#final-normalization-method",
-    "href": "reports-and-exports.html#final-normalization-method",
+    "objectID": "reports-and-exports.html#normalization-method-of-the-reports",
+    "href": "reports-and-exports.html#normalization-method-of-the-reports",
     "title": "Reports and exported tables (page 5)",
-    "section": "Final normalization method",
-    "text": "Final normalization method\nChoose the method first; the buttons stay greyed out until you do. Best is the method with the lowest median RSD% among the QC replicates (here Multivariate (PCA)), and each option shows its median RSD%:\n\n\n\n\n\n\nChoose another method when, for example, 3.8 shows that it works clearly better for the compounds you are most interested in.",
+    "section": "Normalization method of the reports",
+    "text": "Normalization method of the reports\n\nChoose the method first; the report buttons stay greyed out until you do. Each option shows its median RSD% among the QC replicates:\n\n\n\n\n\n\nChoose another method when, for example, 3.9 shows that it works clearly better for the compounds you are most interested in.",
     "crumbs": [
       "5 Report export",
       "Reports and exported tables"
@@ -26,7 +26,7 @@
     "href": "reports-and-exports.html#reports",
     "title": "Reports and exported tables (page 5)",
     "section": "Reports",
-    "text": "Reports\n\n\n\n\n\n\n\n\nButton\nReport\nFor\n\n\n\n\nQC/QA report (html)\nthe internal report: all quality-control steps, tables and interactive figures, as on pages 2–4 of the app\nchecking and documenting the processing\n\n\nSummary report (pdf)\nthe external report: the project, the methods and the results in a few pages\nsharing the results\n\n\n\nThe buttons are in the box Report at the top of the page, next to the normalization method. A progress bar shows how far the report is. When it is ready, it is shown in Preview report, the wide box below, in its own tab: QC/QA report (html) or Summary report (pdf), each with its download button in the upper right corner (Download HTML report, Download PDF report). The reports name the settings that were used, so they document the processing.",
+    "text": "Reports\n\n\n\n\n\n\n\n\nButton\nReport\nFor\n\n\n\n\nQC/QA report (html)\nthe internal report: all quality-control steps, tables and interactive figures, as on pages 2–4 of the app\nchecking and documenting the processing\n\n\nSummary report (pdf)\nthe external report: the project, the methods and the results in a few pages\nsharing the results\n\n\n\nThe buttons are in the box Report, under the normalization method. A progress bar shows how far the report is. When it is ready, its download button next to it (Download HTML report, Download PDF report) is no longer greyed out. The reports name the settings that were used, so they document the processing.\nIn the QC/QA report, click a figure with a compound list (e.g. 4.5 or 4.6) to use the arrow keys there: it gets a thin blue outline, and up / down go to the previous / next compound. Left / right switch the modes where a figure has two (4.5, 4.7, and the view in 3.12), otherwise they also go through the compounds. Only the outlined figure reacts to the keys.",
     "crumbs": [
       "5 Report export",
       "Reports and exported tables"
@@ -37,7 +37,7 @@
     "href": "reports-and-exports.html#exported-tables",
     "title": "Reports and exported tables (page 5)",
     "section": "Exported tables",
-    "text": "Exported tables\nExport data into tables, in the box Export tabular data at the top right, writes five Excel files for the final method (and each of their sheets as a .csv file), ready to download:\n\n\n\nFile\nContent\n\n\n\n\n….norm.xlsx\nnormalized peak areas of all features (also non-targeted)\n\n\n….norm_blk.xlsx\nthe same after blank subtraction\n\n\n….conc.xlsx\nconcentrations of the targeted compounds: QCs, study samples and blanks\n\n\n….conc_all.xlsx\nthe same with all samples, including the calibration samples\n\n\n….history.xlsx\nwhat the processing did with each feature and sample (see Processing history)\n\n\n\nOn SciLifeLab Serve, very large tables (more than 5 million values, e.g. tens of thousands of non-targeted features) are written as .csv files only, with the same layout, since an Excel file of that size takes too much memory to create there. This concerns ….norm and ….norm_blk, and the export box says so in advance. Run locally, QuaNTA always writes the Excel files as well.\nThis is the start of a batch sheet of the concentration table of the example (QuaNTA_example_ESIpos.mvis.conc.xlsx), the feature columns first and then the samples:\n\n\n\n\n\n\nHow to read it\n\nSheets: Full has one row per compound over all batches (average and median of the measured values, the curve used per batch); then one sheet per batch with its limits, statistics, model and Notes, the full text of the note icons of table 4.2.\nStatistics (minimum, maximum, average, median) use the measured values of the study samples only: values replaced by the LOD/LLOQ rules are left out.\nColoured cells in the sample columns are values that were replaced or are above the ULOQ; the last sheet, Legend, explains the colours:",
+    "text": "Exported tables\nExport data into tables, in the box Export tabular data, writes four Excel files for each ticked normalization method (and each of their sheets as a .csv file), ready to download as one .zip file:\n\n\n\nFile\nContent\n\n\n\n\n….norm.xlsx\nnormalized peak areas of all features (also non-targeted)\n\n\n….norm_blk.xlsx\nthe same after blank subtraction (the blanks, when included, not blank-subtracted)\n\n\n….conc.xlsx\nconcentrations of the targeted compounds\n\n\n….history.xlsx\nwhat the processing did with each feature and sample (see Processing history)\n\n\n\nThe options of the box choose the columns of the tables:\n\nNormalization methods: one set of files per ticked method (LOESS is ticked at first).\nColumn order:\n\nKeep original (chosen at first): the injections in the same order as in the input file.\nRearrange columns: the injections in blocks, shown as columns next to the metadata; drag them into the order you want (the leftmost is the first block of the table). At first: QCs, the study sample groups, blanks, calibration points. Within a block, the injections are in batch and injection order. The button in the lower left corner of a block splits an injection type into its groups (its classes, e.g. the QC groups or the calibration levels); each group can then be placed anywhere, and the button of a group joins them again. When the blocks do not fit, the view scrolls sideways.\n\nInclude: the study samples, QCs, blanks and calibration points (all ticked at first). The × of a block leaves it out: a whole injection type, or only that group. When some groups of a type are left out, its box is orange with “(✓)”; ticking the box again brings all its groups back.\nFile formats: Excel (.xlsx), CSV (one .csv file per sheet, without the Legend sheet), or both (both ticked at first).\n\nWith outlier removal off (processing settings), the outlier injections found by the internal standards (3.3) stay in the data: in the tables, their names are in red and the row IS outlier (not removed) gives the number of outlying internal standards. The history file has a sheet Settings with the processing settings of the results.\nDownload parameters (.yml) under the export saves these options with the processing settings, in the same file as on page 1; loading the file sets them again.\nOn SciLifeLab Serve, very large tables (more than 55 million values, e.g. 60,000 features in 900 injections) are written as .csv files only, with the same layout, since an Excel file of that size takes too much memory to create there. This concerns the table of peak areas, and the export box says so in advance. Run locally, QuaNTA always writes the Excel files as well.\nThis is the start of a batch sheet of the concentration table of the example (QuaNTA_example_ESIpos.mvis.conc.xlsx), the feature columns first and then the samples:\n\n\n\n\n\n\nHow to read it\n\nSheets: Full has one row per compound over all batches (minimum, maximum, average and median of the measured values of all batches together, the curve used per batch, and the notes of the batches, batches with the same note together); then one sheet per batch with its limits, statistics, model and Notes, the full text of the note icons of table 4.1.\nStatistics (minimum, maximum, average, median) use the measured values of the study samples only: values replaced by the LOD/LLOQ rules are left out.\nBlanks and calibration points are never replaced: their values below the LOD/LLOQ (also those that would be set to the LLOQ) are empty cells with Replace values below the LOD/LLOQ ticked, and n.d. / n.q. without it.\nA compound without a valid curve in a batch (neither the batch’s own nor the global one) that is exported in another batch: in Full, its values in that batch are n.d. (signal below the LOD signal) or n.q. (otherwise), from the LOD signal and LLOQ of the batch, or the global ones. Replaced, they are LLOQ / 4 and LLOQ / 2; without any LLOQ the cells stay empty, noted in the processing history (No LLOQ to impute with).\nColoured cells in the sample columns are values that were replaced, are above the ULOQ, or are capped at the peak of a quadratic curve (the peak is given as “Capped upper conc” in the Slope column, “No cap” for quadratic curves without one); the last sheet, Legend, explains the colours:",
     "crumbs": [
       "5 Report export",
       "Reports and exported tables"
@@ -48,7 +48,7 @@
     "href": "reports-and-exports.html#processing-history",
     "title": "Reports and exported tables (page 5)",
     "section": "Processing history",
-    "text": "Processing history\nSome steps of the processing cannot always be done the usual way, for example a batch without blank samples or a compound without a valid calibration curve in its batch. QuaNTA then uses a fallback (e.g. the blank of all batches, or the global curve) and logs it, as it logs every feature and sample it removes. The same log is shown in three places:\n\nIn the app, page 1, the tab Processing history next to the processing log: the fallbacks and removals of each step, and the full feature and sample tables in a popup.\nIn the internal report, section 1.1, the tabs Feature flow (where the features ended), Fallbacks and removals, Feature history and Sample history.\nIn the exported tables, the file ….history.xlsx (each sheet also as a .csv file).\n\nThe feature history of the example (QuaNTA_example_ESIpos.mvis.history.xlsx), a few targeted compounds:\n\n\n\n\n\n\nHow to read it\n\nOne row per feature of the input file, also those removed on the way, with its Status: where it ended (e.g. Quantified, Kept, Removed (blank filter)).\nA column per step, in the order of the processing: what the step did with the feature (Passed, Removed and why, Not applied). Empty: the step does not concern the feature, or it was removed before.\nCalibration, batch N: the curve used in each batch, its own or the global one, or why the compound was not quantified there.\nThe sheet Sample history does the same for the samples (outliers, vIS correction, replaced IS zeros, the blank subtracted, the calibration of their batch), and Events lists every logged event, with its kind: removed, fallback, changed (a value replaced) or note.\n\n\n\n\n\n\n\nTipReuse the processing\n\n\n\nSave the settings with Download settings (.yml) on page 1. Loading the file later, in the app or with run_quanta.R on the command line, processes new data the same way.",
+    "text": "Processing history\nSome steps of the processing cannot always be done the usual way, for example a batch without blank samples or a compound without a valid calibration curve in its batch. QuaNTA then uses a fallback (e.g. the blank of all batches, or the global curve) and logs it, as it logs every feature and sample it removes. The same log is shown in three places:\n\nIn the app, page 1, the tab Processing history next to the processing log: the fallbacks and removals of each step, and the full feature and sample tables in a popup.\nIn the internal report, section 1.1, the tabs Feature flow (where the features ended), Fallbacks and removals, Feature history and Sample history.\nIn the exported tables, the file ….history.xlsx (each sheet also as a .csv file).\n\nThe feature history of the example (QuaNTA_example_ESIpos.mvis.history.xlsx), a few targeted compounds:\n\n\n\n\n\n\nHow to read it\n\nOne row per feature of the input file, also those removed on the way, with its Status: where it ended (e.g. Quantified, Kept, Removed (blank filter)).\nA column per step, in the order of the processing: what the step did with the feature (Passed, Removed and why, Not applied). Empty: the step does not concern the feature, or it was removed before.\nCalibration, batch N: the curve used in each batch, its own or the global one, or why the compound was not quantified there.\nThe sheet Sample history does the same for the samples (outliers, vIS correction, replaced IS zeros, the blank subtracted, the calibration of their batch), and Events lists every logged event, with its kind: removed, fallback, changed (a value replaced) or note.\n\n\n\n\n\n\n\nTipReuse the processing\n\n\n\nSave the settings with Download parameters on page 1 or Download parameters (.yml) on page 5 (also with the export options). Loading the file later, in the app or with run_quanta.R on the command line, processes new data the same way.",
     "crumbs": [
       "5 Report export",
       "Reports and exported tables"
@@ -57,89 +57,100 @@
   {
     "objectID": "internal-standards.html",
     "href": "internal-standards.html",
-    "title": "Internal standards and outliers (3.1–3.7)",
+    "title": "Internal standards and outliers (3.1–3.8)",
     "section": "",
     "text": "The internal standards (IS) are the backbone of the quality control: they are added in the same amount to every sample, so their peak areas should be the same everywhere. Page 3 of the app, Quality control and normalization, first checks them: which ones fail, which samples are outliers, and how stable they are over the run.",
     "crumbs": [
       "3 Quality control and normalization",
-      "Internal standards and outliers (3.1–3.7)"
+      "Internal standards and outliers (3.1–3.8)"
     ]
   },
   {
     "objectID": "internal-standards.html#internal-standards",
     "href": "internal-standards.html#internal-standards",
-    "title": "Internal standards and outliers (3.1–3.7)",
+    "title": "Internal standards and outliers (3.1–3.8)",
     "section": "3.1 Internal standards",
-    "text": "3.1 Internal standards\nAll internal standards with their retention time, m/z, the RSD% of their raw peak areas over all samples, and the number of samples where they were not found (zero). Failed IS are red. In the app, select a row (or use the arrow keys ↑ / ↓) to show that IS in 3.4 and 3.5.\n\n\n\n\n\n\n\n\n\n\n\n\nTip\n\n\n\n\nA low RSD% (e.g. below 20–30%) means the IS was measured consistently; a high RSD% points to drift, matrix effects or injection problems, which normalization should correct.\nZero values are samples where the IS was not found.",
+    "text": "3.1 Internal standards\nAll internal standards with their retention time, m/z, the RSD% of their raw peak areas over all samples (or the injections of the chosen batch), and the number of samples where they were not found (zero). Failed IS are red. In the app, select a row (or use the arrow keys ↑ / ↓) to show that IS in 3.2 and 3.5 (unless figure 3.12 was clicked last: it then has the arrow keys).\n\n\n\n\n\n\n\n\n\n\n\n\nTip\n\n\n\n\nA low RSD% (e.g. below 20–30%) means the IS was measured consistently; a high RSD% points to drift, matrix effects or injection problems, which normalization should correct.\nZero values are samples where the IS was not found.",
     "crumbs": [
       "3 Quality control and normalization",
-      "Internal standards and outliers (3.1–3.7)"
+      "Internal standards and outliers (3.1–3.8)"
     ]
   },
   {
-    "objectID": "internal-standards.html#failed-internal-standards",
-    "href": "internal-standards.html#failed-internal-standards",
-    "title": "Internal standards and outliers (3.1–3.7)",
-    "section": "3.2 Failed internal standards",
-    "text": "3.2 Failed internal standards\nAn IS fails when more than 10% of the samples have a zero value: it cannot be trusted to normalize the others. Failed IS are removed before normalization. Here 2 of 22 internal standards failed.",
+    "objectID": "internal-standards.html#raw-rsd",
+    "href": "internal-standards.html#raw-rsd",
+    "title": "Internal standards and outliers (3.1–3.8)",
+    "section": "3.2 Raw RSD%",
+    "text": "3.2 Raw RSD%\nThe RSD% of the raw peak areas of one IS (here Cotinine-13C-d3_IS) within each QC group and each sample class, with the number of samples. The QC groups are replicates of the same material, so their RSD% shows the technical variation alone.",
     "crumbs": [
       "3 Quality control and normalization",
-      "Internal standards and outliers (3.1–3.7)"
+      "Internal standards and outliers (3.1–3.8)"
     ]
   },
   {
     "objectID": "internal-standards.html#outlier-samples",
     "href": "internal-standards.html#outlier-samples",
-    "title": "Internal standards and outliers (3.1–3.7)",
+    "title": "Internal standards and outliers (3.1–3.8)",
     "section": "3.3 Outlier samples",
-    "text": "3.3 Outlier samples\nA sample is an outlier when more than 20% of the internal standards deviate by more than 3 standard deviations from their mean (in log scale): something went wrong with the whole sample, e.g. a wrong injection volume. Outlier samples are removed before normalization (4 here). With the processing option Non-calibration samples only, calibration samples are never removed.\n\n\n\n\n\n\n\n\n\n\n\n\nNoteInternal standards not found in a sample\n\n\n\nThe mean and SD of each IS are taken from its non-zero values, and a zero (the IS was not found in that sample) counts as an outlying IS: a sample that misses many IS is an outlier. After the outlier check, the remaining zeros of the IS are replaced, for the normalization only, by the mean of that IS in the same file type (Sample, QC, Standard or Blank), or by its mean in all samples when it has no value in that file type. The processing history lists every replaced zero.",
+    "text": "3.3 Outlier samples\nA sample is an outlier when more than 20% of the internal standards deviate by more than 3 standard deviations from their mean (in log scale): something went wrong with the whole sample, e.g. a wrong injection volume. Outlier samples are removed before normalization (4 here). With the processing option Non-calibration samples only, calibration samples are never removed. With outlier removal off, the outliers are still found and listed here (column Removed: No): they stay in the data, and the exported tables mark them (a row IS outlier (not removed) and the injection name in orange). The mean and SD of each internal standard are those of all injections, also when the data is processed per batch. n outlier IS is the number of outlying internal standards, of all of them.\n\n\n\n\n\n\n\n\n\n\n\n\nNoteInternal standards not found in a sample\n\n\n\nThe mean and SD of each IS are taken from its non-zero values, and a zero (the IS was not found in that sample) counts as an outlying IS: a sample that misses many IS is an outlier. After the outlier check, the remaining zeros of the IS are replaced, for the normalization only, by the mean of that IS in the same file type (Sample, QC, Standard or Blank), or by its mean in all samples when it has no value in that file type. The processing history lists every replaced zero.",
     "crumbs": [
       "3 Quality control and normalization",
-      "Internal standards and outliers (3.1–3.7)"
+      "Internal standards and outliers (3.1–3.8)"
     ]
   },
   {
-    "objectID": "internal-standards.html#raw-rsd-of-the-selected-is",
-    "href": "internal-standards.html#raw-rsd-of-the-selected-is",
-    "title": "Internal standards and outliers (3.1–3.7)",
-    "section": "3.4 Raw RSD% of the selected IS",
-    "text": "3.4 Raw RSD% of the selected IS\nThe RSD% of the raw peak areas of one IS (here Cotinine-13C-d3_IS) within each QC group and each sample class, with the number of samples. The QC groups are replicates of the same material, so their RSD% shows the technical variation alone.",
+    "objectID": "internal-standards.html#failed-internal-standards",
+    "href": "internal-standards.html#failed-internal-standards",
+    "title": "Internal standards and outliers (3.1–3.8)",
+    "section": "3.4 Failed internal standards",
+    "text": "3.4 Failed internal standards\nAn IS fails when more than 10% of the samples have a zero value: it cannot be trusted to normalize the others. Failed IS are removed before normalization. Here 2 of 22 internal standards failed.",
     "crumbs": [
       "3 Quality control and normalization",
-      "Internal standards and outliers (3.1–3.7)"
+      "Internal standards and outliers (3.1–3.8)"
     ]
   },
   {
-    "objectID": "internal-standards.html#distribution-of-the-selected-is",
-    "href": "internal-standards.html#distribution-of-the-selected-is",
-    "title": "Internal standards and outliers (3.1–3.7)",
-    "section": "3.5 Distribution of the selected IS",
-    "text": "3.5 Distribution of the selected IS\nThe raw peak areas of the selected IS by sample group (left) and along the injection order (right). Outlier samples are drawn as crosses.\n\n\n\n\n\n\n\n\n\n\n\n\nTip\n\n\n\n\nThe boxes should be at the same height in all groups: the IS was added in the same amount everywhere. A group clearly higher or lower suggests a matrix effect in that group.\nAlong the injection order, the points should form a flat band. A slope or a jump (e.g. at a new batch) is instrument drift, which the normalization corrects.",
+    "objectID": "internal-standards.html#distribution-of-intensities-of-the-internal-standards",
+    "href": "internal-standards.html#distribution-of-intensities-of-the-internal-standards",
+    "title": "Internal standards and outliers (3.1–3.8)",
+    "section": "3.5 Distribution of intensities of the internal standards",
+    "text": "3.5 Distribution of intensities of the internal standards\nThe raw peak areas of the selected IS by sample group (left) and along the injection order (right). Outlier samples are drawn as crosses.\n\n\n\n\n\n\n\n\n\n\n\n\nTip\n\n\n\n\nThe boxes should be at the same height in all groups: the IS was added in the same amount everywhere. A group clearly higher or lower suggests a matrix effect in that group.\nAlong the injection order, the points should form a flat band. A slope or a jump (e.g. at a new batch) is instrument drift, which the normalization corrects.",
     "crumbs": [
       "3 Quality control and normalization",
-      "Internal standards and outliers (3.1–3.7)"
+      "Internal standards and outliers (3.1–3.8)"
     ]
   },
   {
-    "objectID": "internal-standards.html#volumetric-internal-standard",
-    "href": "internal-standards.html#volumetric-internal-standard",
-    "title": "Internal standards and outliers (3.1–3.7)",
-    "section": "3.6 Volumetric internal standard",
-    "text": "3.6 Volumetric internal standard\nThe volumetric IS (vIS) is added to the final extract just before injection; its peak area shows how constant the injected volume was. The bars are its raw peak area in each sample along the injection order; the table gives its RSD% within groups of samples.\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nTip\n\n\n\n\nA flat row of bars and a low RSD% mean a constant volume. Single low bars are samples with less volume (or a failed injection); the processing option Pre-normalize by the volumetric IS corrects for this.",
+    "objectID": "internal-standards.html#volumetric-internal-standards",
+    "href": "internal-standards.html#volumetric-internal-standards",
+    "title": "Internal standards and outliers (3.1–3.8)",
+    "section": "3.6 Volumetric internal standards",
+    "text": "3.6 Volumetric internal standards\nThe volumetric IS (vIS) is added to the final extract just before injection; its peak area shows how constant the injected volume was. The bars are its raw peak area in each sample along the injection order.\n\n\n\n\n\n\n\n\n\n\n\n\nTip\n\n\n\n\nA flat row of bars means a constant volume. Single low bars are samples with less volume (or a failed injection); the processing option Pre-normalize by the volumetric IS corrects for this.",
     "crumbs": [
       "3 Quality control and normalization",
-      "Internal standards and outliers (3.1–3.7)"
+      "Internal standards and outliers (3.1–3.8)"
+    ]
+  },
+  {
+    "objectID": "internal-standards.html#rsd-of-the-volumetric-internal-standards",
+    "href": "internal-standards.html#rsd-of-the-volumetric-internal-standards",
+    "title": "Internal standards and outliers (3.1–3.8)",
+    "section": "3.7 RSD% of the volumetric internal standards",
+    "text": "3.7 RSD% of the volumetric internal standards\nThe RSD% of the raw vIS peak areas within groups of samples: all samples, also the outliers and the calibration samples (not only those shown in 3.6). A low RSD% means a constant volume in that group.",
+    "crumbs": [
+      "3 Quality control and normalization",
+      "Internal standards and outliers (3.1–3.8)"
     ]
   },
   {
     "objectID": "internal-standards.html#internal-standards-over-the-sequence",
     "href": "internal-standards.html#internal-standards-over-the-sequence",
-    "title": "Internal standards and outliers (3.1–3.7)",
-    "section": "3.7 Internal standards over the sequence",
-    "text": "3.7 Internal standards over the sequence\nThe peak areas of all (non-failed) internal standards per sample along the injection order, stacked, with a LOESS trend of their total. The app has two panels to compare: here the raw values (top) and after the best normalization, Multivariate (PCA) (bottom).\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nTip\n\n\n\n\nRaw: the height of the stacks follows the instrument response; a trend in the LOESS line is drift over the run.\nNormalized: the stacks should become even and the trend flat. If they do not, the normalization did not correct the drift well; compare the methods in 3.8.",
+    "title": "Internal standards and outliers (3.1–3.8)",
+    "section": "3.8 Internal standards over the sequence",
+    "text": "3.8 Internal standards over the sequence\nThe peak areas of all (non-failed) internal standards per sample along the injection order, stacked, with a LOESS trend of their total. The app has two panels to compare: here the raw values (top) and after LOESS normalization (bottom).\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nTip\n\n\n\n\nRaw: the height of the stacks follows the instrument response; a trend in the LOESS line is drift over the run.\nNormalized: the stacks should become even and the trend flat. If they do not, the normalization did not correct the drift well; compare the methods in 3.9.",
     "crumbs": [
       "3 Quality control and normalization",
-      "Internal standards and outliers (3.1–3.7)"
+      "Internal standards and outliers (3.1–3.8)"
     ]
   },
   {
@@ -157,7 +168,7 @@
     "href": "data-overview.html#samples-by-category",
     "title": "2. Data overview",
     "section": "2.1 Samples by category",
-    "text": "2.1 Samples by category\nEvery sample by its category (from the File type row) and class. The calibration samples are counted together here; their levels are in 2.2.\n\n\n\n\n\n\n\n\n\n\n\n\nTip\n\n\n\n\nCheck the categories: blanks, calibration samples (CalCurve), QCs and study samples (Sample). A QC counted as a study sample, or a blank missing, means a wrong File type in the file.\nQC classes are the QC materials; at least two replicates of a class are needed for the RSD% in 3.8 and for choosing the best normalization.",
+    "text": "2.1 Samples by category\nEvery sample by its category (from the File type row) and class. The calibration samples are counted together here; their levels are in 2.2.\n\n\n\n\n\n\n\n\n\n\n\n\nTip\n\n\n\n\nCheck the categories: blanks, calibration samples (CalCurve), QCs and study samples (Sample). A QC counted as a study sample, or a blank missing, means a wrong File type in the file.\nQC classes are the QC materials; at least two replicates of a class are needed for the RSD% in 3.9.",
     "crumbs": [
       "2 Data overview"
     ]
@@ -183,11 +194,11 @@
     ]
   },
   {
-    "objectID": "data-overview.html#features-by-mz-and-retention-time",
-    "href": "data-overview.html#features-by-mz-and-retention-time",
+    "objectID": "data-overview.html#the-distribution-of-analytes-across-mz-and-retention-time",
+    "href": "data-overview.html#the-distribution-of-analytes-across-mz-and-retention-time",
     "title": "2. Data overview",
-    "section": "2.4 Features by m/z and retention time",
-    "text": "2.4 Features by m/z and retention time\nEvery feature at its retention time and m/z. After processing, the targeted compounds are coloured by their outcome: Quantified (green), Valid curve, not found in samples (orange), No valid calibration (red), or Removed by the blank filter or the QC RSD% filter (crosses). The internal standards are black diamonds, the volumetric IS a blue one; the non-targeted features (grey) can be switched on in the legend.\n\n\n\n\n\n\n\n\n\n\n\n\nTip\n\n\n\n\nClusters of compounds that were not quantified in one region (e.g. early retention times) point to a chromatographic or matrix problem there.\nInternal standards should cover the retention-time range of the targeted compounds: the Closest RT normalization uses the nearest one.",
+    "section": "2.4 The distribution of analytes across m/z and retention time",
+    "text": "2.4 The distribution of analytes across m/z and retention time\nEvery feature at its retention time and m/z. After processing, the targeted compounds are coloured by their outcome: Quantified (green), Valid curve, not found in samples (orange), No valid calibration (red), or Removed by the blank filter or the QC RSD% filter (crosses). The internal standards are black diamonds, the volumetric IS a blue one; the non-targeted features (grey) can be switched on in the legend.\n\n\n\n\n\n\n\n\n\n\n\n\nTip\n\n\n\n\nClusters of compounds that were not quantified in one region (e.g. early retention times) point to a chromatographic or matrix problem there.\nInternal standards should cover the retention-time range of the targeted compounds: the Closest RT normalization uses the nearest one.",
     "crumbs": [
       "2 Data overview"
     ]
@@ -207,7 +218,7 @@
     "href": "data-overview.html#distribution-of-intensities",
     "title": "2. Data overview",
     "section": "2.6 Distribution of intensities",
-    "text": "2.6 Distribution of intensities\nAll raw peak areas of all features and samples: in linear scale (left) and in log scale (right, positive values only). The note tells how many values are zero or missing.\n\n\n\n\n\n\n\n\n\n\n\n\nTip\n\n\n\n\nThe log panel shows the dynamic range of the data; most peak areas usually span several orders of magnitude.\nMany zeros are normal for non-targeted features (not found in every sample), but a large share of zeros in the internal standards fails them (see 3.2).",
+    "text": "2.6 Distribution of intensities\nAll raw peak areas of all features and samples: in linear scale (left) and in log scale (right, positive values only). The note tells how many values are zero or missing.\n\n\n\n\n\n\n\n\n\n\n\n\nTip\n\n\n\n\nThe log panel shows the dynamic range of the data; most peak areas usually span several orders of magnitude.\nMany zeros are normal for non-targeted features (not found in every sample), but a large share of zeros in the internal standards fails them (see 3.4).",
     "crumbs": [
       "2 Data overview"
     ]
@@ -215,89 +226,100 @@
   {
     "objectID": "concentrations.html",
     "href": "concentrations.html",
-    "title": "Concentrations (4.5 and 4.6)",
+    "title": "Concentrations (4.6 and 4.7)",
     "section": "",
-    "text": "The last two figures of page 4 show the result: the concentrations of the chosen compound (here 1,3-Di-o-tolylguanidine, batch 1) in all samples, and its stability and precision in the QC samples over the whole run.",
+    "text": "The last two figures of page 4 show the result: the concentrations of the chosen compound (here 1-Methyl-1H-benzotriazole, batch 1) in all samples, and its stability and precision in the QC samples over the whole run.",
     "crumbs": [
       "4 Calibration and quantification",
-      "Concentrations (4.5 and 4.6)"
+      "Concentrations (4.6 and 4.7)"
     ]
   },
   {
-    "objectID": "concentrations.html#concentration-per-class",
-    "href": "concentrations.html#concentration-per-class",
-    "title": "Concentrations (4.5 and 4.6)",
-    "section": "4.5 Concentration per class",
-    "text": "4.5 Concentration per class\n\n\n\n\n\n\nA box per class (QCs, study groups, blanks) with the samples as points. The colour of a point tells whether its value was measured or replaced by the LOD/LLOQ rules:\n\n\n\n\n\n\n\n\nPoint\nSignal of the sample\nValue\n\n\n\n\ndark grey: Measured\nat or above the mean signal of the LLOQ level\nthe calculated concentration\n\n\nred: Not detected\nbelow the LOD signal\nLLOQ / 4\n\n\norange: Detected\nfrom the LOD signal to below the LLOQ level\nLLOQ / 2\n\n\nblue: Set to LLOQ\nat or above the LLOQ level, but calculated below the LLOQ\nthe LLOQ\n\n\n\nWith the processing option Replace values below the LOD/LLOQ unticked, the red and orange values have no number: they are reported as n.d. (not detected) and n.q. (not quantified), left out of the plots and statistics, and their number is given under the title. Use the Linear / Log buttons for the scale.\nHow to read it\n\nDifferences between the study groups are what you are after; the QCs should be tight.\nMany replaced values in a group mean the compound is mostly below the LLOQ there; its average is then driven by the replacement values, so look at the measured values only (the exported statistics and report 4.5.1 use measured values only).",
+    "objectID": "concentrations.html#concentration",
+    "href": "concentrations.html#concentration",
+    "title": "Concentrations (4.6 and 4.7)",
+    "section": "4.6 Concentration",
+    "text": "4.6 Concentration\n\n\n\n\n\n\nA box per class (QCs, study groups, blanks) with the samples as points. The colour of a point tells whether its value was measured or replaced by the LOD/LLOQ rules:\n\n\n\n\n\n\n\n\nPoint\nSignal of the sample\nValue\n\n\n\n\ndark grey: Measured\nat or above the mean signal of the LLOQ level\nthe calculated concentration\n\n\nred: Not detected\nbelow the LOD signal\nLLOQ / 4\n\n\norange: Detected\nfrom the LOD signal to below the LLOQ level\nLLOQ / 2\n\n\nblue: Set to LLOQ\nat or above the LLOQ level, but calculated below the LLOQ\nthe LLOQ\n\n\nbeige-grey: Capped\nat or above the peak of a quadratic curve that bends down\nthe concentration of the peak (the real one is higher)\n\n\n\nWith the processing option Replace values below the LOD/LLOQ unticked, the red and orange values have no number: they are reported as n.d. (not detected) and n.q. (not quantified), left out of the plots and statistics, and their number is given under the title. Use the Linear / Log buttons for the scale.\nHow to read it\n\nDifferences between the study groups are what you are after; the QCs should be tight.\nMany replaced values in a group mean the compound is mostly below the LLOQ there; its average is then driven by the replacement values, so look at the measured values only (the exported statistics and report 4.6.1 use measured values only).",
     "crumbs": [
       "4 Calibration and quantification",
-      "Concentrations (4.5 and 4.6)"
+      "Concentrations (4.6 and 4.7)"
     ]
   },
   {
     "objectID": "concentrations.html#qc-samples",
     "href": "concentrations.html#qc-samples",
-    "title": "Concentrations (4.5 and 4.6)",
-    "section": "4.6 QC samples",
-    "text": "4.6 QC samples\n\n\n\n\n\n\n\nThe compound in the QC samples of all batches (each batch quantified with its own calibration), in two views; switch with the buttons above the plot:\n\nControl chart: each QC as its % deviation from the median of its QC group, along the injection order. The area is green within the limit of the QC RSD% filter for targeted compounds (30% if that filter is not used) and red outside it; the batches are shaded and the purple line is the trend (a moving mean within each batch).\nPer batch: the QC values of each batch with their mean ± SD and CV% (red above 15%); the dashed line is the mean of all batches. Linear / Log switch the scale.\n\nThe chips next to the buttons count the QCs beyond the limit, and give per QC group the CV% in each batch and between the batches. Only measured values count for the median, the means and the CV%; open points are values replaced by the LOD/LLOQ rules.\nHow to read it\n\nPoints within the green area from the start to the end of the run mean the whole procedure (normalization, blank subtraction, calibration) gives the same concentration throughout.\nA step between batches (the trend jumps, or a high CV% between batches) points to a batch effect in the calibration, e.g. a calibration curve of one batch that differs from the others; compare the batches’ curves in 4.4.\nA drift within a batch (the trend slopes) that normalization did not remove points to a compound that its internal standard does not follow well (see 3.8).\nA high CV% within a batch means the compound is not measured precisely there, even if its mean is right.",
+    "title": "Concentrations (4.6 and 4.7)",
+    "section": "4.7 QC samples",
+    "text": "4.7 QC samples\n\n\n\n\n\n\n\nThe compound in the QC samples of all batches, as its signal (first) or its concentration; switch with the buttons above the plot (in the app also with the key S). The signal is what the concentrations are calculated from: normalized and blank-subtracted, but without the calibration of each batch, so it shows how well the measurement and the normalization hold over the run; QCs with a signal of 0 (at most the blank) are left out and counted under the title. The concentrations add the calibration of each batch (each batch quantified with its own curve). Comparing the two shows where a spread comes from: present in the signal, it comes from the measurement; present only in the concentrations, from the calibration of the batches. Both in two views:\n\nControl chart: each QC as its % deviation from the median of its QC group, along the injection order. The area is green within the limit of the QC RSD% filter for targeted compounds (30% if that filter is not used) and red outside it; the batches are shaded and the purple line is the trend (a moving mean within each batch).\nPer batch: the QC values of each batch with their mean ± SD and RSD% (red above 15%); the dashed line is the mean of all batches. Linear / Log switch the scale.\n\nThe line under the buttons says whether the QC RSD% filter was used (its limit is then the green band) or not (the band is for reading only). The RSD% is relative (SD / mean): the same RSD% is a larger spread at a higher concentration, which the Log scale shows alike. Only measured values count for the median, the means and the RSD%; open points are values replaced by the LOD/LLOQ rules. In the app, click in the figure to switch the view with ← / → (↑ / ↓ still change the compound).\nHow to read it\n\nPoints within the green area from the start to the end of the run mean the whole procedure (normalization, blank subtraction, calibration) gives the same concentration throughout.\nA step between batches (the trend jumps, or a high RSD% between batches) points to a batch effect in the calibration, e.g. a calibration curve of one batch that differs from the others; compare the batches’ curves in 4.5.\nA drift within a batch (the trend slopes) that normalization did not remove points to a compound that its internal standard does not follow well (see 3.9).\nA high RSD% within a batch means the compound is not measured precisely there, even if its mean is right.",
     "crumbs": [
       "4 Calibration and quantification",
-      "Concentrations (4.5 and 4.6)"
+      "Concentrations (4.6 and 4.7)"
     ]
   },
   {
     "objectID": "calibration-curves.html",
     "href": "calibration-curves.html",
-    "title": "Calibration curves per chemical (4.4)",
+    "title": "Calibration curves per chemical (4.5)",
     "section": "",
-    "text": "For every targeted compound (Quant in the MS-DIAL comment), QuaNTA fits a calibration curve to the calibration samples (Cal… classes) and uses it to turn the signal of every sample into a concentration. Figure 4.4 of the app shows the curve of the compound selected in table 4.2. Below is the same figure as in the app, with the example data (batch 1, Multivariate (PCA) normalization); here, choose the compound in the list or search it by name.\n\n\n\n\n\n\n\nThe figure has two modes; switch with the buttons, or with the arrow keys ← and →. The arrow keys ↑ and ↓ go to the previous and next compound (in the app, the rows of table 4.2).\n\nCalibration inspection (first): every calibration point, each injection of a calibration sample, at its spiked (nominal) concentration and its measured signal. Points of the same concentration are replicates; with several batches, the symbol tells the batch. The colours tell the role of each level:\n\nCal0 (red): the zero calibrant. Its signal gives the thresholds of the LOD (3×) and the LLOQ (10×, or the mean plus 3 / 10 standard deviations). On log axes, a concentration of 0 has no place: Cal0 is a short line at the left edge, at its signal.\nLOD (blue): the lowest level whose mean signal is above the LOD threshold.\nWithin limits (green): the levels the curve is fitted on, from the LLOQ upwards.\nAbove the ULOQ (olive): levels in the curve but above its linear range.\nOut-of-range (grey): levels not used for the curve.\n\nFinal calibration model: the fitted curve, the calibration points it was fitted on (black), and the QCs (blue; the QC group in the hover text) and study samples (by class) at the concentration the curve gives them. Values replaced by the LOD/LLOQ rules are open circles; their hover text tells the rule and the calculated concentration.\n\nIn both modes:\n\nShading: dark grey below the LOD, light grey below the LLOQ, and olive above the ULOQ (dashed line), the top of the linear range. Labels at the top name each limit in its colour: LOD (blue) and LLOQ (purple), with a dotted line, or LOD = LLOQ (orange) when they are the same level, and ULOQ (olive). The ULOQ is always the actual top of the linear range: when the curve keeps more levels (the minimum number of calibration levels), those levels are in the olive area.\nAbove the plot, the parameters of the curve (model, R², LOD, LLOQ, ULOQ, highest calibration concentration, the curve used) and notes, e.g. why a curve is not valid.\nThe title is coloured as the row of the compound in table 4.2: red when it has no valid curve, orange when it was kept although not valid, blue when it uses the global curve, grey when it was removed before calibration.\nCurve (only for a compound that uses the global curve, with several batches): the calibration points of all batches, which the global curve was fitted on, or only those of the batch.\n\nHow to read it\n\nReplicates should lie close together. A level with widely spread replicates is a sign of a pipetting or injection problem; with the RSD% option, the LLOQ level must have an RSD% of at most 20%.\nSamples in the white area are within the calibration range and quantified.\nSamples in the grey areas are below the LLOQ (light) or the LOD (dark). Depending on the setting Replace values below the LOD/LLOQ, their concentrations are replaced (LLOQ/2 or LLOQ/4, open circles) or reported as n.q. / n.d..\nSamples in the olive area are above the ULOQ: within the curve but above its linear range, or extrapolated above its highest level. Treat these values with care, or dilute and re-measure.\nA curve far from its calibration points, or points bending away at the top, suggests that the linear range is shorter than the calibration range; see the notes in table 4.2 and the option Enforce linear range.\n\n\n\n\n\n\n\nTipIn the app\n\n\n\nUse the arrow keys ↑ / ↓ to step through the rows of table 4.2 and ← / → to switch the mode; the figure follows at once. With the processing option Log scale for calibration curve fitting, the figure starts with log axes, which show the low concentrations better.",
+    "text": "For every targeted compound (Quant in the MS-DIAL comment), QuaNTA fits a calibration curve to the calibration samples (Cal… classes) and uses it to turn the signal of every sample into a concentration. Figure 4.5 of the app shows the curve of the compound selected in table 4.1. Below is the same figure as in the app, with the example data (batch 1, LOESS normalization); here, choose the compound in the list or search it by name.\n\n\n\n\n\n\n\nThe figure has two modes; switch with the buttons, or with the arrow keys ← and →. The arrow keys ↑ and ↓ go to the previous and next compound (in the app, the rows of table 4.1).\n\nCalibration inspection (first): every calibration point, each injection of a calibration sample, at its spiked (nominal) concentration and its measured signal. Points of the same concentration are replicates; with several batches, the symbol tells the batch. The colours tell the role of each level:\n\nCal0 (red): the zero calibrant. Its signal gives the thresholds of the LOD (3×) and the LLOQ (10×, or the mean plus 3 / 10 standard deviations). On log axes, a concentration of 0 has no place: Cal0 is a short line at the left edge, at its signal.\nLOD (blue): the lowest level whose mean signal is above the LOD threshold.\nWithin limits (green): the levels the curve is fitted on, from the LLOQ upwards.\nAbove the ULOQ (olive): levels in the curve but above its linear range.\nOut-of-range (grey): levels not used for the curve.\n\nFinal calibration model: the fitted curve, the calibration points it was fitted on (black), and the QCs (blue; the QC group in the hover text) and study samples (by class) at the concentration the curve gives them. Values replaced by the LOD/LLOQ rules are open circles; their hover text tells the rule and the calculated concentration.\n\nIn both modes:\n\nShading: dark grey below the LOD, light grey below the LLOQ, and olive above the ULOQ (dashed line), the top of the linear range. Labels at the top name each limit in its colour: LOD (blue) and LLOQ (purple), with a dotted line, or LOD = LLOQ (orange) when they are the same level, and ULOQ (olive). The ULOQ is always the actual top of the linear range, looked for among all calibration levels whatever the options (also above a curve shortened by Optimize): levels of the curve above it are in the olive area (unless Enforce ULOQ cut them off).\nAbove the plot, the parameters of the curve (model, R², LOD, LLOQ, ULOQ, highest calibration concentration, the curve used) and notes, e.g. why a curve is not valid.\nThe title names the compound, followed by the state of its curve in the colour of its row in table 4.1: (not valid) in red, (global curve used) in blue, (removed before calibration) in grey; nothing for a valid curve.\nCurve (with several batches): the global curve, fitted on the calibration points of all batches, then the curve of every batch; the chosen batch’s curve is shown first. The global curve is there for every compound, also when it is not used or not valid (its note says why). The key G goes to the next curve (in the report, after a click in the figure). In the app, the key B goes to the next batch (and Global), which shows that batch’s curve first.\n\nHow to read it\n\nReplicates should lie close together. A level with widely spread replicates is a sign of a pipetting or injection problem; with the RSD% option, the LLOQ level must have an RSD% of at most 20%.\nSamples in the white area are within the calibration range and quantified.\nSamples in the grey areas are below the LLOQ (light) or the LOD (dark). Depending on the setting Replace values below the LOD/LLOQ, their concentrations are replaced (LLOQ/2 or LLOQ/4, open circles) or reported as n.q. / n.d..\nSamples in the olive area are above the ULOQ: within the curve but above its linear range, or extrapolated above its highest level. Treat these values with care, or dilute and re-measure.\nSamples in beige-grey (quadratic curves only) are capped: a quadratic curve that bends down has a peak, and every signal at or above it gets the concentration of the peak. The real concentration is higher; dilute and re-measure. The exported tables give the peak as “Capped upper conc” in the Slope column.\nA curve far from its calibration points, or points bending away at the top, suggests that the linear range is shorter than the calibration range; see the notes in table 4.1 and the option Enforce linear range.\n\n\n\n\n\n\n\nTipIn the app\n\n\n\nUse the arrow keys ↑ / ↓ to step through the rows of table 4.1 and ← / → to switch the mode; the figure follows at once. With the processing option Log scale for calibration curve fitting, the figure starts with log axes, which show the low concentrations better.",
     "crumbs": [
       "4 Calibration and quantification",
-      "4.4 Calibration curves per chemical"
+      "4.5 Calibration curves per chemical"
     ]
   },
   {
     "objectID": "calibration-limits.html",
     "href": "calibration-limits.html",
-    "title": "Calibration limits (4.1–4.3)",
+    "title": "Calibration limits (4.1–4.4)",
     "section": "",
-    "text": "Page 4 of the app, Calibration and quantification, turns the signals of the targeted compounds into concentrations. At the top you choose the normalization method (the best one, Multivariate (PCA), is preselected) and the batch; the tables and figures follow. The examples below show batch 1.\nHow a calibration curve is made, in short:",
+    "text": "Page 4 of the app, Calibration and quantification, turns the signals of the targeted compounds into concentrations. At the top you choose the normalization method (LOESS is preselected) and the batch; the tables and figures follow. The examples below show batch 1. With several batches, the batch choice also has Global: the global curve of every compound (fitted on the calibration points of all batches) in table 4.1 and figure 4.5, for comparison only; the concentrations are calculated per batch, so figures 4.6 and 4.7 are empty then.\nHow a calibration curve is made, in short:",
     "crumbs": [
       "4 Calibration and quantification",
-      "Calibration limits (4.1–4.3)"
-    ]
-  },
-  {
-    "objectID": "calibration-limits.html#calibration-curve-samples",
-    "href": "calibration-limits.html#calibration-curve-samples",
-    "title": "Calibration limits (4.1–4.3)",
-    "section": "4.1 Calibration curve samples",
-    "text": "4.1 Calibration curve samples\n\n\n\n\n\n\nThe number of calibration samples per concentration level in the chosen batch: the replicates the curve of this batch is fitted on.",
-    "crumbs": [
-      "4 Calibration and quantification",
-      "Calibration limits (4.1–4.3)"
+      "Calibration limits (4.1–4.4)"
     ]
   },
   {
     "objectID": "calibration-limits.html#calibration-curve-limits",
     "href": "calibration-limits.html#calibration-curve-limits",
-    "title": "Calibration limits (4.1–4.3)",
-    "section": "4.2 Calibration curve limits",
-    "text": "4.2 Calibration curve limits\n\n\n\n\n\n\nOne row per targeted compound with its limits in the chosen batch. In the app, select a row (or step with the arrow keys ↑ / ↓) to show that compound in figures 4.4–4.6.\nHow to read it\n\nCalibration: the curve used for the compound in this batch: the batch’s own (Batch), the curve of all batches together (Global, blue rows), or none (red rows).\nLOD and LLOQ are calibration levels; values below them are replaced or reported as n.d. / n.q. (see 4.5).\nHighest cal. conc. is the highest level the curve is fitted on; the ULOQ is the top of its linear range. They differ when the top levels bend away from the line and the curve was not cut there (option Enforce linear range), or was cut but keeps the minimum number of calibration levels. A quadratic curve has no ULOQ.\nNotes show an icon per kind of note; hover an icon for the full text:\n\n No valid curve: No valid curve: e.g. too few levels above the LLOQ, no signal, or R² below the minimum. The row is red.\n Kept although not valid: Kept although not valid (option Keep all calibration curves). The row is orange.\n Global curve used: The batch’s own curve is not valid, or the batch has too few replicates: the global curve is used.\n Linear range (ULOQ): Linear range: levels above the ULOQ, which were cut off or are above the linear range.\n Detection in samples: Detection in the samples: not detected in any study sample, or detected but below the LLOQ (not exported).\n Removed before calibration: Removed before calibration by the blank filter or the QC RSD% filter. The row is grey.\n\n\nThe exported tables have the same notes in full, as text.",
+    "title": "Calibration limits (4.1–4.4)",
+    "section": "4.1 Calibration curve limits",
+    "text": "4.1 Calibration curve limits\n\n\n\n\n\n\nOne row per targeted compound with its limits in the chosen batch. In the app, select a row (or step with the arrow keys ↑ / ↓) to show that compound in figures 4.5–4.7.\nHow to read it\n\nThe row colour tells the curve used for the compound in this batch: the batch’s own (white), the curve of all batches together (global curve, blue rows, also the globe icon in Notes), or none (red rows).\nLOD and LLOQ are calibration levels; values below them are replaced or reported as n.d. / n.q. (see 4.6).\nHighest cal. conc. is the highest level the curve is fitted on; the ULOQ is the top of the linear range, looked for among all calibration levels from the LLOQ up, whatever the settings. The ULOQ is lower when the top levels bend away from the line and the curve was not cut there (option Enforce ULOQ), or was cut but keeps the minimum number of calibration levels. It is higher when Optimize calibration curves ended the curve below the top level (the curve only needs to reach the highest sample). A quadratic curve has no ULOQ.\nNotes show an icon per kind of note; hover an icon for the full text:\n\n No valid curve: No valid curve: e.g. too few levels above the LLOQ, no signal, or R² below the minimum. The row is red.\n Global curve used: The batch’s own curve is not valid, or the batch has too few replicates: the global curve is used.\n Linear range (ULOQ): Linear range: levels above the ULOQ, which were cut off or are above the linear range.\n Detection in samples: Detection in the samples: not detected in any study sample, or detected but below the LLOQ (not exported).\n Outside the IS RT range: Elutes more than 1 min outside the retention time range of the internal standards: no internal standard nearby, so the RT-based normalizations (LOESS, Closest RT) are extrapolated.\n Removed before calibration: Removed before calibration by the blank filter or the QC RSD% filter. The row is grey.\n\n\nThe exported tables have the same notes in full, as text.",
     "crumbs": [
       "4 Calibration and quantification",
-      "Calibration limits (4.1–4.3)"
+      "Calibration limits (4.1–4.4)"
     ]
   },
   {
-    "objectID": "calibration-limits.html#chemicals-with-concentrations",
-    "href": "calibration-limits.html#chemicals-with-concentrations",
-    "title": "Calibration limits (4.1–4.3)",
-    "section": "4.3 Chemicals with concentrations",
-    "text": "4.3 Chemicals with concentrations\n\n\n\n\n\n\nThe number of compounds per batch with a valid calibration curve and concentrations in the samples. Compounds without any study sample at or above the LLOQ are not quantified and not exported.",
+    "objectID": "calibration-limits.html#calibration-per-batch",
+    "href": "calibration-limits.html#calibration-per-batch",
+    "title": "Calibration limits (4.1–4.4)",
+    "section": "4.2 Calibration per batch",
+    "text": "4.2 Calibration per batch\n\n\n\n\n\n\n\nOne row per targeted compound with the calibration of every batch, one dot each with the batch in it (hover a dot for the details). This is the same for every batch you choose.\n\nGreen: the batch’s own curve is used.\nBlue globe: the batch’s curve is not valid; the global curve is used.\nRed globe: neither the batch’s curve nor the global curve is valid: no concentrations.\nGrey: removed before calibration (blank filter or QC RSD% filter), at the end.",
     "crumbs": [
       "4 Calibration and quantification",
-      "Calibration limits (4.1–4.3)"
+      "Calibration limits (4.1–4.4)"
+    ]
+  },
+  {
+    "objectID": "calibration-limits.html#calibration-curve-samples",
+    "href": "calibration-limits.html#calibration-curve-samples",
+    "title": "Calibration limits (4.1–4.4)",
+    "section": "4.3 Calibration curve samples",
+    "text": "4.3 Calibration curve samples\n\n\n\n\n\n\nThe number of calibration samples per concentration level in the chosen batch: the replicates the curve of this batch is fitted on.",
+    "crumbs": [
+      "4 Calibration and quantification",
+      "Calibration limits (4.1–4.4)"
+    ]
+  },
+  {
+    "objectID": "calibration-limits.html#quantified-compounds-per-batch",
+    "href": "calibration-limits.html#quantified-compounds-per-batch",
+    "title": "Calibration limits (4.1–4.4)",
+    "section": "4.4 Quantified compounds per batch",
+    "text": "4.4 Quantified compounds per batch\n\n\n\n\n\n\nThe number of compounds per batch with a valid calibration curve and concentrations in the samples. Compounds without any study sample at or above the LLOQ are not quantified and not exported.",
+    "crumbs": [
+      "4 Calibration and quantification",
+      "Calibration limits (4.1–4.4)"
     ]
   },
   {
@@ -315,7 +337,7 @@
     "href": "data-and-upload.html#file-structure",
     "title": "1. Input data and processing",
     "section": "File structure",
-    "text": "File structure\nQuaNTA reads a .txt file formatted according to the MS-DIAL alignment result output format. Upload it as it is, or compressed as .zip or .gz.\nThe file has two parts: four rows of sample information at the top, and below them one row of headers above all feature (a compound or an unknown peak) rows with its peak area in every sample. This is the top-left corner of the example file:\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nClass\nBlk\nC0\nC0-005\nC0-01\n\n\n\n\n\n\n\nFile type\nBlank\nStandard\nStandard\nStandard\n\n\n\n\n\n\n\nInjection order\n1\n2\n3\n4\n\n\n\n\n\n\n\nBatch ID\n1\n1\n1\n1\n\n\nAlignment ID\nAverage Rt(min)\nAverage Mz\nMetabolite name\nComment\nMS/MS spectrum\nPROCBLK3_B1_1\nCal0_E_B1_2\nCal0-005_E_B1_3\nCal0-01_E_B1_4\n\n\n16572\n13.016\n219.17401\n(+)-Nootkatone\nQuant\n\n2698760\n0\n419457\n749115\n\n\n5569\n9.437\n136.02139\n1,3-benzothiazole\nQuant\n\n2713850\n131522\n0\n0\n\n\n19717\n8.393\n240.14929\n1,3-Di-o-tolylguanidine\nQuant\n\n1685925\n0\n0\n384821\n\n\n15351\n7.449\n212.11803\n1,3-Diphenylguanidine\nQuant\n\n100897380\n1928345\n2064414\n2317076\n\n\n\n\n\n\n\n\nThe four sample rows\nThe four sample rows (shaded above) describe each sample column:\n\n\n\n\n\n\n\n\nRow\nContent\nIn QuaNTA\n\n\n\n\nClass\nthe group of the sample, e.g. Healthy, QC1, C0-5\nthe groups in figures and statistics\n\n\nFile type\nSample, QC, Standard or Blank\nstudy sample, QC, calibration sample or method blank\n\n\nInjection order\na number\nthe order along the sequence (drift, figures over the sequence)\n\n\nBatch ID\na number\nblank subtraction and calibration per batch\n\n\n\n\n\nThe feature columns\nQuaNTA needs these feature columns (exact names): Alignment ID, Average Rt(min), Average Mz, Metabolite name and Comment. Other columns are ignored.\n\n\nNaming conventions\nThe Comment column tells QuaNTA what each feature is:\n\n\n\n\n\n\n\nComment\nMeaning\n\n\n\n\nQuant\na targeted compound, quantified with a calibration curve\n\n\nQuant\\&lt;class&gt;\na targeted compound with a compound class after the backslash, e.g. Quant\\ATZ\n\n\nIS\nan isotope-labelled internal standard\n\n\nIS\\&lt;class&gt;\nan internal standard with a compound class, e.g. IS\\ATZ\n\n\nvIS\nthe volumetric internal standard (added to check and correct the volume)\n\n\nR\nremoved from the data when it is read\n\n\nempty or anything else\na non-targeted feature\n\n\n\nThe calibration samples (File type = Standard) carry their concentration in the sample name, after Cal, with a dash for the decimal point: Cal0 (the zero calibrant), Cal0-005 (0.005), Cal0-5 (0.5), Cal10 (10). QC samples with the same Class are replicates of one QC material; several QC materials (e.g. QC-low, QC-high) are possible.\n\n\nExample dataset\nThe example dataset provided with the QuaNTA app is completely synthetic and has 196 targeted compounds, 22 internal standards, 1 volumetric internal standard and 1000 non-targeted features, measured in 299 samples in 3 batches.\n\n\n\n\n\n\nWarningCheck before uploading\n\n\n\nWhen you click Process data, QuaNTA lists Comment values that do not follow the conventions (e.g. quant, IS-ATZ) and column names that look like the required ones but are not exact (e.g. Comment2). Values that look like Quant or IS are shown in red: they would be treated as non-targeted. Fix them in MS-DIAL or in the file and upload again.",
+    "text": "File structure\nQuaNTA reads a .txt file formatted according to the MS-DIAL alignment result output format. Upload it as it is, or compressed as .zip or .gz. A file edited in Excel can also be uploaded:\n\nas an Excel workbook (.xlsx): with several sheets, QuaNTA asks which sheet has the data;\nas text separated by semicolons or commas (.txt, .csv), also with decimal commas (e.g. 1,5) or saved as Unicode text: QuaNTA converts it to tab-delimited text and says so.\n\nA file that is not in this format (e.g. without the File type row) is not read: QuaNTA says that its format is probably wrong.\nThe file has two parts: four rows of sample information at the top, and below them one row of headers above all feature (a compound or an unknown peak) rows with its peak area in every sample. This is the top-left corner of the example file:\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nClass\nBlk\nC0\nC0-005\nC0-01\n\n\n\n\n\n\n\nFile type\nBlank\nStandard\nStandard\nStandard\n\n\n\n\n\n\n\nInjection order\n1\n2\n3\n4\n\n\n\n\n\n\n\nBatch ID\n1\n1\n1\n1\n\n\nAlignment ID\nAverage Rt(min)\nAverage Mz\nMetabolite name\nComment\nMS/MS spectrum\nPROCBLK3_B1_1\nCal0_E_B1_2\nCal0-005_E_B1_3\nCal0-01_E_B1_4\n\n\n16572\n13.016\n219.17401\n(+)-Nootkatone\nQuant\n\n2698760\n0\n419457\n749115\n\n\n5569\n9.437\n136.02139\n1,3-benzothiazole\nQuant\n\n2713850\n131522\n0\n0\n\n\n19717\n8.393\n240.14929\n1,3-Di-o-tolylguanidine\nQuant\n\n1685925\n0\n0\n384821\n\n\n15351\n7.449\n212.11803\n1,3-Diphenylguanidine\nQuant\n\n100897380\n1928345\n2064414\n2317076\n\n\n\n\n\n\n\n\nThe four sample rows\nThe four sample rows (shaded above) describe each sample column:\n\n\n\n\n\n\n\n\nRow\nContent\nIn QuaNTA\n\n\n\n\nClass\nthe group of the sample, e.g. Healthy, QC1, C0-5\nthe groups in figures and statistics\n\n\nFile type\nSample, QC, Standard or Blank\nstudy sample, QC, calibration sample or method blank\n\n\nInjection order\na number\nthe order along the sequence (drift, figures over the sequence)\n\n\nBatch ID\na number\nblank subtraction and calibration per batch\n\n\n\n\n\nThe feature columns\nQuaNTA needs these feature columns (exact names): Alignment ID, Average Rt(min), Average Mz, Metabolite name and Comment, each exactly once; otherwise the file is not read and QuaNTA asks for a corrected file. Other columns are not used, but they are copied into the exported tables.\nA Comment with a ; is split: the part before the first ; is the Comment (e.g. Quant in Quant; checked by AB), and the rest goes into a new column Comments2 of the exported tables (Comments2_auto if the file already has a column Comments2).\n\n\nNaming conventions\nThe Comment column tells QuaNTA what each feature is:\n\n\n\n\n\n\n\nComment\nMeaning\n\n\n\n\nQuant\na targeted compound, quantified with a calibration curve\n\n\nQuant\\&lt;class&gt;\na targeted compound with a compound class after the backslash, e.g. Quant\\ATZ\n\n\nIS\nan isotope-labelled internal standard\n\n\nIS\\&lt;class&gt;\nan internal standard with a compound class, e.g. IS\\ATZ\n\n\nvIS\nthe volumetric internal standard (added to check and correct the volume)\n\n\nR\nremoved from the data when it is read\n\n\nempty or anything else\na non-targeted feature\n\n\n\nThe calibration samples (File type = Standard) carry their concentration in the sample name, after Cal, with a dash for the decimal point: Cal0 (the zero calibrant), Cal0-005 (0.005), Cal0-5 (0.5), Cal10 (10). QC samples with the same Class are replicates of one QC material; several QC materials (e.g. QC-low, QC-high) are possible.\nWhen the file is read, QuaNTA checks the names of the calibration samples. These stop the reading (correct the file and upload it again): two dashes in a concentration (Cal0-5-1), a point or a comma instead of the dash (Cal0.5), a Standard named with cal but not Cal&lt;number&gt; (cal5, Cal_5, Cal 5), no Cal0, and a sample name used twice. These are shown before processing: a Standard without Cal in its name (it is treated as a study sample), a Cal&lt;number&gt; name of another File type, and a concentration with a leading zero (Cal05 is read as 5).\n\n\nExample dataset\nThe example dataset provided with the QuaNTA app is completely synthetic and has 196 targeted compounds, 22 internal standards, 1 volumetric internal standard and 1000 non-targeted features, measured in 299 samples in 3 batches.\n\n\nData of other tools\nData processed with another tool than MS-DIAL is uploaded as two tables: choose Other tools next to Data file on page 1, and upload the feature table and the injection table. They use MS-DIAL’s names, so everything on this page also applies to them. Each can be a .csv, .tsv or .txt file (separated by commas, semicolons or tabs; decimal commas are converted), an Excel workbook (.xlsx; one workbook can hold both tables, each on its own sheet), or one of these compressed as .zip or .gz.\nThe feature table has one row per feature: the five feature columns above (Alignment ID, Metabolite name, Average Rt(min), Average Mz, Comment, with the naming conventions), then one column of peak areas per injection, named by the injection. Other columns are kept as feature information (they are listed in the reading log).\nThe injection table has one row per injection, with the four sample rows of an MS-DIAL file as columns, and the injection name:\n\n\n\n\n\n\n\nColumn\nContent\n\n\n\n\nFile name\nthe name of the injection: exactly the name of its column in the feature table\n\n\nClass\nthe group, e.g. Healthy, QC1 (empty: its File type is used)\n\n\nFile type\nSample, QC, Standard or Blank\n\n\nInjection order\na whole number\n\n\nBatch ID\na whole number\n\n\nConcentration\noptional: the concentration of a calibration standard (File type Standard)\n\n\n\nA calibration standard with a Concentration does not need the Cal&lt;number&gt; name; without one, the concentration is read from its name as above.\nThis is the top-left corner of the two tables of the example dataset (example_data/generic_format/ in the QuaNTA repository):\n\n\n\n\n\n\nAlignment ID\nMetabolite name\nAverage Rt(min)\nAverage Mz\nComment\nPROCBLK3_B1_1\nCal0_E_B1_2\nCal0-005_E_B1_3\n\n\n\n\n16572\n(+)-Nootkatone\n13.016\n219.17401\nQuant\n2698760\n0\n419457\n\n\n5569\n1,3-benzothiazole\n9.437\n136.02139\nQuant\n2713850\n131522\n0\n\n\n19717\n1,3-Di-o-tolylguanidine\n8.393\n240.14929\nQuant\n1685925\n0\n0\n\n\n15351\n1,3-Diphenylguanidine\n7.449\n212.11803\nQuant\n100897380\n1928345\n2064414\n\n\n4330\n1H-Benzimidazole\n5.343\n119.06017\nQuant\n735278\n0\n0\n\n\n4395\n1H-Benzotriazole\n7.041\n120.05536\nQuant\n0\n0\n0\n\n\n\n\n\n\n\n\n\n\nFile name\nClass\nFile type\nInjection order\nBatch ID\nConcentration\n\n\n\n\nPROCBLK3_B1_1\nBlk\nBlank\n1\n1\n\n\n\nCal0_E_B1_2\nC0\nStandard\n2\n1\n0\n\n\nCal0-005_E_B1_3\nC0-005\nStandard\n3\n1\n0.005\n\n\nCal0-01_E_B1_4\nC0-01\nStandard\n4\n1\n0.01\n\n\nCal0-02_E_B1_5\nC0-02\nStandard\n5\n1\n0.02\n\n\nCal0-05_E_B1_6\nC0-05\nStandard\n6\n1\n0.05\n\n\n\n\n\n\nWhen Read data file is clicked, QuaNTA checks the two tables first. These stop the reading, with a popup that lists them (correct the tables and upload them again):\n\na required column missing or used twice (the names must match exactly, including upper/lower case);\nthe two tables uploaded the other way round;\nan empty or repeated Alignment ID or File name;\na File type other than Sample, QC, Blank or Standard;\nan Injection order or Batch ID that is empty or not a whole number;\na Concentration that is not a number of 0 or more, or given for an injection that is not a Standard;\nan injection of the injection table without a column in the feature table, or named like a feature column;\nan internal standard or targeted compound (with a Comment) without a Metabolite name;\nno internal standard (Comment IS or IS\\&lt;class&gt;), or negative peak areas.\n\nThe tables are then read like an MS-DIAL file, with the same checks (e.g. an injection order used twice in a batch, or no zero calibrant).\n\n\n\n\n\n\nWarningCheck before uploading\n\n\n\nWhen you click Process data, QuaNTA lists Comment values that do not follow the conventions (e.g. quant, IS-ATZ) and column names that look like the required ones but are not exact (e.g. Comment2). Values that look like Quant or IS are shown in red: they would be treated as non-targeted. Fix them in MS-DIAL or in the file and upload again.",
     "crumbs": [
       "1 Input data and processing"
     ]
@@ -325,7 +347,7 @@
     "href": "data-and-upload.html#uploading-and-reading",
     "title": "1. Input data and processing",
     "section": "Uploading and reading",
-    "text": "Uploading and reading\nThe initial page has 3 sections: Input and metadata, reading and processing data and logs\n\n\n\nStarting page of app when opened.\n\n\n\nUpload file, read and process\n\nIf the user has previously saved a parameters file it contains metadata, processing settings and which dataset was uploaded at the time of saving it.\nOtherwise, fill in metadata (optional), choose a .txt, .zip or .gz (containing a .txt file) by clicking “Browse” in lower left corner\nChoose whether to process batch-wise or globally and read file by clicking “Read data file”. Section 2 is now viewable.\n\n\n\n\nExample parameters file and data loaded and read.",
+    "text": "Uploading and reading\nThe initial page has 3 sections: Input and metadata, reading and processing data and logs\n\n\n\nStarting page of app when opened.\n\n\n\nUpload file, read and process\n\nIf the user has previously saved a parameters file it contains metadata, processing settings and which dataset was uploaded at the time of saving it.\nOtherwise, fill in metadata (optional), choose a .txt, .csv or .xlsx file, or a .zip or .gz (containing one of them) by clicking “Browse” in lower left corner. For data of other tools, choose Other tools and upload the feature table and the injection table (Data of other tools).\nChoose whether to process batch-wise or globally and read file by clicking “Read data file”. Section 2 is now viewable.\n\n\n\n\nExample parameters file and data loaded and read.",
     "crumbs": [
       "1 Input data and processing"
     ]
@@ -355,7 +377,7 @@
     "href": "index.html#try-it-yourself",
     "title": "QuaNTA tutorial",
     "section": "Try it yourself",
-    "text": "Try it yourself\n\nOpen QuaNTA on SciLifeLab Serve, or run it locally (see the README).\nUpload QuaNTA_example_ESIpos.zip and example_params.yml from example_data/ and click Read data file, then Process data.\nFollow the chapters in the menu; each names the section of the app it explains (e.g. 4.5).\n\n\n\n\n\n\n\nNote\n\n\n\nThis tutorial matches the QuaNTA version in the same commit of the repository. Older versions of the app may differ.",
+    "text": "Try it yourself\n\nOpen QuaNTA on SciLifeLab Serve, or run it locally (see the README).\nUpload QuaNTA_example_ESIpos.zip and example_params.yml from example_data/ and click Read data file, then Process data.\nFollow the chapters in the menu; each names the section of the app it explains (e.g. 4.6).\n\n\n\n\n\n\n\nNote\n\n\n\nThis tutorial matches the QuaNTA version in the same commit of the repository. Older versions of the app may differ.",
     "crumbs": [
       "QuaNTA tutorial"
     ]
@@ -363,56 +385,56 @@
   {
     "objectID": "normalization-and-blanks.html",
     "href": "normalization-and-blanks.html",
-    "title": "Normalization, filters and blanks (3.8–3.11)",
+    "title": "Normalization, filters and blanks (3.9–3.12)",
     "section": "",
-    "text": "QuaNTA normalizes the peak areas with the internal standards in three ways and keeps all of them:\nThe method with the lowest median RSD% among the QC replicates is chosen as the default (here Multivariate (PCA)); you can choose another one on pages 4 and 5. After normalization, the blanks are compared with the samples (blank filter) and subtracted.",
+    "text": "QuaNTA normalizes the peak areas with the internal standards in three ways and keeps all of them:\nLOESS is the default method; you can choose another one on pages 4 and 5. The table shows the median RSD% among the QC replicates of each method. After normalization, the blanks are compared with the samples (blank filter) and subtracted.",
     "crumbs": [
       "3 Quality control and normalization",
-      "Normalization, filters and blanks (3.8–3.11)"
+      "Normalization, filters and blanks (3.9–3.12)"
     ]
   },
   {
     "objectID": "normalization-and-blanks.html#comparison-of-normalization-methods",
     "href": "normalization-and-blanks.html#comparison-of-normalization-methods",
-    "title": "Normalization, filters and blanks (3.8–3.11)",
-    "section": "3.8 Comparison of normalization methods",
-    "text": "3.8 Comparison of normalization methods\n\n\n\n\n\n\nEach line is one targeted compound in one QC group: its RSD% among the QC replicates without normalization (Raw) and with each method. The colour is the method that gave that compound its lowest RSD%.\nHow to read it\n\nLines going down from Raw mean that normalization made the QC replicates more alike, as it should.\nThe colours show which method works best for most compounds; the overall choice is the median in the table above.\nLines going up are compounds that the internal standards do not represent well (e.g. a very different retention time or chemistry).",
+    "title": "Normalization, filters and blanks (3.9–3.12)",
+    "section": "3.9 Comparison of normalization methods",
+    "text": "3.9 Comparison of normalization methods\n\n\n\n\n\n\nEach line is one targeted compound in one QC group: its RSD% among the QC replicates without normalization (Raw) and with each method, after the blank filter and blank subtraction. Zero values (not detected, or at most the blank) are left out and counted in 3.10; a compound removed by the blank filter, or with fewer than two values above 0, has no RSD%. The colour is the method that gave that compound its lowest RSD%. Processed per batch, the label above the figure names the batch chosen above table 3.1 (Global: all batches pooled; here Global).\nHow to read it\n\nLines going down from Raw mean that normalization made the QC replicates more alike, as it should.\nThe colours show which method works best for most compounds; the table above gives the median per method.\nLines going up are compounds that the internal standards do not represent well (e.g. a very different retention time or chemistry).",
     "crumbs": [
       "3 Quality control and normalization",
-      "Normalization, filters and blanks (3.8–3.11)"
+      "Normalization, filters and blanks (3.9–3.12)"
     ]
   },
   {
     "objectID": "normalization-and-blanks.html#rsd-values",
     "href": "normalization-and-blanks.html#rsd-values",
-    "title": "Normalization, filters and blanks (3.8–3.11)",
-    "section": "3.9 RSD% values",
-    "text": "3.9 RSD% values\n\n\n\n\n\n\nThe RSD% of 3.8 as a table: per compound, QC group and method. Filter by QC group or search a compound in the boxes above the columns.",
+    "title": "Normalization, filters and blanks (3.9–3.12)",
+    "section": "3.10 RSD% values",
+    "text": "3.10 RSD% values\n\n\n\n\n\n\nThe RSD% of 3.9 as a table: per compound, QC group and method. n is the number of QC injections and Zeros the values left out (per method when they differ). Filter by QC group or search a compound in the boxes above the columns.",
     "crumbs": [
       "3 Quality control and normalization",
-      "Normalization, filters and blanks (3.8–3.11)"
+      "Normalization, filters and blanks (3.9–3.12)"
     ]
   },
   {
-    "objectID": "normalization-and-blanks.html#removed-features",
-    "href": "normalization-and-blanks.html#removed-features",
-    "title": "Normalization, filters and blanks (3.8–3.11)",
-    "section": "3.10 Removed features",
-    "text": "3.10 Removed features\n\n\n\n\n\n\nThe features removed for the chosen normalization method (here Multivariate (PCA)) and why:\n\nBlank filter: a feature is removed unless its maximum (or, with that option, mean) signal in the study samples (not the QCs or calibration standards) is more than 5 × its average signal in the blanks; it is mostly contamination.\nQC RSD% filter (optional, off in this example): a feature is removed when its RSD% among the QC replicates is above the limit; it is measured too imprecisely.\n\nRemoved targeted compounds are not calibrated; they appear at the end of table 4.2.",
+    "objectID": "normalization-and-blanks.html#removed-targeted-compounds",
+    "href": "normalization-and-blanks.html#removed-targeted-compounds",
+    "title": "Normalization, filters and blanks (3.9–3.12)",
+    "section": "3.11 Removed targeted compounds",
+    "text": "3.11 Removed targeted compounds\n\n\n\n\n\n\nThe targeted compounds removed for the chosen normalization method (here LOESS) and why; the non-targeted features removed (mostly unnamed) are only counted under the table:\n\nBlank filter: a feature is removed unless its maximum (or, with that option, mean) signal in the study samples (not the QCs or calibration standards) is more than 5 × its average signal in the blanks; it is mostly contamination.\nQC RSD% filter (optional, off in this example): a feature is removed when its RSD% among the QC replicates is above the limit; it is measured too imprecisely. Processed per batch, its QC RSD% is the median over the batches (without the zero values).\n\nIn the app, the table has a search box and a filter above each column, e.g. to list only the non-targeted features removed by the QC RSD% filter.\nRemoved targeted compounds are not calibrated; they appear at the end of table 4.1.",
     "crumbs": [
       "3 Quality control and normalization",
-      "Normalization, filters and blanks (3.8–3.11)"
+      "Normalization, filters and blanks (3.9–3.12)"
     ]
   },
   {
     "objectID": "normalization-and-blanks.html#blanks-compared-to-samples",
     "href": "normalization-and-blanks.html#blanks-compared-to-samples",
-    "title": "Normalization, filters and blanks (3.8–3.11)",
-    "section": "3.11 Blanks compared to samples",
-    "text": "3.11 Blanks compared to samples\n\n\n\n\n\n\n\n\n\n\n\n\nOne feature at a time: its normalized signal in the blanks (red) next to the QCs and the study samples, before blank filtering and subtraction. The bars are the group means with their standard deviation, the points the samples; the dashed line is the threshold of the blank filter (5 × the blank mean). The first plot shows a compound the blank filter removed, the second one it kept. In the app, choose Per sample for one bar per injection, and step through the features with the arrow keys ↑ / ↓.\nHow to read it\n\nSamples far above the threshold: the compound is clearly measured; the blank level is subtracted.\nSamples at the level of the blanks: what is measured is mainly contamination from the procedure, and the feature is removed.\nHigh blanks in one batch only point to a contamination in that batch; blank subtraction is done per batch.",
+    "title": "Normalization, filters and blanks (3.9–3.12)",
+    "section": "3.12 Blanks compared to samples",
+    "text": "3.12 Blanks compared to samples\n\n\n\n\n\n\n\n\n\n\n\n\nOne feature at a time: its normalized signal in the blanks (red) next to the QCs and the study samples, before blank filtering and subtraction. The bars are the group means with their standard deviation, the points the samples; the dashed line is the threshold of the blank filter (5 × the blank mean). The first plot shows a compound the blank filter removed, the second one it kept. In the app, choose Per sample for one bar per injection. After a click in the figure (it gets a thin blue outline), the arrow keys ↑ / ↓ step through the features and ← / → switch between Groups and Per sample; a click elsewhere on the page gives the keys back to the internal standards (3.1, 3.5).\nHow to read it\n\nSamples far above the threshold: the compound is clearly measured; the blank level is subtracted.\nSamples at the level of the blanks: what is measured is mainly contamination from the procedure, and the feature is removed.\nHigh blanks in one batch only point to a contamination in that batch; blank subtraction is done per batch.",
     "crumbs": [
       "3 Quality control and normalization",
-      "Normalization, filters and blanks (3.8–3.11)"
+      "Normalization, filters and blanks (3.9–3.12)"
     ]
   }
 ]

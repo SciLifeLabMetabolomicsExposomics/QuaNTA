@@ -1,1 +1,1 @@
-Sitemap: https://Exposomics-SciLifeLab.github.io/QuaNTA/sitemap.xml
+Sitemap: https://SciLifeLabMetabolomicsExposomics.github.io/QuaNTA/sitemap.xml

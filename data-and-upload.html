@@ -40,7 +40,7 @@ ul.task-list li input[type="checkbox"] {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-7b89279ff1a6dce999919e0e67d4d9ec.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-c1517bce7df8958a8506402badb32ae7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-354b2b6eb362a39eb1b5dbaea8274933.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script src="site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
@@ -169,6 +169,12 @@ ul.task-list li input[type="checkbox"] {
  <span class="menu-text">Example dataset</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-and-upload.html#data-of-other-tools" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Data of other tools</span></a>
+  </div>
+</li>
       </ul>
   </li>
           <li class="sidebar-item">
@@ -214,8 +220,8 @@ ul.task-list li input[type="checkbox"] {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./data-overview.html#features-by-mz-and-retention-time" class="sidebar-item-text sidebar-link">
- <span class="menu-text">2.4 Features by m/z and RT</span></a>
+  <a href="./data-overview.html#the-distribution-of-analytes-across-mz-and-retention-time" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2.4 The distribution of analytes across m/z and retention time</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -244,7 +250,7 @@ ul.task-list li input[type="checkbox"] {
           <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="./internal-standards.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Internal standards and outliers (3.1–3.7)</span></a>
+ <span class="menu-text">Internal standards and outliers (3.1–3.8)</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -258,8 +264,8 @@ ul.task-list li input[type="checkbox"] {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./internal-standards.html#failed-internal-standards" class="sidebar-item-text sidebar-link">
- <span class="menu-text">3.2 Failed internal standards</span></a>
+  <a href="./internal-standards.html#raw-rsd" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.2 Raw RSD%</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -270,26 +276,32 @@ ul.task-list li input[type="checkbox"] {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./internal-standards.html#raw-rsd-of-the-selected-is" class="sidebar-item-text sidebar-link">
- <span class="menu-text">3.4 Raw RSD% of the selected IS</span></a>
+  <a href="./internal-standards.html#failed-internal-standards" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.4 Failed internal standards</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./internal-standards.html#distribution-of-the-selected-is" class="sidebar-item-text sidebar-link">
- <span class="menu-text">3.5 Distribution of the selected IS</span></a>
+  <a href="./internal-standards.html#distribution-of-intensities-of-the-internal-standards" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.5 Distribution of intensities of the internal standards</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./internal-standards.html#volumetric-internal-standard" class="sidebar-item-text sidebar-link">
- <span class="menu-text">3.6 Volumetric internal standard</span></a>
+  <a href="./internal-standards.html#volumetric-internal-standards" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.6 Volumetric internal standards</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./internal-standards.html#rsd-of-the-volumetric-internal-standards" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.7 RSD% of the volumetric internal standards</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./internal-standards.html#internal-standards-over-the-sequence" class="sidebar-item-text sidebar-link">
- <span class="menu-text">3.7 IS over the sequence</span></a>
+ <span class="menu-text">3.8 Internal standards over the sequence</span></a>
   </div>
 </li>
       </ul>
@@ -297,7 +309,7 @@ ul.task-list li input[type="checkbox"] {
           <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="./normalization-and-blanks.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Normalization, filters and blanks (3.8–3.11)</span></a>
+ <span class="menu-text">Normalization, filters and blanks (3.9–3.12)</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -306,25 +318,25 @@ ul.task-list li input[type="checkbox"] {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./normalization-and-blanks.html#comparison-of-normalization-methods" class="sidebar-item-text sidebar-link">
- <span class="menu-text">3.8 Normalization methods</span></a>
+ <span class="menu-text">3.9 Comparison of normalization methods</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./normalization-and-blanks.html#rsd-values" class="sidebar-item-text sidebar-link">
- <span class="menu-text">3.9 RSD% values</span></a>
+ <span class="menu-text">3.10 RSD% values</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./normalization-and-blanks.html#removed-features" class="sidebar-item-text sidebar-link">
- <span class="menu-text">3.10 Removed features</span></a>
+  <a href="./normalization-and-blanks.html#removed-targeted-compounds" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.11 Removed targeted compounds</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./normalization-and-blanks.html#blanks-compared-to-samples" class="sidebar-item-text sidebar-link">
- <span class="menu-text">3.11 Blanks compared to samples</span></a>
+ <span class="menu-text">3.12 Blanks compared to samples</span></a>
   </div>
 </li>
       </ul>
@@ -343,7 +355,7 @@ ul.task-list li input[type="checkbox"] {
           <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="./calibration-limits.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Calibration limits (4.1–4.3)</span></a>
+ <span class="menu-text">Calibration limits (4.1–4.4)</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -351,20 +363,26 @@ ul.task-list li input[type="checkbox"] {
       <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth2 ">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./calibration-limits.html#calibration-curve-samples" class="sidebar-item-text sidebar-link">
- <span class="menu-text">4.1 Calibration curve samples</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
   <a href="./calibration-limits.html#calibration-curve-limits" class="sidebar-item-text sidebar-link">
- <span class="menu-text">4.2 Calibration curve limits</span></a>
+ <span class="menu-text">4.1 Calibration curve limits</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./calibration-limits.html#chemicals-with-concentrations" class="sidebar-item-text sidebar-link">
- <span class="menu-text">4.3 Chemicals with concentrations</span></a>
+  <a href="./calibration-limits.html#calibration-per-batch" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4.2 Calibration per batch</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calibration-limits.html#calibration-curve-samples" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4.3 Calibration curve samples</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calibration-limits.html#quantified-compounds-per-batch" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4.4 Quantified compounds per batch</span></a>
   </div>
 </li>
       </ul>
@@ -372,13 +390,13 @@ ul.task-list li input[type="checkbox"] {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./calibration-curves.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">4.4 Calibration curves per chemical</span></a>
+ <span class="menu-text">4.5 Calibration curves per chemical</span></a>
   </div>
 </li>
           <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="./concentrations.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Concentrations (4.5 and 4.6)</span></a>
+ <span class="menu-text">Concentrations (4.6 and 4.7)</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-9" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -386,14 +404,14 @@ ul.task-list li input[type="checkbox"] {
       <ul id="quarto-sidebar-section-9" class="collapse list-unstyled sidebar-section depth2 ">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./concentrations.html#concentration-per-class" class="sidebar-item-text sidebar-link">
- <span class="menu-text">4.5 Concentration per class</span></a>
+  <a href="./concentrations.html#concentration" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4.6 Concentration</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./concentrations.html#qc-samples" class="sidebar-item-text sidebar-link">
- <span class="menu-text">4.6 QC samples</span></a>
+ <span class="menu-text">4.7 QC samples</span></a>
   </div>
 </li>
       </ul>
@@ -420,8 +438,8 @@ ul.task-list li input[type="checkbox"] {
       <ul id="quarto-sidebar-section-11" class="collapse list-unstyled sidebar-section depth2 ">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./reports-and-exports.html#final-normalization-method" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Final normalization method</span></a>
+  <a href="./reports-and-exports.html#normalization-method-of-the-reports" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Normalization method of the reports</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -440,6 +458,12 @@ ul.task-list li input[type="checkbox"] {
   <div class="sidebar-item-container"> 
   <a href="./reports-and-exports.html#processing-history" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Processing history</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./reports-and-exports.html#reuse-the-processing" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Reuse the processing</span></a>
   </div>
 </li>
       </ul>
@@ -477,7 +501,12 @@ ul.task-list li input[type="checkbox"] {
 <p>The start page of QuaNTA where metadata is provided, data is uploaded, read and processed using the settings provided by the user. All settings and metadata can be saved as a parameters file for ease of reprocessing with new settings or same settings for new data. <br></p>
 <section id="file-structure" class="level2">
 <h2 class="anchored" data-anchor-id="file-structure">File structure</h2>
-<p>QuaNTA reads a <code>.txt</code> file formatted according to the <a href="https://systemsomicslab.github.io/compms/msdial/main.html">MS-DIAL</a> <strong>alignment result</strong> output format. Upload it as it is, or compressed as <code>.zip</code> or <code>.gz</code>.</p>
+<p>QuaNTA reads a <code>.txt</code> file formatted according to the <a href="https://systemsomicslab.github.io/compms/msdial/main.html">MS-DIAL</a> <strong>alignment result</strong> output format. Upload it as it is, or compressed as <code>.zip</code> or <code>.gz</code>. A file edited in Excel can also be uploaded:</p>
+<ul>
+<li><strong>as an Excel workbook (<code>.xlsx</code>)</strong>: with several sheets, QuaNTA asks which sheet has the data;</li>
+<li><strong>as text separated by semicolons or commas (<code>.txt</code>, <code>.csv</code>)</strong>, also with decimal commas (e.g.&nbsp;<code>1,5</code>) or saved as <em>Unicode text</em>: QuaNTA converts it to tab-delimited text and says so.</li>
+</ul>
+<p>A file that is not in this format (e.g.&nbsp;without the <code>File type</code> row) is not read: QuaNTA says that its format is probably wrong.</p>
 <p>The file has two parts: four rows of <strong>sample information</strong> at the top, and below them one row of headers above all <strong>feature</strong> (a compound or an unknown peak) rows with its peak area in every sample. This is the top-left corner of the example file:</p>
 <div class="cell">
 <div class="cell-output-display">
@@ -654,7 +683,8 @@ ul.task-list li input[type="checkbox"] {
 </section>
 <section id="the-feature-columns" class="level3">
 <h3 class="anchored" data-anchor-id="the-feature-columns">The feature columns</h3>
-<p>QuaNTA needs these feature columns (exact names): <code>Alignment ID</code>, <code>Average Rt(min)</code>, <code>Average Mz</code>, <code>Metabolite name</code> and <code>Comment</code>. Other columns are ignored.</p>
+<p>QuaNTA needs these feature columns (exact names): <code>Alignment ID</code>, <code>Average Rt(min)</code>, <code>Average Mz</code>, <code>Metabolite name</code> and <code>Comment</code>, each exactly once; otherwise the file is not read and QuaNTA asks for a corrected file. Other columns are not used, but they are copied into the exported tables.</p>
+<p>A <code>Comment</code> with a <code>;</code> is split: the part before the first <code>;</code> is the Comment (e.g.&nbsp;<code>Quant</code> in <code>Quant; checked by AB</code>), and the rest goes into a new column <code>Comments2</code> of the exported tables (<code>Comments2_auto</code> if the file already has a column <code>Comments2</code>).</p>
 </section>
 <section id="naming-conventions" class="level3">
 <h3 class="anchored" data-anchor-id="naming-conventions">Naming conventions</h3>
@@ -702,10 +732,218 @@ ul.task-list li input[type="checkbox"] {
 </tbody>
 </table>
 <p>The <strong>calibration samples</strong> (<code>File type</code> = <code>Standard</code>) carry their concentration in the sample name, after <code>Cal</code>, with a dash for the decimal point: <code>Cal0</code> (the zero calibrant), <code>Cal0-005</code> (0.005), <code>Cal0-5</code> (0.5), <code>Cal10</code> (10). <strong>QC samples</strong> with the same <code>Class</code> are replicates of one QC material; several QC materials (e.g.&nbsp;<code>QC-low</code>, <code>QC-high</code>) are possible.</p>
+<p>When the file is read, QuaNTA checks the names of the calibration samples. These stop the reading (correct the file and upload it again): two dashes in a concentration (<code>Cal0-5-1</code>), a point or a comma instead of the dash (<code>Cal0.5</code>), a <code>Standard</code> named with <code>cal</code> but not <code>Cal&lt;number&gt;</code> (<code>cal5</code>, <code>Cal_5</code>, <code>Cal 5</code>), no <code>Cal0</code>, and a sample name used twice. These are shown before processing: a <code>Standard</code> without <code>Cal</code> in its name (it is treated as a study sample), a <code>Cal&lt;number&gt;</code> name of another File type, and a concentration with a leading zero (<code>Cal05</code> is read as 5).</p>
 </section>
 <section id="example-dataset" class="level3">
 <h3 class="anchored" data-anchor-id="example-dataset">Example dataset</h3>
 <p>The example dataset provided with the QuaNTA app is completely synthetic and has 196 targeted compounds, 22 internal standards, 1 volumetric internal standard and 1000 non-targeted features, measured in 299 samples in 3 batches.</p>
+</section>
+<section id="data-of-other-tools" class="level3">
+<h3 class="anchored" data-anchor-id="data-of-other-tools">Data of other tools</h3>
+<p>Data processed with another tool than MS-DIAL is uploaded as two tables: choose <strong>Other tools</strong> next to <em>Data file</em> on page 1, and upload the <strong>feature table</strong> and the <strong>injection table</strong>. They use MS-DIAL’s names, so everything on this page also applies to them. Each can be a <code>.csv</code>, <code>.tsv</code> or <code>.txt</code> file (separated by commas, semicolons or tabs; decimal commas are converted), an Excel workbook (<code>.xlsx</code>; one workbook can hold both tables, each on its own sheet), or one of these compressed as <code>.zip</code> or <code>.gz</code>.</p>
+<p><strong>The feature table</strong> has one row per feature: the five feature columns above (<code>Alignment ID</code>, <code>Metabolite name</code>, <code>Average Rt(min)</code>, <code>Average Mz</code>, <code>Comment</code>, with the <a href="#naming-conventions">naming conventions</a>), then one column of peak areas per injection, named by the injection. Other columns are kept as feature information (they are listed in the reading log).</p>
+<p><strong>The injection table</strong> has one row per injection, with the four sample rows of an MS-DIAL file as columns, and the injection name:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>File name</code></td>
+<td>the name of the injection: exactly the name of its column in the feature table</td>
+</tr>
+<tr class="even">
+<td><code>Class</code></td>
+<td>the group, e.g.&nbsp;<code>Healthy</code>, <code>QC1</code> (empty: its <code>File type</code> is used)</td>
+</tr>
+<tr class="odd">
+<td><code>File type</code></td>
+<td><code>Sample</code>, <code>QC</code>, <code>Standard</code> or <code>Blank</code></td>
+</tr>
+<tr class="even">
+<td><code>Injection order</code></td>
+<td>a whole number</td>
+</tr>
+<tr class="odd">
+<td><code>Batch ID</code></td>
+<td>a whole number</td>
+</tr>
+<tr class="even">
+<td><code>Concentration</code></td>
+<td>optional: the concentration of a calibration standard (File type <code>Standard</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>A calibration standard with a <code>Concentration</code> does not need the <code>Cal&lt;number&gt;</code> name; without one, the concentration is read from its name as above.</p>
+<p>This is the top-left corner of the two tables of the example dataset (<code>example_data/generic_format/</code> in the QuaNTA repository):</p>
+<div class="cell">
+<div class="cell-output-display">
+<div style="border: 1px solid #ddd; padding: 5px; overflow-x: scroll; width:100%; ">
+<table class="table caption-top table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;" data-quarto-table-cell-role="th">Alignment ID</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Metabolite name</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Average Rt(min)</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Average Mz</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Comment</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">PROCBLK3_B1_1</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Cal0_E_B1_2</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Cal0-005_E_B1_3</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">16572</td>
+<td style="text-align: left;">(+)-Nootkatone</td>
+<td style="text-align: left;">13.016</td>
+<td style="text-align: left;">219.17401</td>
+<td style="text-align: left;">Quant</td>
+<td style="text-align: left;">2698760</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">419457</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">5569</td>
+<td style="text-align: left;">1,3-benzothiazole</td>
+<td style="text-align: left;">9.437</td>
+<td style="text-align: left;">136.02139</td>
+<td style="text-align: left;">Quant</td>
+<td style="text-align: left;">2713850</td>
+<td style="text-align: left;">131522</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">19717</td>
+<td style="text-align: left;">1,3-Di-o-tolylguanidine</td>
+<td style="text-align: left;">8.393</td>
+<td style="text-align: left;">240.14929</td>
+<td style="text-align: left;">Quant</td>
+<td style="text-align: left;">1685925</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">15351</td>
+<td style="text-align: left;">1,3-Diphenylguanidine</td>
+<td style="text-align: left;">7.449</td>
+<td style="text-align: left;">212.11803</td>
+<td style="text-align: left;">Quant</td>
+<td style="text-align: left;">100897380</td>
+<td style="text-align: left;">1928345</td>
+<td style="text-align: left;">2064414</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">4330</td>
+<td style="text-align: left;">1H-Benzimidazole</td>
+<td style="text-align: left;">5.343</td>
+<td style="text-align: left;">119.06017</td>
+<td style="text-align: left;">Quant</td>
+<td style="text-align: left;">735278</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">4395</td>
+<td style="text-align: left;">1H-Benzotriazole</td>
+<td style="text-align: left;">7.041</td>
+<td style="text-align: left;">120.05536</td>
+<td style="text-align: left;">Quant</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="cell-output-display">
+<div style="border: 1px solid #ddd; padding: 5px; overflow-x: scroll; width:100%; ">
+<table class="table caption-top table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;" data-quarto-table-cell-role="th">File name</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Class</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">File type</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Injection order</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Batch ID</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Concentration</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">PROCBLK3_B1_1</td>
+<td style="text-align: left;">Blk</td>
+<td style="text-align: left;">Blank</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Cal0_E_B1_2</td>
+<td style="text-align: left;">C0</td>
+<td style="text-align: left;">Standard</td>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Cal0-005_E_B1_3</td>
+<td style="text-align: left;">C0-005</td>
+<td style="text-align: left;">Standard</td>
+<td style="text-align: left;">3</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">0.005</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Cal0-01_E_B1_4</td>
+<td style="text-align: left;">C0-01</td>
+<td style="text-align: left;">Standard</td>
+<td style="text-align: left;">4</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">0.01</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Cal0-02_E_B1_5</td>
+<td style="text-align: left;">C0-02</td>
+<td style="text-align: left;">Standard</td>
+<td style="text-align: left;">5</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">0.02</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Cal0-05_E_B1_6</td>
+<td style="text-align: left;">C0-05</td>
+<td style="text-align: left;">Standard</td>
+<td style="text-align: left;">6</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">0.05</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<p>When <strong>Read data file</strong> is clicked, QuaNTA checks the two tables first. These stop the reading, with a popup that lists them (correct the tables and upload them again):</p>
+<ul>
+<li>a required column missing or used twice (the names must match exactly, including upper/lower case);</li>
+<li>the two tables uploaded the other way round;</li>
+<li>an empty or repeated <code>Alignment ID</code> or <code>File name</code>;</li>
+<li>a <code>File type</code> other than <code>Sample</code>, <code>QC</code>, <code>Blank</code> or <code>Standard</code>;</li>
+<li>an <code>Injection order</code> or <code>Batch ID</code> that is empty or not a whole number;</li>
+<li>a <code>Concentration</code> that is not a number of 0 or more, or given for an injection that is not a <code>Standard</code>;</li>
+<li>an injection of the injection table without a column in the feature table, or named like a feature column;</li>
+<li>an internal standard or targeted compound (with a <code>Comment</code>) without a <code>Metabolite name</code>;</li>
+<li>no internal standard (<code>Comment</code> <code>IS</code> or <code>IS\&lt;class&gt;</code>), or negative peak areas.</li>
+</ul>
+<p>The tables are then read like an MS-DIAL file, with the same checks (e.g.&nbsp;an injection order used twice in a batch, or no zero calibrant).</p>
 <div class="callout callout-style-default callout-warning callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -734,7 +972,7 @@ ul.task-list li input[type="checkbox"] {
 <h3 class="anchored" data-anchor-id="upload-file-read-and-process">Upload file, read and process</h3>
 <ol type="1">
 <li>If the user has previously saved a parameters file it contains metadata, processing settings and which dataset was uploaded at the time of saving it.</li>
-<li>Otherwise, fill in metadata (optional), choose a <code>.txt</code>, <code>.zip</code> or <code>.gz</code> (containing a <code>.txt</code> file) by clicking “Browse” in lower left corner</li>
+<li>Otherwise, fill in metadata (optional), choose a <code>.txt</code>, <code>.csv</code> or <code>.xlsx</code> file, or a <code>.zip</code> or <code>.gz</code> (containing one of them) by clicking “Browse” in lower left corner. For data of other tools, choose <strong>Other tools</strong> and upload the feature table and the injection table (<a href="#data-of-other-tools">Data of other tools</a>).</li>
 <li>Choose whether to process batch-wise or globally and read file by clicking “Read data file”.<br> Section 2 is now viewable.</li>
 </ol>
 <div class="quarto-figure quarto-figure-center">
@@ -750,8 +988,8 @@ ul.task-list li input[type="checkbox"] {
 <p>The settings are grouped as in the app. Hover the ⓘ next to each in the app for the full explanation; options that the data cannot support (e.g.&nbsp;a volumetric IS option without a vIS) are greyed out.</p>
 <div class="cell">
 <div class="cell-output-display">
-<div class="datatables html-widget html-fill-item" id="htmlwidget-503d99fa3cdd8fcbcc0c" style="width:100%;height:auto;"></div>
-<script type="application/json" data-for="htmlwidget-503d99fa3cdd8fcbcc0c">{"x":{"filter":"none","vertical":false,"data":[["Reading","Quality control","Quality control","Quality control","Quality control","Quality control","Quality control","Quality control","Quality control","Quality control","Quality control","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration"],["per_batch","vis_prenorm","rm_outlier","rm_outlier_scope","blank_filter","blank_filter_factor","blank_filter_stat","rsd_filter","rsd_filter_scope","rsd_max_targeted","rsd_max_nontargeted","optimize_cal_points","set_minimum_number","min_cal_points","average_cal_reps","keep_all_calcurves","r2_filter","min_r2","linear_only","enforce_linear_range","linear_range_tol","log_calibration","weight","llox_method","use_rsd20","impute_llox"],["Yes","No","Yes","all","Yes","5","max","No","both","30","30","No","No","3","No","No","No","0.99","No","No","15","No","largestR2","pt_signal_mean_plus_sd","Yes","Yes"],["Blank subtraction and calibration per batch (Batch ID); otherwise all batches together.","Divide all peak areas by the volumetric IS of each sample before normalization.","Remove samples in which more than 20% of the internal standards deviate by more than 3 SD (log scale).","Which samples can be removed as outliers: all injections, or all but the calibration samples.","Remove features whose maximum (or mean) in the study samples is not above factor × the blank mean.","The factor of the blank filter.","Compare the blank mean with the maximum or the mean of the study samples (QCs and calibration standards do not count).","Remove features with a high RSD% among the QC replicates (after normalization and blank subtraction).","Targeted, non-targeted features or both.","Maximum QC RSD% of targeted compounds.","Maximum QC RSD% of non-targeted features.","End each curve just above the highest study sample (keeping the minimum number of levels).","Require more calibration levels than 3 per curve ...","... namely this many.","Average the replicates of each calibration level within a batch: per batch, each batch's own curve on its averages; otherwise one global curve with one point per level and batch.","Keep the curves of compounds without a valid range (marked), instead of leaving them out; and export compounds with a curve also when no study sample is above the LLOQ.","Curves with a lower R² than the minimum are not valid ...","... namely this R².","Fit linear curves only (no quadratic ones).","Cut the curves at their ULOQ and refit them (otherwise they keep their range).","ULOQ of linear curves: top levels whose back-calculated mean deviates more than this (%) are above the linear range.","Fit each curve as a straight line in log-log scale (weighting 1, no quadratic curves); the ULOQ is then found by SCALiR.","Weighting of the fit: the one with the largest R² (and the model), or a fixed 1, 1/x, 1/x².","LOD / LLOQ thresholds from the zero calibrant: 3 / 10 × its mean, or its mean + 3 / 10 SD.","The LLOQ level must also have an RSD% of at most 20%.","Replace values below the LOD / LLOQ by LLOQ/4 and LLOQ/2 (otherwise reported as n.d. / n.q.)."]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>Group<\/th>\n      <th>Setting<\/th>\n      <th>Default<\/th>\n      <th>What it does<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"dom":"t","paging":false,"scrollX":true,"scrollY":"480px","scrollCollapse":true,"columnDefs":[{"className":"dt-center","targets":"_all"},{"name":"Group","targets":0},{"name":"Setting","targets":1},{"name":"Default","targets":2},{"name":"What it does","targets":3}],"order":[],"autoWidth":false,"orderClasses":false}},"evals":[],"jsHooks":[]}</script>
+<div class="datatables html-widget html-fill-item" id="htmlwidget-24bf702a42a8340b54fb" style="width:100%;height:auto;"></div>
+<script type="application/json" data-for="htmlwidget-24bf702a42a8340b54fb">{"x":{"filter":"none","vertical":false,"data":[["Reading","Quality control","Quality control","Quality control","Quality control","Quality control","Quality control","Quality control","Quality control","Quality control","Quality control","Quality control","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration"],["per_batch","vis_prenorm","rm_outlier","rm_outlier_scope","blank_filter","blank_filter_factor","blank_filter_stat","blank_subtract","rsd_filter","rsd_filter_scope","rsd_max_targeted","rsd_max_nontargeted","optimize_cal_points","set_minimum_number","min_cal_points","average_cal_reps","r2_filter","min_r2","linear_only","enforce_linear_range","linear_range_tol","log_calibration","weight","llox_method","use_rsd20","impute_llox"],["No","No","Yes","all","Yes","5","max","Yes","No","both","30","30","No","Yes","3","No","No","0.99","No","No","15","No","largestR2","pt_signal_mean_plus_sd","Yes","Yes"],["Blank subtraction and calibration per batch (Batch ID); otherwise all batches together.","Divide all peak areas (not of the IS) by the volumetric IS of each sample before normalization.","Remove samples in which more than 20% of the internal standards deviate by more than 3 SD (log scale); unticked, they are only listed (3.3) and marked in the exported tables.","Which samples can be removed as outliers: all injections, or all but the calibration samples.","Remove features whose maximum (or mean) in the study samples is not above factor × the blank mean.","The factor of the blank filter.","Compare the blank mean with the maximum or the mean of the study samples (QCs and calibration standards do not count).","Subtract the blank mean (per batch) from the QCs and study samples; unticked, the normalized values are used as they are.","Remove features with a high RSD% among the QC replicates (after normalization and blank subtraction).","Targeted, non-targeted features or both.","Maximum QC RSD% of targeted compounds.","Maximum QC RSD% of non-targeted features.","End each curve just above the highest study sample (keeping at least 3 levels).","With *Optimize*: extend each curve to more levels than 3, when the data has them (a wish, not a requirement) ...","... namely this many. With *Enforce ULOQ*, a curve is not extended above its ULOQ: it takes levels below the LLOQ (above the LOD) instead, as far as there are.","Average the replicates of each calibration level within a batch: per batch, each batch's own curve on its averages; otherwise one global curve with one point per level and batch.","Curves with a lower R² than the minimum are not valid ...","... namely this R².","Fit linear curves only (no quadratic ones).","Cut the curves at their ULOQ and refit them (otherwise they keep their range).","ULOQ of linear curves: top levels whose back-calculated mean deviates more than this (%) are above the linear range.","Fit each curve as a straight line in log-log scale (weighting 1, no quadratic curves); the ULOQ is then found by SCALiR.","Weighting of the fit: the one with the largest R² (and the model), or a fixed 1, 1/x, 1/x².","LOD / LLOQ thresholds from the zero calibrant: 3 / 10 × its mean, or its mean + 3 / 10 SD.","The LLOQ level must also have an RSD% of at most 20%.","Replace values below the LOD / LLOQ by LLOQ/4 and LLOQ/2 (otherwise reported as n.d. / n.q.)."]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>Group<\/th>\n      <th>Setting<\/th>\n      <th>Default<\/th>\n      <th>What it does<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"dom":"t","paging":false,"scrollX":true,"scrollY":"480px","scrollCollapse":true,"columnDefs":[{"className":"dt-center","targets":"_all"},{"name":"Group","targets":0},{"name":"Setting","targets":1},{"name":"Default","targets":2},{"name":"What it does","targets":3}],"order":[],"autoWidth":false,"orderClasses":false}},"evals":[],"jsHooks":[]}</script>
 </div>
 </div>
 <p><br></p>
@@ -867,7 +1105,7 @@ ul.task-list li input[type="checkbox"] {
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/Exposomics-SciLifeLab\.github\.io\/QuaNTA\/");
+        var filterRegex = new RegExp("https:\/\/SciLifeLabMetabolomicsExposomics\.github\.io\/QuaNTA\/");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
