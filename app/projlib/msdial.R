@@ -687,28 +687,43 @@ export_table_values <- function(tr) {
 
 #' How the injections of the exported tables are chosen and ordered
 #'
-#' @param by_type Group the columns by injection type, in the order of `order`
-#' @param by_batch Group the columns by batch first (then by injection type, if `by_type`)
-#' @param order The injection types in their order: "QC", "Blank", "CalCurve" (calibration
-#'   standards) and the study sample groups, as "grp:<Class>". "Samples" stands for all study
-#'   sample groups not named (by name). Types not in `order` come last.
+#' The injection types are "QC", "Samples" (study samples), "Blank" and "CalCurve" (calibration
+#' standards); a group of a type is "<type>:<Class>", e.g. "QC:QC1" or "Samples:Control".
+#'
+#' @param column_order "original": the columns in the order of the input file (`file_order`);
+#'   "rearrange": in blocks, in the order of `order` (within a block by batch and injection order)
+#' @param order The blocks in their order: injection types, and the groups of the `split` types.
+#'   A type of `split` named in `order` stands for its groups not named. Blocks not in `order` come
+#'   last. Older names: "grp:<Class>" is "Samples:<Class>".
 #' @param keep Whether to keep the QCs, blanks, calibration standards and study samples (named
 #'   `QC`, `Blank`, `CalCurve`, `Samples`; a missing one is kept)
-#' @param split_samples With `by_type`: the study samples as a group per class (in the order of
-#'   `order`); otherwise all of them as one group, at "Samples"
-#' @param by_class Within each injection type, group the injections by class (e.g. the QC groups),
-#'   then by injection order
+#' @param split The injection types shown as a block per group (class) with "rearrange"
+#' @param drop_groups Groups left out of the export ("<type>:<Class>")
+#' @param file_order The injection names (`sample_name`) in the order of the input file
 #' @returns A list for [export_data_with_feature_table_xlsx()] and [export_concentration_xlsx()]
 #' @export
-export_layout <- function(by_type = TRUE, by_batch = FALSE, order = c("QC", "Samples", "Blank", "CalCurve"),
+export_layout <- function(column_order = c("original", "rearrange"), order = c("QC", "Samples", "Blank", "CalCurve"),
                           keep = c(QC = TRUE, Blank = TRUE, CalCurve = TRUE, Samples = TRUE),
-                          split_samples = TRUE, by_class = FALSE) {
+                          split = character(), drop_groups = character(), file_order = NULL) {
+  column_order <- match.arg(column_order)
   types <- c("QC", "Blank", "CalCurve", "Samples")
   keep <- keep[types]
   keep[is.na(keep)] <- TRUE   # Not given: kept
-  list(by_type = isTRUE(by_type), by_batch = isTRUE(by_batch), order = as.character(order),
-       keep = stats::setNames(keep %in% TRUE, types), split_samples = !isFALSE(split_samples),
-       by_class = isTRUE(by_class))
+  old <- function(x) sub("^grp:", "Samples:", as.character(x))
+  list(column_order = column_order, order = old(order), keep = stats::setNames(keep %in% TRUE, types),
+       split = intersect(as.character(split), types), drop_groups = old(drop_groups),
+       file_order = as.character(file_order))
+}
+
+#' The injection type ("QC", "Samples", "Blank", "CalCurve") and the group ("<type>:<Class>") of
+#' each injection of `sumexp`
+.type_and_group <- function(sumexp) {
+  cd <- SumExp::col_df(sumexp)
+  cat <- as.character(cd$.ctrl_cat)
+  type <- ifelse(is.na(cat) | cat == "", "Samples", cat)
+  cls <- as.character(cd$Class)
+  cls[is.na(cls)] <- ""
+  list(type = type, group = paste0(type, ":", cls))
 }
 
 #' The calibration and blank subtraction of the injections as shown, for data of one batch only
@@ -721,59 +736,39 @@ export_layout <- function(by_type = TRUE, by_batch = FALSE, order = c("QC", "Sam
   sumexp
 }
 
-#' The injections of `sumexp` that `layout` keeps (from [export_layout()])
+#' The injections of `sumexp` that `layout` keeps (from [export_layout()]): of the kept types,
+#' without the groups left out
 .keep_samples <- function(sumexp, layout) {
   drop <- names(layout$keep)[!layout$keep]
-  cat <- as.character(util$ctrl_smpl_cat(sumexp))
-  cat[is.na(cat) | cat == ""] <- "Samples"   # The study samples
-  sumexp[, !cat %in% drop]
+  tg <- .type_and_group(sumexp)
+  sumexp[, !(tg$type %in% drop | tg$group %in% layout$drop_groups)]
 }
 
 #' The injections of `sumexp` in the order of `layout` (from [export_layout()])
 #'
-#' - by injection type: the types in the order of `layout$order`, within a type by batch and
-#'   injection order
-#' - by batch: by batch, then by injection order (with `by_type` too: batch, type, injection order)
-#' - neither: by injection order (then batch)
+#' - "original": as in the input file (injections not found there after them, by batch and
+#'   injection order)
+#' - "rearrange": the blocks in the order of `layout$order`, within a block by batch and injection
+#'   order
 .order_samples <- function(sumexp, layout) {
-  cd <- SumExp::col_df(sumexp)
-  cat <- as.character(cd$.ctrl_cat)
-  cat[is.na(cat)] <- ""
-  # The study samples: a group per class, or all together at "Samples" (`split_samples`)
-  split <- !isFALSE(layout$split_samples)
-  key <- ifelse(cat == "", if (split) paste0("grp:", as.character(cd$Class)) else "Samples", cat)
-  type_rank <- rep(0, length(key))
-  if (layout$by_type) {
-    n <- length(layout$order)
-    type_rank <- as.numeric(match(key, layout$order))
-    # Types not named: the study sample groups at "Samples" (or last), the others last; by name
-    miss <- is.na(type_rank)
-    if (any(miss)) {
-      extra <- sort(unique(key[miss]))
-      sub <- match(key, extra) / (length(extra) + 1)
-      at_samples <- match("Samples", layout$order)
-      base <- ifelse(cat == "" & !is.na(at_samples), at_samples, n + 1)
-      type_rank[miss] <- (base + sub)[miss]
-    }
-  }
   batch <- .batch_rank(sumexp)
   inj <- .injection_order(sumexp)
-  # `by_class`: within each type, the classes together (e.g. the QC groups), in the order of their
-  # first injection (e.g. the calibration levels from low to high)
-  cls <- if (isTRUE(layout$by_class)) {
-    x <- as.character(cd$Class)
-    x[is.na(x)] <- ""
-    first <- tapply(dplyr::coalesce(.injection_order(sumexp), Inf), x, min)
-    match(x, names(sort(first)))
-  } else rep(0, length(key))
-  ord <- if (layout$by_batch) {
-    order(batch, type_rank, cls, inj)
-  } else if (layout$by_type) {
-    order(type_rank, cls, batch, inj)
-  } else {
-    order(cls, inj, batch)
+  if (identical(layout$column_order, "original")) {
+    pos <- match(as.character(SumExp::col_df(sumexp)$sample_name), layout$file_order)
+    return(sumexp[, order(pos, batch, inj)])
   }
-  sumexp[, ord]
+  tg <- .type_and_group(sumexp)
+  key <- ifelse(tg$type %in% layout$split, tg$group, tg$type)
+  rank <- as.numeric(match(key, layout$order))
+  # Groups not named: at the place of their type (when named), otherwise last; by name
+  miss <- is.na(rank)
+  if (any(miss)) {
+    extra <- sort(unique(key[miss]))
+    at_type <- match(tg$type, layout$order)
+    base <- ifelse(is.na(at_type), length(layout$order) + 1, at_type)
+    rank[miss] <- (base + match(key, extra) / (length(extra) + 1))[miss]
+  }
+  sumexp[, order(rank, batch, inj)]
 }
 
 #' Batch IDs as sortable numbers ("2" before "10"); the batches of the measurements, also when
@@ -1226,8 +1221,8 @@ measured_conc <- function(sumexp) {
   ~code, ~fill,     ~flag,  ~meaning,                                            ~meaning_flag,
   1/4,   "#FAAFAF", "n.d.", "Not detected (signal below the LOD signal): replaced by LLOQ/4", "n.d.: not detected (signal below the LOD signal), no value",
   1/2,   "#FCEACF", "n.q.", "Detected, not quantified (signal from the LOD signal to below the mean signal of the LLOQ level): replaced by LLOQ/2", "n.q.: not quantified (signal from the LOD signal to below the mean signal of the LLOQ level), no value",
-  1,     "#D3EBF2", NA,     "Signal at or above the LLOQ level, concentration below the LLOQ: set to the LLOQ",
-                            "Signal at or above the LLOQ level, concentration below the LLOQ: set to the LLOQ",
+  1,     "#D3EBF2", NA,     "Signal at or above the LLOQ level, concentration below the LLOQ: set to the LLOQ (study samples and QCs)",
+                            "Signal at or above the LLOQ level, concentration below the LLOQ: set to the LLOQ (study samples and QCs)",
   # Not replacements: a value above the ULOQ, within a curve not cut at the ULOQ (code
   # `.above_linear`) or extrapolated beyond the curve (code `.extrapolated`)
   -1,    "#E0E0E0", NA,     "Above the ULOQ (the top of the linear range), within the curve (not replaced)",
@@ -1237,13 +1232,9 @@ measured_conc <- function(sumexp) {
   # A quadratic curve that bends down: at or above its peak (code `.capped`)
   -3,    "#D9CFBF", NA,     "Capped: the signal is at or above the peak of the quadratic curve, so the concentration is that of the peak (\"Capped upper conc\" in the Slope column); the real concentration is higher",
                             "Capped: the signal is at or above the peak of the quadratic curve, so the concentration is that of the peak (\"Capped upper conc\" in the Slope column); the real concentration is higher",
-  # Export option "Keep failed and with no quantified study samples" (code `.cal_signal`)
-  -2,    "#E4DAF2", NA,     "Calibration point of a compound with a failed curve or no quantified study sample: its SIGNAL, not a concentration",
-                            "Calibration point of a compound with a failed curve or no quantified study sample: its SIGNAL, not a concentration",
 )
 .extrapolated <- Inf
 .above_linear <- -1
-.cal_signal <- -2
 .capped <- -3
 
 #' Whether the values below the LOD / LLOQ were replaced (`TRUE`, also for data processed by older
@@ -1258,7 +1249,7 @@ measured_conc <- function(sumexp) {
   conc <- sumexp[["conc"]]
   lloq <- SumExp::row_df(sumexp)$lloq
   code <- matrix(0, nrow(conc), ncol(conc), dimnames = dimnames(conc))
-  for (f in setdiff(.imputed_styles$code, c(.extrapolated, .above_linear, .cal_signal, .capped))) {
+  for (f in setdiff(.imputed_styles$code, c(.extrapolated, .above_linear, .capped))) {
     code[!is.na(conc) & !is.na(lloq) & conc == lloq * f] <- f
   }
   as_mat <- function(v) matrix(v, nrow(conc), ncol(conc))
@@ -1276,12 +1267,12 @@ measured_conc <- function(sumexp) {
     cap <- as_mat(rd$conc_cap)
     code[has & is.finite(cap) & conc >= cap - abs(cap) * 1e-6] <- .capped
   }
-  flag <- .llox_flag_text(sumexp)
+  # "n.d." / "n.q.": also the replaced values (`llox_flag` of `.combine_samples()`), whose LLOQ can be
+  # another than the chemical's (a batch without a valid curve: its own LLOQ, or the global one)
+  flag <- if ("llox_flag" %in% names(sumexp)) sumexp[["llox_flag"]] else .llox_flag_text(sumexp)
   for (ii in which(!is.na(.imputed_styles$flag))) {
     code[flag %in% .imputed_styles$flag[ii]] <- .imputed_styles$code[ii]
   }
-  # Signals of calibration points instead of concentrations (`.combine_samples()`)
-  if ("cal_signal" %in% names(sumexp)) code[sumexp[["cal_signal"]] %in% 1] <- .cal_signal
   labelled::set_label_attribute(code, "Replaced value (fraction of the LLOQ)")
 }
 
@@ -1335,6 +1326,16 @@ measured_conc <- function(sumexp) {
       paste("Concentrations of the blank-subtracted, normalized data. Values below the LOD / LLOQ are not replaced:",
             "they are reported as n.d. / n.q. (text, no value) and left out of the averages and medians. Values above the ULOQ (within the curve or extrapolated) and values capped at the peak of a quadratic curve are coloured.")
     },
+    if (imputed) {
+      "Blanks and calibration standards are never replaced: their values below the LOD / LLOQ (also those set to the LLOQ in the study samples and QCs) are left empty."
+    } else {
+      "Blanks and calibration standards: also a value with a signal at or above the LLOQ level but a concentration below the LLOQ is reported as n.q."
+    },
+    paste("A compound without a valid calibration curve in a batch (neither its own nor the global one), exported in another",
+          "batch (\"Full\" sheet): n.d. where the signal is below the LOD signal (of the batch, otherwise the global one),",
+          "otherwise n.q.;",
+          if (imputed) "replaced by the LLOQ of the batch (otherwise the global one) / 4 or / 2, and left empty without any LLOQ (see the processing history)." else
+            "no value."),
     "Blank samples: concentrations of their normalized data WITHOUT blank subtraction (\"Blank subtracted\" row: Not subtracted).",
     paste("ULOQ: the top of the linear range of a linear curve (back-calculated levels within the tolerance), or",
           "with log calibration by SCALiR; empty for a quadratic curve (no ULOQ). With 'Enforce linear range',",
@@ -1359,67 +1360,50 @@ measured_conc <- function(sumexp) {
 #' @param concn The quantified samples of one batch, with the `conc` matrix
 #' @param calcurve,blank `NULL`, or the calibration samples / blank samples of the batch, with the
 #'   `conc` matrix
-#' @param signal_rows `NULL`, or the chemicals (a logical vector by row of `concn`) shown with the
-#'   signals of their calibration points only (export option "Keep failed and with no quantified
-#'   study samples"): no concentrations in the other injections ("no curve" / "not quantified")
-#' @param signal_mat The matrix of the calibration signals in `calcurve` (e.g. "loess_norm_blk")
 #' @returns A [`SumExp::SumExp`] object with the `conc` matrix of all these samples and the chemical
-#'   information (`row_df`) and metadata of `concn`; with `signal_rows`, also `cal_signal` (1 where
-#'   `conc` holds a signal)
-.combine_samples <- function(concn, calcurve = NULL, blank = NULL, signal_rows = NULL, signal_mat = NULL) {
+#'   information (`row_df`) and metadata of `concn`; `conc_flag`: "n.d." / "n.q." in the cells without
+#'   a value, `llox_flag`: the flags of all cells (also of the replaced values, for their colours)
+.combine_samples <- function(concn, calcurve = NULL, blank = NULL) {
   # The same sample information in all batches (needed to merge them)
   cols <- intersect(c("sample_name", "Class", "sample_type", ".ctrl_cat", "injection_order",
                       "batch_id", "org_batch_id", "blank_source", "calibration", "is_outlier_flag"),
                     names(SumExp::col_df(concn)))
   lab <- labelled::get_label_attribute(concn[["conc"]])
-  part <- function(se, is_cal = FALSE) {
+  part <- function(se) {
     cd <- as.data.frame(SumExp::col_df(se))
     for (cc in setdiff(cols, names(cd))) cd[[cc]] <- NA
     cd <- cd[, cols, drop = FALSE]
     cd[] <- lapply(cd, \(x) if (is.factor(x)) as.character(x) else x)
     labelled::var_label(cd) <- NULL
-    # All chemicals, also those not exported in this batch (`conc_all`; their values, mostly n.d. /
-    # n.q., are shown in the "Full" sheet when they are exported in another batch; the batch sheets
-    # leave them out)
+    # All chemicals, also those not exported in this batch (`conc_all`; their values, n.d. / n.q.
+    # without a valid curve, are shown in the "Full" sheet when they are exported in another batch;
+    # the batch sheets leave them out)
     if (all(c("conc_all", "conc_flag_all") %in% names(se))) {
       se[["conc"]] <- se[["conc_all"]]
       se[["conc_flag"]] <- se[["conc_flag_all"]]
     }
     conc <- se[["conc"]][rownames(concn), , drop = FALSE]
-    # "n.d." / "n.q." of the values below the LOD / LLOQ (none for older processed data); a cell
-    # without a value otherwise: "no curve" (no valid calibration curve in the batch, nor the global
-    # one) or "no value" (no concentration could be calculated, e.g. a signal above the top of a
-    # quadratic curve)
+    # "n.d." / "n.q." of the cells without a value (below the LOD / LLOQ without imputation; none for
+    # older processed data). Cells with neither stay empty: blanks and calibration standards below
+    # the LOD / LLOQ with imputation, and values without any LLOQ to impute with (see process.R)
     flag <- .llox_flag_text(se)[rownames(concn), , drop = FALSE]
-    valid <- SumExp::row_df(concn)$has_proper_range %in% TRUE
-    empty <- is.na(conc) & is.na(flag)
-    flag[empty] <- matrix(ifelse(valid, "no value", "no curve"), nrow(conc), ncol(conc))[empty]
-    # The chemicals shown with their calibration points only: the signals of the calibration
-    # samples, no concentrations elsewhere
-    cal_signal <- matrix(0, nrow(conc), ncol(conc), dimnames = dimnames(conc))
-    if (any(signal_rows)) {
-      r <- which(signal_rows)
-      if (is_cal && !is.null(signal_mat) && signal_mat %in% names(se)) {
-        conc[r, ] <- se[[signal_mat]][rownames(concn)[r], , drop = FALSE]
-        flag[r, ] <- NA
-        cal_signal[r, ] <- 1
-      } else {
-        conc[r, ] <- NA
-        flag[r, ] <- ifelse(valid[r], "not quantified", "no curve")
-      }
+    # The flags of all cells, also of the replaced values (their colours: `.imputed_codes()`)
+    llox_flag <- matrix(NA_character_, nrow(conc), ncol(conc), dimnames = dimnames(conc))
+    if ("conc_flag" %in% names(se)) {
+      raw <- se[["conc_flag"]][rownames(concn), , drop = FALSE]
+      llox_flag[] <- as.character(raw)
     }
     SumExp::SumExp(
-      conc = labelled::set_label_attribute(conc, lab), conc_flag = flag, cal_signal = cal_signal,
+      conc = labelled::set_label_attribute(conc, lab), conc_flag = flag, llox_flag = llox_flag,
       col_df = cd, row_df = SumExp::row_df(concn), metadata = SumExp::metadata(concn)
     )
   }
-  if (is.null(signal_rows)) signal_rows <- rep(FALSE, nrow(concn))
   parts <- list(part(concn))
   if (!is.null(calcurve) && "conc" %in% names(calcurve)) {
     # Only the calibration samples of the batch (a batch without its own holds all of them)
     batch_of <- function(se) as.character(SumExp::col_df(se)[["batch_id"]])
     calcurve <- calcurve[, batch_of(calcurve) %in% batch_of(concn)]
-    if (ncol(calcurve) > 0) parts <- c(list(part(calcurve, is_cal = TRUE)), parts)
+    if (ncol(calcurve) > 0) parts <- c(list(part(calcurve)), parts)
   }
   if (!is.null(blank) && "conc" %in% names(blank) && ncol(blank) > 0) {
     parts <- c(parts, list(part(blank)))
@@ -1434,12 +1418,9 @@ measured_conc <- function(sumexp) {
 #' @param sumexp The quantified samples, for the summary of the chemicals
 #' @param data_se The data to write (the same chemicals), with the `imputed` matrix
 #' @param n_batches The number of batches of the data (one: the batch's curve is the global one)
-.write_one_sumexp_to_new_worksheet <- function(wb, sheetName, sumexp, is_closest_norm, data_se, n_batches = 2L,
-                                               include_failed = FALSE) {
-  # Drop all features that are not to be exported per batch (with `include_failed`, all are kept:
-  # those not exported with the signals of their calibration points, or n.d. / n.q.)
-  to_export <- SumExp::row_df(sumexp)$to_export %in% TRUE
-  keep <- if (include_failed) rep(TRUE, length(to_export)) else to_export
+.write_one_sumexp_to_new_worksheet <- function(wb, sheetName, sumexp, is_closest_norm, data_se, n_batches = 2L) {
+  # Drop all features that are not to be exported per batch
+  keep <- SumExp::row_df(sumexp)$to_export %in% TRUE
   se <- sumexp[keep, ]
   data_se <- data_se[keep, ]
 
@@ -1448,17 +1429,6 @@ measured_conc <- function(sumexp) {
     .append_slope(SumExp::row_df(se)$conc_cap)
   if ("Calibration" %in% names(chem_col)) {
     chem_col[["Calibration"]] <- util$calibration_label(chem_col[["Calibration"]], n_batches)
-  }
-  # The chemicals not exported in this batch (`include_failed`): why, in front of the notes
-  if (include_failed && "Notes" %in% names(chem_col)) {
-    rd <- SumExp::row_df(se)
-    why <- ifelse(!(rd$has_proper_range %in% TRUE),
-                  "Not quantified: no valid calibration curve (calibration points as signals)",
-                  ifelse(rd$to_export %in% TRUE, "",
-                         "Not quantified: no study sample at or above the LLOQ"))
-    chem_col[["Notes"]] <- ifelse(nzchar(why), ifelse(nzchar(chem_col[["Notes"]] %||% ""),
-                                                      paste0(why, "; ", chem_col[["Notes"]]), why),
-                                  chem_col[["Notes"]])
   }
 
   .write_data_to_new_worksheet(
@@ -1483,14 +1453,9 @@ measured_conc <- function(sumexp) {
 #' @param blank_lst `NULL`, or a list of the quantified blank samples of each batch (as
 #'   `sumexp_lst`; `NULL` for a batch without blanks)
 #' @param layout Which injections are kept and their order, from [export_layout()]
-#' @param include_failed Also the chemicals not exported in any batch (failed curve, or no study
-#'   sample at or above the LLOQ): the signals of their calibration points (matrix `signal_mat`), no
-#'   concentrations; and in each batch sheet the chemicals not exported in that batch
-#' @param signal_mat The matrix of the calibration signals in `calcurve_lst` (e.g. "loess_norm_blk")
 #' @export
 export_concentration_xlsx <- function(sumexp_lst, file, is_closest_norm = FALSE, calcurve_lst = NULL,
-                                      blank_lst = NULL, layout = export_layout(), include_failed = FALSE,
-                                      signal_mat = NULL) {
+                                      blank_lst = NULL, layout = export_layout()) {
 
   stopifnot(is.list(sumexp_lst))
   for (ii in seq_along(sumexp_lst)) {
@@ -1507,16 +1472,10 @@ export_concentration_xlsx <- function(sumexp_lst, file, is_closest_norm = FALSE,
   # Leave only the features to export in any batch
   in_any <- sapply(sumexp_lst, \(se) SumExp::row_df(se)$to_export)
   in_any <- rowSums(in_any) > 0L
-  # `include_failed`: all chemicals; those not exported in any batch, or failed in a batch, with
-  # the signals of their calibration points only (`.combine_samples()`)
-  shown <- if (include_failed) rep(TRUE, length(in_any)) else in_any
-  signal_rows <- lapply(sumexp_lst, \(se) if (!include_failed) NULL else
-    (!in_any | !(SumExp::row_df(se)$has_proper_range %in% TRUE))[shown])
-  sumexp_lst <- lapply(sumexp_lst, \(se) se[shown, ])
+  sumexp_lst <- lapply(sumexp_lst, \(se) se[in_any, ])
   # The data to write per batch, with the replaced values (`imputed`) for the colours
   data_lst <- lapply(stats::setNames(nm = names(sumexp_lst)), function(b) {
-    se <- .combine_samples(sumexp_lst[[b]], calcurve_lst[[b]], blank_lst[[b]],
-                           signal_rows = signal_rows[[b]], signal_mat = signal_mat)
+    se <- .combine_samples(sumexp_lst[[b]], calcurve_lst[[b]], blank_lst[[b]])
     se[["imputed"]] <- .imputed_codes(se)
     reorder(se)
   })
@@ -1531,8 +1490,7 @@ export_concentration_xlsx <- function(sumexp_lst, file, is_closest_norm = FALSE,
       sumexp = sumexp_lst[[1L]],
       is_closest_norm = is_closest_norm,
       data_se = .label_single_batch(data_lst[[1L]], 1L),
-      n_batches = 1L,
-      include_failed = include_failed
+      n_batches = 1L
     )
   } else {  # Multiple batches
     # Summary table for all batches
@@ -1555,8 +1513,7 @@ export_concentration_xlsx <- function(sumexp_lst, file, is_closest_norm = FALSE,
         sheetName = paste("Batch", names(sumexp_lst)[ii]),
         sumexp = sumexp_lst[[ii]],
         is_closest_norm = is_closest_norm,
-        data_se = data_lst[[ii]],
-        include_failed = include_failed
+        data_se = data_lst[[ii]]
       )
     }
   }

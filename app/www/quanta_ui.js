@@ -66,25 +66,45 @@
     var bar = document.getElementById(m.id);
     if (!bar) return;
     if (!m.state) { bar.style.display = "none"; return; }
-    var fill = bar.querySelector(".q-runbar-fill"), text = bar.querySelector(".q-runbar-text");
+    var fill = bar.querySelector(".q-runbar-fill"), texts = bar.querySelectorAll(".q-runbar-text");
+    var on = bar.querySelector(".q-runbar-text-on");   // The white text over the fill
     var p = Math.max(0, Math.min(100, Number(m.percent) || 0));
+    function set(withTransition) {
+      fill.style.width = p + "%";
+      if (on) on.style.clipPath = "inset(0 " + (100 - p) + "% 0 0)";
+      if (!withTransition) {
+        void fill.offsetWidth;   // Apply before the transition is back
+        fill.style.transition = "";
+        if (on) on.style.transition = "";
+      }
+    }
     // A new run (lower than shown): back to the start at once, not sliding backwards
     var now = parseFloat(fill.style.width) || 0;
     if (p < now) {
       fill.style.transition = "none";
-      fill.style.width = p + "%";
-      void fill.offsetWidth;   // Apply before the transition is back
-      fill.style.transition = "";
+      if (on) on.style.transition = "none";
+      set(false);
     } else {
-      fill.style.width = p + "%";
+      set(true);
     }
     bar.classList.remove("q-runbar-running", "q-runbar-done", "q-runbar-failed");
     bar.classList.add("q-runbar-" + m.state);
-    text.textContent = m.state === "done" ? "Finished" : m.state === "failed" ? "Stopped" : p + "%";
+    // `m.label`: a text of its own (e.g. "100%" for a report done), else by the state
+    var label = m.label || (m.state === "done" ? "Finished" : m.state === "failed" ? "Stopped" : p + "%");
+    texts.forEach(function (t) { t.textContent = label; });
     bar.title = m.state === "done" ? "Finished" : m.state === "failed" ? "Stopped with an error" : "Running: " + p + "%";
     bar.style.display = "";
   }
   if (window.Shiny && Shiny.addCustomMessageHandler) Shiny.addCustomMessageHandler("quanta_runbar", runbar);
+
+  // ---- The height of the header (logos and steps) as --q-header-h: popups are centred in the
+  // area below it (quanta.css); the header gets taller when its steps wrap on narrow windows ----
+  function headerHeight() {
+    var nav = document.querySelector(".navbar");
+    if (nav) document.documentElement.style.setProperty("--q-header-h", Math.ceil(nav.getBoundingClientRect().height) + "px");
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", headerHeight); else headerHeight();
+  window.addEventListener("resize", headerHeight);
 
   // ---- Key N on page 4: the next normalization method (radio buttons `norm_method`, in turn) ----
   document.addEventListener("keydown", function (e) {
@@ -103,16 +123,19 @@
     e.preventDefault();
   });
 
-  // ---- Key B on page 4: the next batch (after the last: the first again) ----
+  // ---- Keys A / D on page 4: the previous / next batch (past the first / last: round to the
+  // other end) ----
   document.addEventListener("keydown", function (e) {
-    if (e.key !== "b" && e.key !== "B") return;
+    var k = e.key.toLowerCase();
+    if (k !== "a" && k !== "d") return;
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     var t = e.target;
     if (t && t.matches && t.matches("input:not([type=radio]):not([type=checkbox]), textarea, [contenteditable]")) return;
     var sel = document.getElementById("calib_batch");
     if (!sel || sel.offsetParent === null || sel.options.length < 2) return;   // Only when page 4 is shown
     e.preventDefault();
-    window.quantaStepSelect(sel, sel.selectedIndex >= sel.options.length - 1 ? -sel.selectedIndex : 1);
+    var n = sel.options.length, i = sel.selectedIndex;
+    window.quantaStepSelect(sel, k === "a" ? (i <= 0 ? n - 1 : -1) : (i >= n - 1 ? -i : 1));
   });
 
   // ---- Key S on page 4: figure 4.6 between signal and concentration ----
@@ -181,6 +204,45 @@
         var fig = JSON.parse(m.fig);
         Plotly.react(el, fig.data, fig.layout, fig.config);
       });
+    });
+  }
+
+  // ---- A checkbox that ticks / unticks all options of a dropdown (`.q-crt-all`, its dropdown
+  // in `data-target`; the Closest RT IS groups popup): ticked when all are ticked, a dash when
+  // some are ----
+  if (window.jQuery) {
+    var $ = jQuery;
+    var syncAll = function (box) {
+      var opts = document.querySelectorAll("#" + box.getAttribute("data-target") + " option");
+      var n = 0;
+      opts.forEach(function (o) { if (o.selected) n++; });
+      box.checked = opts.length > 0 && n === opts.length;
+      box.indeterminate = n > 0 && n < opts.length;
+    };
+    $(document).on("change", ".q-crt-all", function () {
+      $("#" + this.getAttribute("data-target")).selectpicker(this.checked ? "selectAll" : "deselectAll");
+      syncAll(this);
+    });
+    $(document).on("changed.bs.select change", "select", function () {
+      var box = document.querySelector('.q-crt-all[data-target="' + this.id + '"]');
+      if (box) syncAll(box);
+    });
+    $(document).on("shown.bs.modal", function () {
+      document.querySelectorAll(".q-crt-all").forEach(syncAll);
+      document.querySelectorAll("select[data-q-crt-label]").forEach(crtLabel);
+    });
+    // The button of an IS dropdown: the group and its IS, "PFAS (11 IS)", or "PFAS (9 of 11 IS)"
+    // when some are unticked (after every redraw of the dropdown, which resets its text)
+    var crtLabel = function (sel) {
+      var n = 0, all = sel.options.length;
+      Array.prototype.forEach.call(sel.options, function (o) { if (o.selected) n++; });
+      var txt = sel.getAttribute("data-q-crt-label") + " (" + (n === all ? all : n + " / " + all) + " IS)";
+      var wrap = sel.closest(".bootstrap-select");
+      var inner = wrap && wrap.querySelector(".filter-option-inner-inner");
+      if (inner) inner.textContent = txt;
+    };
+    $(document).on("rendered.bs.select changed.bs.select loaded.bs.select", "select[data-q-crt-label]", function () {
+      crtLabel(this);
     });
   }
 })();

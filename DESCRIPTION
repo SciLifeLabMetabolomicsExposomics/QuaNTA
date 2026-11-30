@@ -1,19 +1,57 @@
 Package: QuaNTA
-Title: What the Package Does (One Line, Title Case)
+Title: Quantitative and Nontargeted Analysis of MS-DIAL Data
 Version: 0.1.0
-Authors@R: 
-    person("Papazian", "Stefano", , "first.last@example.com", role = c("aut", "cre"),
-           comment = c(ORCID = "YOUR-ORCID-ID"))
-Description: What the package does (one paragraph).
+Authors@R:
+    person("Stefano", "Papazian", role = c("aut", "cre"))
+Description: A Shiny app, scripts and Quarto reports for targeted and non-targeted
+    MS-DIAL data: normalization with internal standards, blank filtering and
+    subtraction, QC RSD% filtering, calibration and quantification, with Excel
+    exports and QC/QA reports.
 Imports:
-    labelled,
-    SumExp,
+    box,
+    bslib,
+    data.table,
+    digest,
+    dplyr,
+    DT,
+    echarts4r,
+    fs,
+    ggplot2,
+    ggtext,
+    glue,
+    htmltools,
     janitor,
-    gridtext,
-    ggfortify,
-    english,
+    jsonlite,
+    kableExtra,
+    knitr,
+    labelled,
+    lubridate,
     openxlsx,
-    optparse
+    optparse,
+    patchwork,
+    plotly,
+    processx,
+    purrr,
+    quarto,
+    readr,
+    rlang,
+    rmarkdown,
+    scales,
+    shiny,
+    shinycssloaders,
+    shinydashboard,
+    shinydashboardPlus,
+    shinyFiles,
+    shinyjs,
+    shinyWidgets,
+    stringr,
+    SumExp,
+    tibble,
+    tidyr,
+    tidyselect,
+    vctrs,
+    yaml,
+    zip
 Remotes:
     Rundmus/SumExp-R_package
 License: `use_mit_license()`, `use_gpl3_license()` or friends to pick a
@@ -21,12 +59,12 @@ License: `use_mit_license()`, `use_gpl3_license()` or friends to pick a
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
-Depends: 
-    R (>= 2.10)
-LazyData: true
-Suggests: 
-    knitr,
-    rmarkdown,
+Depends:
+    R (>= 4.1.0)
+Suggests:
+    chromote,
+    httpuv,
+    png,
+    shinytest2,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
-VignetteBuilder: knitr

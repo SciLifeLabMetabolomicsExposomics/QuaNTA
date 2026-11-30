@@ -97,6 +97,8 @@ type_problem <- function(name) {
   if (file.size(out) == 0) stop("The decompressed file is empty.", call. = FALSE)
   list(path = out, name = inner_name)
 }
+#' @export
+unpack <- .unpack   # Also for the tables of other tools (projlib/generic.R)
 
 # -----  EXCEL  -------------------------------------------------------------------------------
 

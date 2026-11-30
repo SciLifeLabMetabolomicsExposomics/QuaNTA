@@ -62,9 +62,13 @@ option_group <- function(...) shiny::div(class = "q-option-group", ...)
 
 #' An info icon that shows a short explanation on hover
 #'
-#' @param text The explanation.
+#' @param text The explanation; a line break can be given as `"\n"`.
 #' @export
 info_tip <- function(text) {
+  if (is.character(text) && any(grepl("\n", text, fixed = TRUE))) {
+    parts <- strsplit(paste(text, collapse = ""), "\n", fixed = TRUE)[[1]]
+    text <- do.call(shiny::tagList, utils::head(unlist(lapply(parts, \(p) list(trimws(p), shiny::br())), recursive = FALSE), -1))
+  }
   # 20 px from the icon (Bootstrap: 6), so that the mouse pointer (a question mark) does not cover the text
   bslib::tooltip(shiny::span(class = "q-info", shiny::icon("circle-info")), text, placement = "right",
                  options = list(offset = c(0, 20)))

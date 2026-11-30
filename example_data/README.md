@@ -7,6 +7,7 @@ A synthetic dataset to try out QuaNTA. It's an MS-DIAL alignment export (ESI+), 
 | `QuaNTA_example_ESIpos.zip` | The MS-DIAL file (`QuaNTA_example_ESIpos.txt`, tab-delimited) |
 | `QuaNTA_example_parameters.yml` | Project information and processing settings for the app (optional) |
 | `make_example_data.R` | The script that created the dataset (for reference; its source file isn't included) |
+| `generic_format/QuaNTA_example_features.csv`, `generic_format/QuaNTA_example_injections.csv` | The same data as the two tables of **Other tools** (feature table and injection table), for data of other tools than MS-DIAL |
 
 ## How to use it
 

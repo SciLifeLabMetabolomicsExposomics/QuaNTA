@@ -11,19 +11,17 @@
 # The injections in the tables (1-3) and their order (columns):
 #   --keep_qc, --keep_blank, --keep_cal, --keep_samples   Keep the QCs / blanks / calibration
 #                     standards / study samples (TRUE)
-#   --group_by_type   Group the columns by injection type (TRUE), in the order of --group_order
-#   --split_samples   With --group_by_type, the study samples as a group per class (TRUE), in the
-#                     order of --group_order; otherwise all study samples together ("Samples")
-#   --group_by_batch  Group the columns by batch first (FALSE), then by injection order
-#   --group_by_class  Within each injection type, group the columns by class (FALSE; e.g. the QC
-#                     groups), then by injection order
-#   --group_order     The injection types in their order, as a JSON array (default
-#                     ["QC","Samples","Blank","CalCurve"]): "QC", "Blank", "CalCurve" and the study
-#                     sample groups as "grp:<Class>" ("Samples": all study groups not named)
+#   --column_order    "original" (default): the columns in the order of the input file;
+#                     "rearrange": in blocks, in the order of --group_order (within a block by
+#                     batch and injection order)
+#   --group_order     With "rearrange": the blocks in their order, as a JSON array (default
+#                     ["QC","Samples","Blank","CalCurve"]): the injection types, and the groups of
+#                     the --split types as "<type>:<Class>" (e.g. "QC:QC1"); a split type named
+#                     stands for its groups not named
+#   --split           With "rearrange": the injection types shown as a block per group (class), as
+#                     a JSON array (default ["Samples"]), e.g. ["Samples","QC"]
+#   --drop_groups     Groups left out of the tables, as a JSON array of "<type>:<Class>" (default [])
 #   --export_norm     With blank subtraction, also the normalized peak areas without it (FALSE)
-#   --export_failed   Concentration tables: also the compounds with a failed calibration curve and
-#                     those with no study sample at or above the LLOQ, with the signals of their
-#                     calibration points only (no concentrations) (FALSE)
 #
 # Output file names are based on the input file name and normalization method.
 # 1. (base name).(normalized method).norm.xlsx
@@ -132,32 +130,29 @@ formats <- intersect(trimws(strsplit(arg("formats", "xlsx,csv"), ",", fixed = TR
 if (length(formats) == 0) formats <- c("xlsx", "csv")
 cat("File formats:", paste(formats, collapse = ", "), "\n")
 # The injections of the tables and their order
+column_order <- arg("column_order", "original")
+if (!column_order %in% c("original", "rearrange")) stop("`--column_order` must be original or rearrange.", call. = FALSE)
+json_chr <- function(name, default) as.character(unlist(jsonlite::fromJSON(arg(name, default))))
 layout <- msdial$export_layout(
-  by_type = arg_lgl("group_by_type", TRUE),
-  by_batch = arg_lgl("group_by_batch", FALSE),
-  order = jsonlite::fromJSON(arg("group_order", '["QC","Samples","Blank","CalCurve"]')),
+  column_order = column_order,
+  order = json_chr("group_order", '["QC","Samples","Blank","CalCurve"]'),
   keep = c(QC = arg_lgl("keep_qc", TRUE), Blank = arg_lgl("keep_blank", TRUE), CalCurve = arg_lgl("keep_cal", TRUE),
            Samples = arg_lgl("keep_samples", TRUE)),
-  split_samples = arg_lgl("split_samples", TRUE),
-  by_class = arg_lgl("group_by_class", FALSE)
+  split = json_chr("split", '["Samples"]'),
+  drop_groups = json_chr("drop_groups", "[]"),
+  # The injections in the order of the input file
+  file_order = msdial$fetch_sample_info(FILE$i$raw, i_sec[[2]])$sample_name
 )
 kept <- c(Samples = "study samples", QC = "QCs", Blank = "blanks (in the blank-subtracted tables: not blank-subtracted)",
           CalCurve = "calibration standards")
 kept <- kept[names(kept) %in% names(layout$keep)[layout$keep]]
-# `--export_failed`: the compounds with a failed curve or without a quantified study sample, with
-# the signals of their calibration points only
-EXPORT_FAILED <- arg_lgl("export_failed", FALSE)
-if (EXPORT_FAILED && IS_TARGET_MODE) {
-  cat("Concentration tables: also the compounds with a failed calibration curve or no quantified study sample",
-      if (layout$keep[["CalCurve"]]) "(the signals of their calibration points, no concentrations).\n" else
-        "(no concentrations; their calibration points need the calibration standards included).\n")
-}
-cat("Injections in the tables: ", if (length(kept)) paste(kept, collapse = ", ") else "none", ".\n", sep = "")
+cat("Injections in the tables: ", if (length(kept)) paste(kept, collapse = ", ") else "none",
+    if (length(layout$drop_groups)) paste0(" (groups left out: ", paste(layout$drop_groups, collapse = ", "), ")"),
+    ".\n", sep = "")
 cat("Column order: ",
-    if (layout$by_batch) "by batch, then ",
-    if (layout$by_type) paste0("by injection type", if (layout$split_samples) " (study samples per class)", ", then "),
-    if (layout$by_class) "by class, then ",
-    "by injection order.\n", sep = "")
+    if (layout$column_order == "original") "as in the input file" else
+      paste0("rearranged: ", paste(layout$order, collapse = ", "), "; within each, by batch and injection order"),
+    ".\n", sep = "")
 
 # Internal standards (IS) and volumetric internal standards (vIS) are not exported
 not_std <- \(rd) !(util$is_internal_std(rd$.std_type) | rd$.std_type %in% "vIS")
@@ -212,8 +207,7 @@ export_method <- function(mat_id) {
     # Concentration has been computed on the blank subtracted data
     lst_proc <- lapply(proc_blk, \(ea) ea[["concn"]])
     # No chemical exported in any batch (e.g. no study sample above any LLOQ): no concentration table
-    # (with `--export_failed`, the table of their calibration points is written)
-    if (!any(unlist(lapply(lst_proc, \(se) SumExp::row_df(se)$to_export)) %in% TRUE) && !EXPORT_FAILED) {
+    if (!any(unlist(lapply(lst_proc, \(se) SumExp::row_df(se)$to_export)) %in% TRUE)) {
       cat("No chemical is exported (none has a study sample above its LLOQ; see the processing history):",
           "the concentration table is not written.\n")
       with_conc <- FALSE
@@ -228,10 +222,7 @@ export_method <- function(mat_id) {
       # Blank samples, quantified without blank subtraction (NULL for a batch without blanks, and
       # for data processed by older versions)
       blank_lst = lapply(proc_blk, \(ea) ea[["blank"]]),
-      layout = layout,
-      # The compounds with a failed curve or no quantified study sample: their calibration points
-      include_failed = EXPORT_FAILED,
-      signal_mat = blk_mat_id
+      layout = layout
     )
     cat(glue::glue("{mat_id} concentration data has been saved to {basename(FILE$o[['conc']][[ii]])}."), "\n")
   }

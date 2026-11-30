@@ -33,3 +33,5 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: ${{ env.IMAGE }}:${{ env.TAG }}
+          # The image knows its own name and tag (the app's "Run locally" instructions)
+          build-args: QUANTA_IMAGE=${{ env.IMAGE }}:${{ env.TAG }}

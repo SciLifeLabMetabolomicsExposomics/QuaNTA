@@ -73,7 +73,7 @@ To build and run the image locally, run the commands below in the root of the re
 
 ```sh
 docker build -t quanta .
-docker run --rm -p 3838:3838 quanta
+docker run --rm -p 3838:3838 --name=QuaNTA quanta
 ```
 
 The parameters are as follows:

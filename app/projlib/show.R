@@ -544,7 +544,7 @@ calib_view_of_global <- function(gcal, samples) {
 
 #' The global curves of the compounds of a batch that do not use them there (the batch's own
 #' curve is used, or the global curve failed too), with the batch's QCs and study samples: for
-#' the global view of the app (key G), next to [calib_view_all_batches()]
+#' the global view of the app, next to [calib_view_all_batches()]
 #'
 #' @param gcal The compact global calibration (`to_report[["global calibration"]][[mat_blk]]`)
 #' @param lst,batch As in [calib_view_all_batches()]
@@ -632,8 +632,8 @@ calib_views_of_batch <- function(lst, batch, to_report, norm_method) {
   if (!multi) {
     views[["All samples"]] <- batch_view(names(lst)[1])
   } else {
-    # The global curve first (key G steps through all), then the curves of every batch; the one of
-    # the chosen batch is shown first (`default_view`)
+    # The global curve first, then the curves of every batch; the viewer shows the one of the
+    # chosen batch (`default_view`; there is no switch between them any more)
     views[["Global curve"]] <- if (is_global) {
       list(parts = list(calib_view_of_global(gcal, .lst_samples(lst)), removed_of(NULL)),
            info = "Comparison view: the global curve of each compound, with the samples of all batches.")
@@ -653,17 +653,15 @@ calib_views_of_batch <- function(lst, batch, to_report, norm_method) {
   }
   ids <- if (is_global) gcal$limits$feature_id else rownames(lst[[batch]]$calcurve)
   nms <- if (is_global) gcal$limits$feature_name else SumExp::row_df(lst[[batch]]$calcurve)$feature_name
+  # The batch's view is shown, also for the compounds quantified with the global curve (only this
+  # batch's calibration points); the global curve with the globe button of the viewer (key G)
   default_view <- if (!multi) "All samples" else if (is_global) "Global curve" else paste("Batch", batch)
-  # The curve each compound was quantified with in this batch, shown first (the global one, or the
-  # batch's own); the compounds removed before calibration: the batch's view
-  used_view <- rep(default_view, length(ids))
-  if (multi && !is_global) {
-    used_view[SumExp::row_df(lst[[batch]]$calcurve)$src_calcurve %in% "Global"] <- "Global curve"
-  }
-  list(compounds = data.frame(id = c(ids, rem$feature_id), name = c(nms, rem$feature_name),
-                              view = c(used_view, rep(default_view, nrow(rem)))),
+  all_ids <- c(ids, rem$feature_id)
+  list(compounds = data.frame(id = all_ids, name = c(nms, rem$feature_name),
+                              is = is_badge_text(to_report, norm_method, all_ids)),
        views = views,
-       default_view = default_view)
+       default_view = default_view,
+       global_view = if (multi) "Global curve")
 }
 
 #' The targeted compounds removed before calibration (blank filter / QC RSD% filter) of a method,
@@ -694,22 +692,64 @@ page4_batches <- function(lst, tr, m) {
   c(if (length(lst) > 1 && !is.null(gcal)) "Global", names(lst))
 }
 
+#' The hover text of the "IS" badge of the calibration curve viewer, per compound: the internal
+#' standard of Closest RT normalization (with both RTs and how it was chosen), or where the compound
+#' elutes relative to the RT range of the IS for LOESS (as the note of table 4.1); `NA` for the other
+#' methods (multivariate, none) and for data processed without this information
+#'
+#' @param tr The `to_report` of process.R (`normalized`, `LOESS fit`)
+#' @param norm_method The normalization method (e.g. "closest_norm")
+#' @param ids The compounds (feature IDs)
+#' @returns A character vector, one per compound
+#' @export
+is_badge_text <- function(tr, norm_method, ids) {
+  none <- rep(NA_character_, length(ids))
+  norm <- tr[["normalized"]]
+  if (is.null(norm) || !norm_method %in% c("closest_norm", "loess_norm")) return(none)
+  rd <- SumExp::row_df(norm)
+  i <- match(ids, rownames(norm))
+  rt <- rd$.rt[i]
+  f <- function(x) sprintf("%.2f", x)
+  if (norm_method == "closest_norm") {
+    if (is.null(rd$closest_istd)) return(none)
+    is <- rd$closest_istd[i]
+    how <- if (is.null(rd$closest_istd_how)) rep(NA_character_, length(ids)) else rd$closest_istd_how[i]
+    return(ifelse(is.na(is), NA_character_,
+                  paste0("Closest RT normalization: ", is, " (RT ", f(rd$closest_istd_rt[i]), " min) for this compound (RT ",
+                         f(rt), " min)", ifelse(is.na(how), "", paste0("; ", tolower(substr(how, 1, 1)), substring(how, 2))))))
+  }
+  rng <- attr(tr[["LOESS fit"]], "is_rt_range")
+  if (length(rng) != 2) return(none)
+  # The note of table 4.1 (more than the extrapolation limit outside), else where it elutes
+  note <- if (is.null(rd$is_rt_note)) none else rd$is_rt_note[i]
+  dplyr::case_when(
+    is.na(rt) ~ NA_character_,
+    !is.na(note) ~ note,
+    rt < rng[1] ~ sprintf("Elutes %.1f min before the first IS (%s min): the LOESS trend is extrapolated", rng[1] - rt, f(rng[1])),
+    rt > rng[2] ~ sprintf("Elutes %.1f min after the last IS (%s min): the LOESS trend is extrapolated", rt - rng[2], f(rng[2])),
+    TRUE ~ sprintf("RT %s min: within the RT range of the IS (%s-%s min)", f(rt), f(rng[1]), f(rng[2]))
+  )
+}
+
 #' The data of the calibration curve viewer (`www/calcurve_viewer.js`)
 #'
-#' @param compounds A data frame of the compounds, in the order of the viewer (`id`, `name`)
-#' @param views A named list of views (the names are shown in the viewer's "Curve" choice), each
-#'   a list of `parts` ([calib_view()] objects, e.g. a batch and the compounds removed before
-#'   calibration) and optionally `info` (a note shown with the compounds that use the global curve;
-#'   red with `info_warn = TRUE`)
+#' @param compounds A data frame of the compounds, in the order of the viewer (`id`, `name`, and
+#'   optionally `is`: the hover text of the "IS" badge, see [is_badge_text()])
+#' @param views A named list of views, each a list of `parts` ([calib_view()] objects, e.g. a batch
+#'   and the compounds removed before calibration) and optionally `info` (a note shown with the
+#'   compounds that use the global curve; red with `info_warn = TRUE`)
 #' @param log_scale Whether the curves were fitted in log scale (log axes at the start)
 #' @param unit The concentration unit
 #' @param y_title The title of the y axis
 #' @param class_colors The colours of the classes of the study samples (named); the QCs are blue
-#' @param default_view The label of the view shown first when the data arrives (`NULL`: the
-#'   viewer keeps the one chosen before, else the first of the compound)
+#' @param default_view The label of the view of the batch shown (`NULL`: the viewer has a "Batch"
+#'   choice of the views, e.g. the internal report)
+#' @param global_view `NULL`, or the label of the view of the global curve: shown by the viewer's
+#'   globe button (key G) on top of the batch's view
 #' @returns A list, for [calib_viewer_json()]
 #' @export
-calib_viewer_data <- function(compounds, views, log_scale, unit, y_title, class_colors, default_view = NULL) {
+calib_viewer_data <- function(compounds, views, log_scale, unit, y_title, class_colors, default_view = NULL,
+                              global_view = NULL) {
   r6 <- function(x) { x <- as.numeric(x); x[!is.finite(x)] <- NA; signif(x, 6) }
   part_data <- function(v) {
     rd <- v$rd
@@ -753,12 +793,13 @@ calib_viewer_data <- function(compounds, views, log_scale, unit, y_title, class_
   }
   list(
     log_scale = isTRUE(log_scale), unit = unit %||% "", y_title = y_title,
-    default_view = default_view,   # The curve shown first (`NULL`: the first of the compound)
+    default_view = default_view,   # The batch shown (`NULL`: the viewer's "Batch" choice)
+    global_view = global_view,     # The global curve (globe button, key G)
     group_colors = as.list(c(class_colors, QC = okabe_ito[["blue"]])),
     types = I(.calib_point_types), kinds = I(.calib_conc_kinds()),
-    # `view`: the curve the compound was quantified with, shown first (optional)
+    # `is`: the hover text of the "IS" badge after the name (none: no badge)
     compounds = lapply(seq_len(nrow(compounds)), \(k) list(id = compounds$id[k], name = compounds$name[k],
-                                                           view = compounds$view[k])),
+                                                           is = if (is.null(compounds$is)) NA else compounds$is[k])),
     views = unname(lapply(names(views), function(nm) {
       v <- views[[nm]]
       list(label = nm, info = v$info %||% "", info_warn = isTRUE(v$info_warn),
@@ -873,7 +914,8 @@ page4_data <- function(lst, b, tr, m, class_colors, names_tbl, n_batches, qc = N
     unit = conc_unit(x$concn),
     y_title = label_if_has(x$concn[[util$mat_id_in_calibration(util$mat_id_of_blank_subtracted(m))]], "Signal"),
     class_colors = class_colors,
-    default_view = cv$default_view
+    default_view = cv$default_view,
+    global_view = cv$global_view
   )
   if (is_global) {
     # Figures 4.6 and 4.7: nothing (the exported concentrations are those of each batch)
@@ -904,7 +946,7 @@ page4_data <- function(lst, b, tr, m, class_colors, names_tbl, n_batches, qc = N
   rem <- page4_removed(tr, m)
   if (nrow(rem) == 0) return(NULL)
   tibble::tibble(
-    "Chemical Name" = rem$feature_name, "LOD" = "", "LLOQ" = "", "Highest cal. conc." = "", "ULOQ" = "", "R²" = "",
+    "Chemical Name" = rem$feature_name, "LOD" = "", "LLOQ" = "", "Highest cal. conc." = "", "ULOQ" = "", "R²" = "-",
     Notes = calib_notes_html(tibble::tibble(removed = rem$note)),
     is_global = FALSE, is_bad = FALSE, is_removed = TRUE
   )
@@ -929,7 +971,7 @@ page4_table_global <- function(gcal, tr, m) {
     "LLOQ" = ifelse(is.na(L$lloq), "No valid pts.", as.character(L$lloq)),
     "Highest cal. conc." = ifelse(valid, num(L$max_c_conc), ""),
     "ULOQ" = ifelse(valid, num(L$uloq), ""),
-    "R²" = ifelse(valid & !is.na(L$r2), sprintf("%.3f", L$r2), ""),
+    "R²" = ifelse(valid & !is.na(L$r2 %||% NA_real_), sprintf("%.3f", L$r2 %||% NA_real_), "-"),   # "-": no R²
     Notes = calib_notes_html(util$calib_notes(L, batch_view = FALSE)),
     is_global = FALSE, is_bad = !valid, is_removed = FALSE
   )
@@ -1007,12 +1049,13 @@ page4_table41 <- function(x, b, tr, m, names_tbl, n_batches) {
     dplyr::select(min_c_conc, max_c_conc, lod, lloq, dplyr::any_of("uloq"), has_proper_range, src_calcurve) |>
     tibble::as_tibble(rownames = "feature_id") |>
     dplyr::mutate(batch = b)
-  # R² of the curve used (as in the chip of 4.5)
-  limit_df$r2 <- if (is.null(rd$calcurve_model)) NA_real_ else .model_r2(rd$calcurve_model)
-  # Detected (signal at or above the LOD signal) / quantified (exported: a value at or above the
-  # LLOQ) in any study sample of the batch
   concn <- x$concn
   rd_q <- SumExp::row_df(concn)[limit_df$feature_id, , drop = FALSE]
+  # R² of the curve used, as in the chip of 4.5: the models are kept in the `row_df` of `concn`
+  # (not of `calcurve`)
+  limit_df$r2 <- if (is.null(rd_q$calcurve_model)) NA_real_ else .model_r2(rd_q$calcurve_model)
+  # Detected (signal at or above the LOD signal) / quantified (exported: a value at or above the
+  # LLOQ) in any study sample of the batch
   study <- util$extract_ctrl_smpl_cat(concn, "")[limit_df$feature_id, ]
   sig <- study[[util$src_mat_id_for_conc(concn)]]   # Original scale, as the signals of the limits
   detected <- rowSums(util$is_detected(sig, rd_q$lod_signal), na.rm = TRUE) > 0
@@ -1039,7 +1082,7 @@ page4_table41 <- function(x, b, tr, m, names_tbl, n_batches) {
       max_c = ifelse(is.na(max_c), "", as.character(max_c)),
       # Empty for a quadratic curve without log calibration (no ULOQ)
       uloq = if ("uloq" %in% names(limit_df)) ifelse(is.na(uloq) | !has_proper_range, "", as.character(signif(uloq, 4))) else "",
-      r2 = ifelse(has_proper_range %in% TRUE & !is.na(r2), sprintf("%.3f", r2), "")
+      r2 = ifelse(has_proper_range %in% TRUE & !is.na(r2), sprintf("%.3f", r2), "-")   # "-": no R²
     ) |>
     dplyr::left_join(names_tbl, by = "feature_id") |>
     dplyr::mutate(is_removed = FALSE) |>
@@ -1060,7 +1103,7 @@ page4_file <- function(user_inputs, m, b) {
   msdial$get_raw_data_file_name(user_inputs, suffix = paste0("page4_", m, "_", gsub("[^A-Za-z0-9]", "_", b)))
 }
 
-#' The data of figure 3.11 of the app, for `QuantaFigs.blankFigure()`: the samples, and the
+#' The data of figure 3.12 of the app, for `QuantaFigs.blankFigure()`: the samples, and the
 #' values of some features (all of the chosen kind when they are few; otherwise one at a time)
 #'
 #' @param cd The `col_df` of the samples (all injections)
@@ -1082,7 +1125,7 @@ blank_figure_data <- function(cd, vals, ids, labels, removed, factor, used, y_la
   )
 }
 
-#' The values of features for figure 3.11 (see [blank_figure_data()]): a list named by feature ID
+#' The values of features for figure 3.12 (see [blank_figure_data()]): a list named by feature ID
 #' of `name`, `r` (removed by the blank filter) and `y` (one value per sample)
 #' @export
 blank_feature_values <- function(vals, ids, labels, removed) {
@@ -1854,7 +1897,7 @@ calib_range_note <- function(row_df) {
 }
 
 #' RSD% of the targeted compounds among the QC replicates under each normalization method, with
-#' the method of the lowest RSD% (app 3.8 and 3.9; prepared by process.R)
+#' the method of the lowest RSD% (app 3.9 and 3.10; prepared by process.R)
 #'
 #' @param norm_se The normalized data (`to_report[["normalized"]]`), with the QC samples
 #' @returns A list of `df` (a tibble: `QC`, `feature_id`, one column per method, `sign`) and `labs`
@@ -1870,7 +1913,7 @@ qc_rsd_by_method <- function(norm_se) {
 }
 
 #' RSD% of the targeted compounds under each method for one batch (or all batches pooled), from
-#' the `qc rsd per group` table of process.R (app 3.8 and 3.9)
+#' the `qc rsd per group` table of process.R (app 3.9 and 3.10)
 #'
 #' @param long `to_report[["qc rsd per group"]]`: `mat_id`, `batch`, `QC`, `feature_id`, `rsd`, `n`,
 #'   `n_zero`, see `proc$qc_rsd_by_group()`
@@ -1901,7 +1944,7 @@ qc_rsd_of_batch <- function(long, batch, labs) {
   list(df = df, labs = labs)
 }
 
-#' The data of figure 3.8 of the app for all batches at once, for `QuantaFigs.rsdCompare()` (the
+#' The data of figure 3.9 of the app for all batches at once, for `QuantaFigs.rsdCompare()` (the
 #' browser draws the batch chosen, without asking the server)
 #'
 #' @param views A named list ("Global", batch IDs) of [qc_rsd_of_batch()] (or [qc_rsd_by_method()])
@@ -1931,7 +1974,7 @@ rsd_compare_data <- function(views, names) {
   )
 }
 
-#' The batches of the RSD% of 3.8 and 3.9: "Global" and, when processed per batch, the batches
+#' The batches of the RSD% of 3.9 and 3.10: "Global" and, when processed per batch, the batches
 #' @param long `to_report[["qc rsd per group"]]`
 #' @export
 qc_rsd_batches <- function(long) {

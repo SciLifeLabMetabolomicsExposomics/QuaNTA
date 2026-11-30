@@ -13,6 +13,12 @@
 //
 //   var v = QuantaCalViewer(element, data, options);
 //   v.show(i); v.setMode("inspect" | "final"); v.setLog(true | false); v.setData(data); v.redraw();
+//   v.toggleGlobal();
+//
+// The view shown is the batch's (`data.default_view`; without it, a "Batch" choice of the views,
+// e.g. the internal report). The globe button (key G) shows the global curve (`data.global_view`)
+// instead, at the same zoom; a new batch turns it off again. An "IS" badge after the name gives the
+// compound's `is` text on hover (the IS of Closest RT, the RT range of the IS for LOESS).
 //
 // Options: `nav` (a search box, the compound list and previous / next buttons: the internal report
 // and the tutorial; in the app, table 4.1 chooses the compound), `keys` (left / right: the mode;
@@ -55,8 +61,20 @@
     ".qcv-notes { margin-top: 2px; }",
     // A key shown next to a control, as the app's `.q-key-hint` (e.g. [N] on page 4)
     ".qcv-key { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px solid #D0D5DD; border-bottom-width: 2px; border-radius: 4px; font-size: .75em; font-weight: 600; color: #667085; line-height: 1.4; vertical-align: 1px; }",
-    ".qcv-msg { color: #667085; padding: 40px 0; text-align: center; font-size: 1.1rem; }"
+    ".qcv-msg { color: #667085; padding: 40px 0; text-align: center; font-size: 1.1rem; }",
+    // The globe button (global curve): blue ring when on, grey when not available
+    ".qcv-gwrap { display: inline-flex; align-items: center; }",
+    ".qcv-global { border: 0; background: none; padding: 0; line-height: 0; border-radius: 50%; cursor: pointer; }",
+    ".qcv-global.on { box-shadow: 0 0 0 3px #1A0DF2; }",
+    ".qcv-global:disabled { opacity: .35; filter: grayscale(1); cursor: default; }",
+    // The plot with the IS badge on it, right after the title
+    ".qcv-plotwrap { position: relative; }",
+    ".qcv-is { position: absolute; z-index: 2; display: none; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #1A0DF2; color: #1A0DF2; background: #fff; font: 700 9px/1 Lato, sans-serif; cursor: help; box-sizing: border-box; }"
   ].join("\n");
+  // The globe of the global curve (as the note icon of table 4.1), 36 px
+  var GLOBE = '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<circle cx="12" cy="12" r="11" fill="#0072B2"/><g fill="none" stroke="#fff" stroke-width="1.6"><circle cx="12" cy="12" r="6.5"/>' +
+    '<ellipse cx="12" cy="12" rx="2.8" ry="6.5"/><path d="M5.5 12h13"/></g></svg>';
   function addStyle() {
     if (document.getElementById("qcv-style")) return;
     var s = document.createElement("style");
@@ -124,21 +142,10 @@
     if (ok(uloq)) mark(uloq, "ULOQ", LIMIT.uloq, true, 0.99, false);
     return { shapes: shapes, annotations: ann };
   }
-  // The state of a curve by the colour of its row in table 4.1 (`fill` of the data): a text in
-  // that colour after the name; nothing for a valid curve of its own
-  var STATE = {
-    lightcoral: ["not valid", "#c23636"],
-    lightblue: ["global curve used", "#0072B2"],
-    "#D9D9D9": ["removed before calibration", "#667085"]
-  };
   // The name of the compound as the plot title, left-aligned as in the other figures (3.5, 4.5,
-  // 4.6), with the state of its curve in colour
-  function titleBand(title, fill) {
-    var s = STATE[fill];
-    return {
-      title: { text: esc(title) + (s ? " <span style='color:" + s[1] + "'>(" + s[0] + ")</span>" : ""), x: 0.02 },
-      shapes: [], annotations: []
-    };
+  // 4.6). The state of its curve (not valid, global curve used, removed) is in the chips above
+  function titleBand(title) {
+    return { title: { text: esc(title), x: 0.02 }, shapes: [], annotations: [] };
   }
   // The fitted curve from its coefficients (signal = b0 + b1 x (+ b2 x²); fitted in log scale
   // (`loglog`): ln(signal) = b0 + b1 ln(conc), a straight line on log axes), from the start of the
@@ -167,18 +174,28 @@
   function QuantaCalViewer(el, data, opts) {
     opts = opts || {};
     addStyle();
-    var state = { i: 0, mode: opts.mode || "inspect", log: !!data.log_scale, view: null, viewPref: data.default_view || null };
+    // `batchView`: the view of the batch shown; `global`: the global curve shown instead (globe)
+    var state = { i: 0, mode: opts.mode || "inspect", log: !!data.log_scale, view: null,
+                  batchView: data.default_view || null, global: false };
+    var pendingZoom = null;   // The axis ranges kept for the next drawing (globe on / off)
     el.innerHTML = "";
     el.classList.add("qcv");
     var bar = document.createElement("div");
     bar.className = "qcv-bar";
     var chips = document.createElement("div");
     chips.className = "qcv-chips";
+    var plotWrap = document.createElement("div");
+    plotWrap.className = "qcv-plotwrap";
     var plot = document.createElement("div");
     plot.className = "qcv-plot";
+    var isBadge = document.createElement("span");
+    isBadge.className = "qcv-is";
+    isBadge.textContent = "IS";
+    plotWrap.appendChild(plot);
+    plotWrap.appendChild(isBadge);
     el.appendChild(bar);
     el.appendChild(chips);
-    el.appendChild(plot);
+    el.appendChild(plotWrap);
 
     // The modes as a button group, the curve (when there are several) and log axes
     var modeGroup = document.createElement("div");
@@ -192,22 +209,38 @@
       b.addEventListener("click", function () { api.setMode(k); });
       modeGroup.appendChild(b);
     });
-    var viewLabel = document.createElement("label");
-    viewLabel.className = "qcv-view";
-    viewLabel.innerHTML = "Curve <select></select>" + (opts.keys ? ' <span class="qcv-key" title="Key G: the other curve">G</span>' : "");
-    viewLabel.title = "The curve shown (key G: the other one)";
-    var viewSel = viewLabel.querySelector("select");
-    // The curve chosen by the user is kept for the next compounds that have it; otherwise each
-    // compound starts with its first curve (in the app: the one used for its concentrations)
-    viewSel.addEventListener("change", function () { state.view = state.viewPref = viewSel.value; draw(); });
     var logLabel = document.createElement("label");
     logLabel.className = "qcv-log";
     logLabel.innerHTML = '<input type="checkbox">Log';
     var logBox = logLabel.querySelector("input");
     logBox.addEventListener("change", function () { api.setLog(logBox.checked); });
+    // The global curve on / off (key G)
+    var gWrap = document.createElement("span");
+    gWrap.className = "qcv-gwrap";
+    gWrap.innerHTML = '<button type="button" class="qcv-global">' + GLOBE + "</button>" +
+      (opts.keys ? ' <span class="qcv-key" title="Hold the key G: the global curve while held">G</span>' : "");
+    var globalBtn = gWrap.querySelector("button");
+    globalBtn.addEventListener("click", function () { api.toggleGlobal(); });
+    // The batch (only without `data.default_view`, e.g. the internal report): its view
+    var batchLabel = document.createElement("label");
+    batchLabel.className = "qcv-view";
+    batchLabel.innerHTML = "Batch <select></select>";
+    var batchSel = batchLabel.querySelector("select");
+    batchSel.addEventListener("change", function () { state.batchView = batchSel.value; state.global = false; draw(); });
     bar.appendChild(modeGroup);
-    bar.appendChild(viewLabel);
+    bar.appendChild(batchLabel);
     bar.appendChild(logLabel);
+    bar.appendChild(gWrap);
+    // The views of the batches (all but the global curve); the batch shown, and its choice
+    function fillBatches() {
+      var names = data.views.map(function (v) { return v.label; }).filter(function (l) { return l !== data.global_view; });
+      if (data.default_view) state.batchView = data.default_view;
+      else if (names.indexOf(state.batchView) < 0) state.batchView = names[0] || null;
+      batchLabel.style.display = !data.default_view && names.length > 1 ? "" : "none";
+      batchSel.innerHTML = names.map(function (n) { return "<option>" + esc(n) + "</option>"; }).join("");
+      if (state.batchView) batchSel.value = state.batchView;
+    }
+    fillBatches();
 
     // Navigation (`opts.nav`): a search box keeping the compounds whose name contains the text,
     // the compound list, and the previous / next compound
@@ -250,7 +283,7 @@
     // while typing in a field (but up / down in the search box go through its matches), nor when
     // the viewer is hidden (e.g. on another page of the app)
     if (opts.keys && global.QuantaActive) {
-      el._qG = function () { return api.nextView(); };   // Key G (QuantaActive of the report)
+      el._qG = function (on) { return api.setGlobal(on); };   // Key G held (QuantaActive of the report)
       global.QuantaActive.register(el, function (key) {
         if (key === "ArrowLeft" || key === "ArrowRight") {
           api.setMode(key === "ArrowLeft" ? "inspect" : "final");
@@ -269,9 +302,9 @@
         // Another figure of the page has the keys (the app: clicked, outlined `.q-key-area`, e.g. 4.6)
         var other = document.querySelector(".q-key-area.q-active");
         if (other && !other.contains(el) && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
-        // G: the other curve of the compound (the global one, and its batch's own, not valid)
+        // G: the global curve while the key is held down (its key repeat ignored)
         if ((e.key === "g" || e.key === "G") && !typing) {
-          if (api.nextView()) e.preventDefault();
+          if (e.repeat || api.setGlobal(true)) e.preventDefault();
           return;
         }
         if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !typing) {
@@ -282,6 +315,11 @@
           api.step(e.key === "ArrowDown" ? 1 : -1);
         }
       });
+      // G released, or the window left while it is held: back to the batch
+      document.addEventListener("keyup", function (e) {
+        if (e.key === "g" || e.key === "G") api.setGlobal(false);
+      });
+      window.addEventListener("blur", function () { api.setGlobal(false); });
     }
 
     var unit = function () { return data.unit ? " [" + data.unit + "]" : ""; };
@@ -469,22 +507,39 @@
     }
     function message(text) {
       chips.innerHTML = "";
+      isBadge.style.display = "none";
+      globalBtn.disabled = true;
+      globalBtn.classList.remove("on");
       if (typeof Plotly !== "undefined") Plotly.purge(plot);
       plot.innerHTML = '<div class="qcv-msg">' + esc(text) + "</div>";
     }
 
-    function markControls(views) {
+    // `canGlobal`: the compound has a global curve and the batch shown is not the global curve itself
+    function markControls(canGlobal) {
       modeGroup.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.key === state.mode); });
       logBox.checked = state.log;
-      viewSel.innerHTML = "";
-      views.forEach(function (v) {
-        var o = document.createElement("option");
-        o.value = v.label;
-        o.textContent = v.label;
-        viewSel.appendChild(o);
-      });
-      viewSel.value = state.view;
-      viewLabel.style.display = views.length > 1 ? "" : "none";
+      globalBtn.disabled = !canGlobal;
+      globalBtn.classList.toggle("on", canGlobal && state.global);
+      globalBtn.title = !canGlobal ? "Global curve: not available here" :
+        state.global ? "Back to the batch's view" : "Show the global curve" + (opts.keys ? " (or hold G)" : "");
+    }
+    // The "IS" badge right after the title of the plot, with the compound's text on hover
+    function placeBadge(text) {
+      var t = text ? plot.querySelector(".gtitle") : null;
+      if (!t) { isBadge.style.display = "none"; return; }
+      var pr = plotWrap.getBoundingClientRect(), tr = t.getBoundingClientRect();
+      isBadge.title = text;
+      isBadge.style.left = Math.round(tr.right - pr.left + 8) + "px";
+      isBadge.style.top = Math.round(tr.top - pr.top + tr.height / 2 - 10) + "px";
+      isBadge.style.display = "inline-flex";
+    }
+    // The zoom of the plot (axis ranges set by the user), to keep it in the next drawing
+    function keepZoom() {
+      var L = plot.layout, z = {};
+      if (!L) return;
+      if (L.xaxis && L.xaxis.autorange === false && L.xaxis.range) z.x = L.xaxis.range.slice();
+      if (L.yaxis && L.yaxis.autorange === false && L.yaxis.range) z.y = L.yaxis.range.slice();
+      pendingZoom = z.x || z.y ? z : null;
     }
 
     var waiting = false;
@@ -503,15 +558,22 @@
       if (!c) { message("No compound selected."); return; }
       var views = viewsOf(c.id);
       if (!views.length) { message("No calibration data for " + c.name + "."); return; }
-      // The curve chosen by the user, when this compound has it; otherwise its first one
+      // The batch's view (also for a compound quantified with the global curve: the batch's points
+      // only), or the global curve (globe); otherwise the compound's first view of a batch
       var has = function (l) { return views.some(function (v) { return v.label === l; }); };
-      state.view = state.viewPref && has(state.viewPref) ? state.viewPref : views[0].label;
+      var gv = data.global_view;
+      var canGlobal = !!gv && has(gv) && state.batchView !== gv;
+      var batchOwn = views.filter(function (v) { return v.label !== gv; })[0] || views[0];
+      state.view = canGlobal && state.global ? gv : state.batchView && has(state.batchView) ? state.batchView : batchOwn.label;
       var view = views.filter(function (v) { return v.label === state.view; })[0];
       var x = entryOf(view, c.id), e = x.e;
-      markControls(views);
+      markControls(canGlobal);
+      var zoom = pendingZoom;
+      pendingZoom = null;
       if (plot.querySelector(".qcv-msg")) plot.innerHTML = "";
       drawChips(x, view);
-      var band = titleBand(c.name, e.fill);
+      var band = titleBand(c.name);
+      var badge = function () { placeBadge(c.is); };
       var log = state.log, axisType = log ? "log" : "linear";
       var layout = {
         font: { family: "Lato" }, hovermode: "closest", height: opts.height || 480, title: band.title,
@@ -530,7 +592,7 @@
         layout.annotations = band.annotations.concat([{
           text: "No valid calibration curve" + (e.why ? "<br><span style='font-size:15px'>" + esc(e.why) + "</span>" : ""),
           x: 0.5, y: 0.5, xref: "paper", yref: "paper", showarrow: false, font: { size: 20, color: "gray" } }]);
-        Plotly.react(plot, [], layout, config);
+        Plotly.react(plot, [], layout, config).then(badge);
         return;
       }
       var traces = state.mode === "inspect" ? inspectTraces(x) : finalTraces(x);
@@ -549,16 +611,16 @@
       var marks = limitMarks(e.lod, e.lloq, uloq, log);
       layout.shapes = lloxShapes(e.lod, e.lloq, xs, log).concat(finite(uloq) ? uloqShapes(uloq, xs) : [], marks.shapes, band.shapes);
       layout.annotations = marks.annotations.concat(uloqBeyond, band.annotations, state.mode === "inspect" && log ? cal0ZeroMark(x) : []);
-      Plotly.react(plot, traces, layout, config);
+      // The zoom of the view before (globe on / off): the same axis ranges
+      if (zoom && zoom.x) { layout.xaxis.range = zoom.x; layout.xaxis.autorange = false; }
+      if (zoom && zoom.y) { layout.yaxis.range = zoom.y; layout.yaxis.autorange = false; }
+      Plotly.react(plot, traces, layout, config).then(badge);
     }
 
     var api = {
       show: function (i) {
         if (i >= 0 && i < data.compounds.length) {
           state.i = i;
-          // A compound shown (chosen, or new data: another batch or normalization): first the curve
-          // it was quantified with, when the data gives it; the Curve menu and key G change it after
-          if (data.compounds[i].view) state.viewPref = data.compounds[i].view;
           if (sel && sel.value !== String(i)) {
             // A compound outside the search: clear the search
             if (!Array.prototype.some.call(sel.options, function (o) { return o.value === String(i); })) { search.value = ""; fill(""); }
@@ -577,26 +639,31 @@
         if (k >= 0 && k < sel.options.length) api.show(+sel.options[k].value);
       },
       setMode: function (m) { if (MODES[m] && m !== state.mode) { state.mode = m; draw(); } },
-      // The next curve of the compound (key G), e.g. from the global curve to the batch's own one
-      // that was not valid, and back; `false` when the compound has a single curve
-      nextView: function () {
-        var n = viewSel.options.length;
-        if (viewLabel.style.display === "none" || n < 2) return false;
-        viewSel.selectedIndex = (viewSel.selectedIndex + 1) % n;
-        state.view = state.viewPref = viewSel.value;
-        draw();
-        return true;
-      },
       setLog: function (on) { state.log = !!on; draw(); },
       // New data (e.g. another batch or normalization method): the compound, mode and axes stay;
-      // the curve is the one the compound was quantified with, else the data's `default_view`
+      // the batch's view is shown (the global curve off again)
       setData: function (d) {
         data = d;
-        if (d.default_view) state.viewPref = d.default_view;
+        state.global = false;
+        fillBatches();
         if (sel) fill(search.value.trim().toLowerCase());
         api.show(state.i);
       },
-      redraw: function () { if (plot.data && typeof Plotly !== "undefined") Plotly.Plots.resize(plot); },
+      // The global curve on / off (globe button, key G), at the same zoom; `false` when not
+      // available (the batch shown is the global curve, or the compound has none)
+      toggleGlobal: function () { return api.setGlobal(!state.global); },
+      // The global curve on or off (key G: on while held down); `false` when not available
+      setGlobal: function (on) {
+        if (globalBtn.disabled) return false;
+        if (!!on === state.global) return true;
+        keepZoom();
+        state.global = !!on;
+        draw();
+        return true;
+      },
+      redraw: function () {
+        if (plot.data && typeof Plotly !== "undefined") Plotly.Plots.resize(plot).then(function () { placeBadge((data.compounds[state.i] || {}).is); });
+      },
       state: function () { return { i: state.i, mode: state.mode, log: state.log, view: state.view }; }
     };
     api.show(0);

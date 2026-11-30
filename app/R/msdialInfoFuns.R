@@ -10,7 +10,10 @@
 .user_param_ids <- c(
   "project_title", "user", "university", "free_text",
   "input_file", "concentration_unit",
-  "intermediate_dir", "table_dir", "report_dir"
+  "intermediate_dir", "table_dir", "report_dir",
+  # The tables of other tools than MS-DIAL ("" for an MS-DIAL file): converted to `input_file` by
+  # scripts/read-msdial.R
+  "feature_table", "injection_table", "feature_table_name", "injection_table_name"
 )
 # Those the user can type in / load from a file
 .text_param_ids <- c("project_title", "user", "university", "concentration_unit")
@@ -136,9 +139,15 @@ write_session_params <- function(info, ws) {
   p$intermediate_dir <- ws$intermediate
   p$table_dir <- ws$tables
   p$report_dir <- ws$report
-  if (!nzchar(p$input_file) || !file.exists(p$input_file)) {
+  # The tables of other tools: `input_file` is made of them by "Read"
+  tables <- nzchar(p$feature_table) && file.exists(p$feature_table) &&
+    nzchar(p$injection_table) && file.exists(p$injection_table)
+  if (!nzchar(p$input_file) || !(file.exists(p$input_file) || tables)) {
     stop("Please upload a data file first.", call. = FALSE)
   }
+  # The Closest RT choices of the popup (lists of names: not on the command line), only when any
+  crt <- closest_rt_params(info)
+  if (length(unlist(crt)) > 0) p$processing <- crt
   path <- file.path(ws$base, "params.yml")
   yaml::write_yaml(p, path)
   path

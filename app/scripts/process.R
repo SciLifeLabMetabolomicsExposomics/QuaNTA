@@ -181,6 +181,8 @@ params <- optparse::parse_args(opt_parser)
 options(box.path = Sys.getenv("R_BOX_PATH", "app/")) # Path to project local libraries
 box::use(settings = projlib / settings)
 params <- settings$options_with_parameters_file(params, "proc")
+# IS groups and IS left out of Closest RT normalization outside their groups (the app's popup)
+closest_rt_excluded <- settings$closest_rt_exclusions()
 # Averaged calibration points have no replicates within a batch: no RSD% at the LLOQ level and
 # no SD of the zero calibrant (the app disables those options then)
 settings_overridden <- character()   # For the event log (below)
@@ -446,23 +448,16 @@ cat("Internal standards check done (N = ", sum(is_failed), " failed have been re
 ##  OUTLIER SAMPLE REMOVAL  --------------------------------
 
 # Outliers are always found and listed (app and report 3.3); they are removed only with
-# `--rm_outlier`. Otherwise they stay in the data and are marked in the exported tables. Processed
-# per batch, the mean and SD of each IS are of its batch (otherwise of all injections).
+# `--rm_outlier`. Otherwise they stay in the data and are marked in the exported tables. The mean
+# and SD of each IS are always of all injections (all batches), also when processed per batch.
 {
   # Number of outlying internal standard features per sample
-  out_batch <- as.character(SumExp::col_df(internal_std_se)$batch_id)
-  n_out <- if (length(unique(out_batch)) > 1) {
-    unlist(unname(lapply(split(seq_along(out_batch), out_batch), function(j) {
-      proc$count_outliers_per_sample(internal_std_se[, j], "raw", times = 3)
-    })))[colnames(internal_std_se)]
-  } else {
-    proc$count_outliers_per_sample(internal_std_se, "raw", times = 3)
-  }
+  n_out <- proc$count_outliers_per_sample(internal_std_se, "raw", times = 3)
   n_internal_std <- nrow(internal_std_se)
   # Outlier samples: number of outlying features > 20% of the total number of features
   is_outlier <- n_out > (0.2 * n_internal_std)
   to_report[["outliers removed"]] <- isTRUE(params$rm_outlier)
-  to_report[["outliers per batch"]] <- length(unique(out_batch)) > 1
+  to_report[["outliers per batch"]] <- FALSE   # Always global (the app and the report read it for older files)
   # `--rm_outlier_scope=no_calib`: the calibration samples are always kept (they still count for
   # the mean and SD of the internal standards)
   if (isTRUE(params$rm_outlier) && identical(params$rm_outlier_scope, "no_calib")) {
@@ -721,16 +716,29 @@ for (mat_id in to_blk_subt) {
 
   ## Normalization
   if (mat_id == "closest_norm") {
-    closest_istd <- proc$get_data_of_closest_istd( # @returns mat, feat_nm, rt
+    closest_istd <- proc$get_data_of_closest_istd( # @returns mat, feat_nm, rt, how
       se = proc_sumexp,
       istd_se = internal_std_se,
       mat_id = "raw",
-      verbose = TRUE
+      verbose = TRUE,
+      excluded_groups = closest_rt_excluded$groups,
+      excluded_is = closest_rt_excluded$is
     )
+    # How the IS of each targeted compound was chosen: counted in the log, per compound in the history
+    local({
+      tg <- util$is_targeted_feature(proc_sumexp)
+      n <- table(closest_istd$how[tg])
+      cat("Closest RT: the IS of the targeted compounds chosen by ",
+          paste0(tolower(names(n)), " (", n, ")", collapse = ", "), ".\n", sep = "")
+      log_event("Normalization", "feature", rownames(proc_sumexp)[tg], "Closest RT internal standard",
+                paste0(closest_istd$feat_nm[tg], " (", tolower(closest_istd$how[tg]), ")"), "note",
+                mat_id = "closest_norm")
+    })
     SumExp::row_df(shell)[["closest_istd"]] <- closest_istd$feat_nm[!is_is_row]
     SumExp::row_df(shell)[["closest_istd_rt"]] <- closest_istd$rt[!is_is_row]
     SumExp::row_df(proc_sumexp)[["closest_istd"]] <- closest_istd$feat_nm
     SumExp::row_df(proc_sumexp)[["closest_istd_rt"]] <- closest_istd$rt
+    SumExp::row_df(proc_sumexp)[["closest_istd_how"]] <- closest_istd$how   # For the IS badge of 4.5
   }
   mat <- switch(
     mat_id,
@@ -806,7 +814,7 @@ for (mat_id in to_blk_subt) {
   )
   invisible(gc(FALSE))
 
-  ## QC RSD% of the targeted compounds within each QC group, without zeros (app 3.8 and 3.9, the
+  ## QC RSD% of the targeted compounds within each QC group, without zeros (app 3.9 and 3.10, the
   ## internal report): after the blank filter and blank subtraction, all batches pooled and, when
   ## processed per batch, per batch
   qc_cols <- util$ctrl_smpl_cat(se) %in% "QC"
@@ -969,7 +977,7 @@ progress_bar <- function(i, n, width = 30) {
 
 #' The app's copy of the results (`FILE$app`): what the app shows, and the data of its figures and
 #' tables prepared here, so that the app does not compute them when it draws them (on a server, one
-#' R process draws for all users). The values of figure 3.11 are the files of the data versions
+#' R process draws for all users). The values of figure 3.12 are the files of the data versions
 #' (`msdial$full_matrix_file()`), which the app reads when that method is shown.
 #'
 #' @param tr The completed `to_report`
@@ -986,8 +994,8 @@ prepare_app_data <- function(tr) {
   progress_bar(0, n_steps)
   is_std <- util$is_internal_std(norm) | util$std_type(norm) %in% "vIS"
   targeted <- util$is_targeted_feature(norm)
-  # Only what the app uses: of the normalized data the internal standards (3.7) and the targeted
-  # compounds (3.8, 3.9); of the data before normalization the feature information (3.1, 3.2)
+  # Only what the app uses: of the normalized data the internal standards (3.8) and the targeted
+  # compounds (3.9, 3.10); of the data before normalization the feature information (3.1, 3.2)
   app <- tr[setdiff(names(tr), c("full data", "LOESS fit"))]
   app[["normalized"]] <- norm[is_std | targeted, ]
   app[["before normalization"]] <- tr[["before normalization"]][, 1]
@@ -998,9 +1006,9 @@ prepare_app_data <- function(tr) {
   # processed per batch, per batch
   prep[["is rsd"]] <- show$is_rsd_by_batch(tr[["internal std. before qc"]], by_batch = isTRUE(tr[["qc rsd by batch"]]))
   tick()
-  # (3.8, 3.9: `qc rsd per group`, computed with the blank subtraction above)
+  # (3.9, 3.10: `qc rsd per group`, computed with the blank subtraction above)
   tick()
-  # 3.11: the samples and features (all but the internal standards), and their values per method
+  # 3.12: the samples and features (all but the internal standards), and their values per method
   all_rows <- tr[["full data"]]$norm_rows
   prep[["blank"]] <- list(col_df = SumExp::col_df(norm),
                           row_df = all_rows[!(util$is_internal_std(all_rows$.std_type) | all_rows$.std_type %in% "vIS"), , drop = FALSE],
@@ -1064,19 +1072,11 @@ quantify_conc <- function(se, mat_id) {
   se
 }
 
-#' Without `--impute_llox`: the values replaced below the LOD / LLOQ get no value (`NA` in `conc`;
-#' `conc_flag` tells "n.d." / "n.q."). Done after the decisions that use the replaced values
-#' (e.g. which chemicals are exported), so that these are the same with and without replacement.
+#' The reported values below the LOD / LLOQ: [proc$censor_llox()] with `--impute_llox`
 #'
 #' @param se `NULL` or a `SumExp` object with `conc` and `conc_flag`
-censor_llox <- function(se) {
-  if (is.null(se)) return(se)
-  SumExp::metadata(se)$llox_imputed <- !isFALSE(params$impute_llox)
-  if (!isFALSE(params$impute_llox) || !all(c("conc", "conc_flag") %in% names(se))) return(se)
-  se[["conc"]][!is.na(se[["conc_flag"]])] <- NA
-  if (all(c("conc_all", "conc_flag_all") %in% names(se))) se[["conc_all"]][!is.na(se[["conc_flag_all"]])] <- NA
-  se
-}
+#' @param part "concn", "calcurve" or "blank"
+censor_llox <- function(se, part = "concn") proc$censor_llox(se, part, impute = !isFALSE(params$impute_llox))
 
 #' Concentrations of the blank samples of a batch, from their normalized signal WITHOUT blank
 #' subtraction, with the final calibration of the batch (its own curves, or the global ones)
@@ -1137,7 +1137,7 @@ quantify_using_calcurve <- function(qt_se, mat_id_to_calib, params) {
 
   # Exclude chemicals without a valid calibration range; return early if none qualify.
   # `range_issue` tells why a range is not valid. A failed curve is never fitted: no concentrations
-  # (their calibration points can be exported, see export option `--export_failed`).
+  # (in the "Full" export sheet, n.d. / n.q. by the signal: `proc$fill_not_quantified()`).
   has_proper_range <- proc$has_proper_calibration_range(qt_se)
   rd <- SumExp::row_df(qt_se)
   rd$range_issue[has_proper_range] <- NA_character_
@@ -1322,7 +1322,6 @@ quantify_using_calcurve <- function(qt_se, mat_id_to_calib, params) {
   calcurve_se[["conc0"]] <- cc_conc[["conc0"]]
 
   # Flag chemicals where no study sample exceeded the LLOQ; their concentrations are not exported
-  # (the export option `--export_failed` adds their calibration points only)
   # Quantified: a measured concentration (not replaced by the LOD/LLOQ rules) at or above the LLOQ,
   # in a study sample (`msdial$measured_conc()`, as the "Quantified" count of the export)
   has_ex <- rowSums(!is.na(msdial$measured_conc(concn_se))) > 0
@@ -1547,7 +1546,7 @@ for (mat_id_to_calib in mat_ids_after_blk_subt) {
           batch_issue <- SumExp::row_df(cal_batch$concn)$range_issue[in_only_global]
 
           # Replace the values in the batch calibration with the global calibration
-          for (m in c("conc", "conc0", "conc_flag")) {
+          for (m in c("conc", "conc0", "conc_flag", "conc_all", "conc_flag_all")) {
             cal_batch$concn[[m]][in_only_global, ] <- batch_in_only_global$concn[[m]]
             cal_batch$calcurve[[m]][in_only_global, ] <- batch_in_only_global$calcurve[[m]]
           }
@@ -1598,6 +1597,31 @@ for (mat_id_to_calib in mat_ids_after_blk_subt) {
       lst_proc[[mat_id_to_calib]][[batch_id]]$blank <- quantify_blanks(
         blank_samples_se[, in_batch], lst_proc[[mat_id_to_calib]][[batch_id]]$concn, mat_id_to_calib
       )
+    }
+
+    # Values without a concentration (no valid curve in the batch nor a global one, or none
+    # calculated from the signal): n.d. / n.q. by their signal, with the batch's LOD signal and
+    # LLOQ, otherwise the global ones (`proc$fill_not_quantified()`)
+    res <- lst_proc[[mat_id_to_calib]][[batch_id]]
+    if (!is.null(res)) {
+      global_se <- if (isTRUE(cal_global$done)) cal_global$concn else cal_global$data
+      exported <- if (is.null(res$concn)) character() else
+        rownames(res$concn)[SumExp::row_df(res$concn)$to_export %in% TRUE]
+      no_lloq <- character()
+      for (part in intersect(c("concn", "calcurve", "blank"), names(res))) {
+        # The signals in the original scale: of the blanks without blank subtraction
+        sig <- if (part == "blank") util$src_mat_id_for_conc(res[[part]]) else mat_id_to_calib
+        filled <- proc$fill_not_quantified(res[[part]], sig, global_se, exported)
+        res[[part]] <- filled$se
+        if (part == "concn") no_lloq <- filled$no_lloq
+      }
+      lst_proc[[mat_id_to_calib]][[batch_id]] <- res
+      # Study samples and QCs left empty with imputation (blanks and calibrants are never imputed)
+      if (length(no_lloq) > 0 && !isFALSE(params$impute_llox)) {
+        log_event("Calibration", "feature", no_lloq, "No LLOQ to impute with",
+                  "No LLOQ in the batch nor globally: values below the LOD / LLOQ of the study samples and QCs left empty",
+                  "note", mat_id = to_blk_subt[match(mat_id_to_calib, mat_ids_after_blk_subt)], batch_id = batch_id)
+      }
     }
 
     # Tag the samples of the batch with the calibration used: "Batch", "Batch + Global"
@@ -1665,7 +1689,7 @@ local({
 for (mat_id_to_calib in names(lst_proc)) {
   for (batch_id in names(lst_proc[[mat_id_to_calib]])) {
     for (part in intersect(c("calcurve", "concn", "blank"), names(lst_proc[[mat_id_to_calib]][[batch_id]]))) {
-      lst_proc[[mat_id_to_calib]][[batch_id]][[part]] <- censor_llox(lst_proc[[mat_id_to_calib]][[batch_id]][[part]])
+      lst_proc[[mat_id_to_calib]][[batch_id]][[part]] <- censor_llox(lst_proc[[mat_id_to_calib]][[batch_id]][[part]], part)
     }
   }
 }

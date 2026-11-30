@@ -33,10 +33,9 @@ runProcessUI <- function(uiId) {
     shiny::checkboxInput(
       inputId = ns("vis_prenorm"),
       label = label_tip("Pre-normalize by the volumetric IS",
-                        paste("Before all other steps, every peak area (not of the IS) is divided by the",
-                              "volumetric IS area of its sample and multiplied by the average vIS area of",
-                              "all injections. With several vIS, one after the other; the IS and the vIS",
-                              "are not changed. Greyed out when the data has no volumetric IS.")),
+                        paste("Before all other steps.\n All peak areas (apart from IS) in all injections are corrected",
+                              "by the respective volumetric IS (vIs) area (if several, one after the other).",
+                              "Correction procedure: Division of all peaks with vIS area multiplied by avg vIS area of all injections.")),
       value = FALSE,
       width = "100%"
     )
@@ -46,9 +45,9 @@ runProcessUI <- function(uiId) {
     shiny::checkboxInput(
       inputId = ns("rm_outlier"),
       label = label_tip("Remove outlier samples",
-                        paste("Before normalization (after the removal of failed internal standards).",
+                        paste("Before normalization (after removal of failed internal standards).\n",
                               "A sample is removed when more than 20% of the internal standards deviate",
-                              "by more than 3 SD from their mean (log scale) or are missing (zero) in it.")),
+                              "by more than 3 SD from their mean (log scale) or are missing (zero area) in it.")),
       value = TRUE,
       width = "100%"
     ),
@@ -59,9 +58,8 @@ runProcessUI <- function(uiId) {
       shiny::radioButtons(
         inputId = ns("rm_outlier_scope"),
         label = label_tip("Outliers among",
-                          paste("All injections: any sample can be removed as an outlier. Non-calibration",
-                                "samples only: the calibration samples are always kept (all calibration",
-                                "points stay available for the curves); they still count for the mean and",
+                          paste("All injections: any injection can be removed as an outlier.\n",
+                                "Non-calibration samples only: the calibration standars are always kept, but still count for the mean and",
                                 "SD of the internal standards.")),
         choices = c("All injections" = "all", "Non-calibration samples only" = "no_calib"),
         selected = "all",
@@ -69,14 +67,30 @@ runProcessUI <- function(uiId) {
       )
     )
     ),
+    # Closest RT: which IS groups and IS are used outside their groups (R/closestRtGroups.R)
+    option_group(
+      # The same space below as the inputs of the other options (the box has no bottom padding)
+      shiny::div(
+        style = "margin-bottom: 6px;",
+        # A label as those of the other options (e.g. "Weighting method"), the button below it
+        shiny::tags$label(
+          class = "control-label", `for` = ns("crt_groups"),
+          label_tip("Internal standard (IS) classes",
+                    paste("For data with IS groups (Comment IS\\<group>): choose which groups and IS are also",
+                          "used for Closest RT normalization of the features outside their group."))
+        ),
+        shiny::div(shiny::actionButton(ns("crt_groups"), "Select groups", icon = shiny::icon("layer-group"),
+                                       class = "btn-sm btn-outline-secondary"))
+      )
+    ),
     option_group(
     shiny::checkboxInput(
       inputId = ns("blank_filter"),
       label = label_tip("Blank filter",
-                        paste("After normalization, before blank subtraction.",
-                              "A feature is kept when its maximum or mean (see below) in the study samples",
-                              "is above the factor times its mean in the blanks. QCs and calibration",
-                              "standards do not count. Internal standards (also the vIS) are not filtered.")),
+                        paste("After normalization, before blank subtraction.\n",
+                              "A feature is kept when its maximum or mean in study samples",
+                              "is above the factor times its mean in the blanks.\n QCs and calibration",
+                              "standards do not count. \n Internal standards are not filtered.")),
       value = TRUE,
     ),
     # Only shown when blank filtering is selected (as the other options with settings)
@@ -93,7 +107,7 @@ runProcessUI <- function(uiId) {
         inputId = ns("blank_filter_stat"),
         label = label_tip("Compare the blanks with",
                           paste("Maximum: kept when at least one study sample is above the threshold (lenient;",
-                                "keeps features found in a few samples only). Mean: kept when the mean of",
+                                "keeps features found in a few samples only).\n Mean: kept when the mean of",
                                 "the study samples is above it (strict).")),
         choices = c("Maximum of the study samples" = "max", "Mean of the study samples" = "mean"),
         selected = "max",
@@ -105,11 +119,11 @@ runProcessUI <- function(uiId) {
     shiny::checkboxInput(
       inputId = ns("blank_subtract"),
       label = label_tip("Blank subtraction",
-                        paste("After the blank filter: the mean of the blanks (of the batch, or of all blanks",
-                              "for a batch without blanks) is subtracted from the QCs and study samples;",
-                              "values below it become 0. Calibration standards are never blank-subtracted.",
-                              "Unticked: nothing is subtracted, and the calibration, the RSD% (3.8, 3.9), the",
-                              "QC RSD% filter and the 'blank-subtracted' tables use the normalized values as they are.")),
+                        paste("After the blank filter.\n The mean of the blanks (batchwise or global)",
+                              "is subtracted from the QCs and study samples;",
+                              "values below it become 0.\n Calibration standards are never blank-subtracted.")),
+                              # "Unticked: nothing is subtracted, and the calibration, the RSD% (3.9, 3.10), the",
+                              # "QC RSD% filter and the 'blank-subtracted' tables use the normalized values as they are.")),
       value = TRUE,
     )
     ),
@@ -119,9 +133,9 @@ runProcessUI <- function(uiId) {
     shiny::checkboxInput(
       inputId = ns("rsd_filter"),
       label = label_tip("Remove features based on QC RSD%",
-                        paste("After normalization and blank subtraction. The RSD% is computed within",
-                              "each QC group (all batches together); with several groups, their median is used.",
-                              "Without targeted (Quant) features, only non-targeted features can be filtered.")),
+                        paste("After normalization and blank subtraction.\n The RSD% is computed within",
+                              "each QC group (batchwise or global); with several groups, their median is used.",
+                              "If batchwise, median of batch group medians is used.")),
       value = FALSE,
       width = "100%"
     ),
@@ -170,9 +184,8 @@ runProcessUI <- function(uiId) {
       inputId = ns("average_cal_reps"),
       label = label_tip("Average calibration replicates per batch",
                         paste("The replicates of each calibration level are averaged within each batch,",
-                              "giving one point per level and batch. If \"Process data per batch\" is ticked",
-                              "they will be used separately, per batch. If unticked they will be pooled so that",
-                              "each batch is represented in the global calibration curve by one point per concentration.")),
+                              "giving one point per level and batch. Per batch each curve has one replicate per level,",
+                              "otherwise batch average points are pooled globally.")),
       value = FALSE,
       width = "100%"
     )
@@ -184,8 +197,7 @@ runProcessUI <- function(uiId) {
       label = label_tip("Optimize calibration curves based on sample range",
                         paste("Calibration points above the highest sample signal are left out of the",
                               "curve, keeping at least 3 points (or the minimum number of calibration points",
-                              "below, when possible). Without any sample or QC at or above",
-                              "the LLOQ, the full range is kept. Greyed out when the data has no targeted (Quant) features.")),
+                              "below, when possible).")),
       value = FALSE,
       width = "100%"
     ),
@@ -198,7 +210,7 @@ runProcessUI <- function(uiId) {
         shiny::checkboxInput(
           inputId = ns("set_minimum_number"),
           label = label_tip("Minimum calibration points per curve",
-                            paste("A wish, not a requirement: an optimized curve is extended upwards to this many",
+                            paste("An optimized curve is extended upwards to this many",
                                   "calibration levels (from the LLOQ), as far as there are levels. With \"Enforce ULOQ\",",
                                   "the curve is not extended above the ULOQ: it takes levels below the LLOQ instead",
                                   "(those above the LOD), as far as there are. It never makes a curve invalid and never",
@@ -229,10 +241,9 @@ runProcessUI <- function(uiId) {
       inputId = ns("llox_method"),
       label = label_tip("LOD/LLOQ method",
                         paste("LOD: the lowest calibration level whose mean signal is above the",
-                              "threshold with factor 3; LLOQ: with factor 10. The 'mean + SD' method needs at least",
-                              "2 Cal0 replicates (in a batch, or in all batches together for the global curve):",
-                              "it is greyed out when the data has fewer, and with averaged calibration replicates.",
-                              "A batch with fewer uses the global curve. Greyed out when the data has no targeted (Quant) features.")),
+                              "threshold with factor 3; LLOQ: with factor 10.\n The 'mean + SD' method needs at least",
+                              "2 Cal0 replicates (in a batch, or in all batches together when global).",
+                              "A batch with fewer uses the global curve.")),
       selected = "pt_signal_mean_plus_sd",
       choiceValues = list("pt_signal_mean", "pt_signal_mean_plus_sd"),
       choiceNames = list(
@@ -249,8 +260,7 @@ runProcessUI <- function(uiId) {
       label = label_tip("Use RSD 20% precision threshold for LLOQ",
                         paste("The replicates at the LLOQ level must also have an RSD% of at most 20%. This needs",
                               "at least 2 replicates of every calibration level (in a batch, or in all batches",
-                              "together for the global curve): greyed out when the data has fewer, and with averaged",
-                              "calibration replicates. A batch with fewer uses the global curve. Greyed out when the data has no targeted (Quant) features.")),
+                              "together for the global curve). A batch with fewer uses the global curve.")),
       value = TRUE,
       width = "100%"
     ),
@@ -260,11 +270,9 @@ runProcessUI <- function(uiId) {
     option_group(
     shiny::checkboxInput(
       inputId = ns("impute_llox"),
-      label = label_tip("Replace values below the LOD/LLOQ",
-                        paste("Ticked: values with a signal below the LOD signal are replaced by LLOQ/4 and those",
-                              "below the mean signal of the LLOQ level by LLOQ/2. Unticked: they are reported as 'n.d.' (not",
-                              "detected, below the LOD) and 'n.q.' (not quantified, below the LLOQ),",
-                              "without a value, and left out of plots and statistics. Greyed out when the data has no targeted (Quant) features.")),
+      label = label_tip("Impute values below LOD/LOQ",
+                        paste("Values with a signal below the LOD signal are replaced by LLOQ/4 and those",
+                              "below the mean signal of the LLOQ level by LLOQ/2. If not selected values reported as 'n.d.' and 'n.q.' in exports.")),
       value = TRUE,
       width = "100%"
     )
@@ -273,11 +281,9 @@ runProcessUI <- function(uiId) {
     option_group(
     shiny::checkboxInput(
       inputId = ns("log_calibration"),
-      label = label_tip("Log scale for calibration curve fitting",
+      label = label_tip("Log scale calibration curve fitting",
                         paste("Fit each curve as a straight line in log-log scale: ln(signal) on ln(concentration),",
-                              "weighting 1, no quadratic curves. Points with a signal of 0 are left out of the fit",
-                              "(a log of 0 does not exist); the ULOQ is found by SCALiR. Greyed out when the data has",
-                              "no targeted (Quant) features.")),
+                              "weighting 1, no quadratic curves, 0 signal points left out. The ULOQ is found by SCALiR.")),
       value = FALSE,
       width = "100%"
     )
@@ -290,7 +296,7 @@ runProcessUI <- function(uiId) {
                               "(linear or quadratic) with the best fit. When choosing the model, the R²",
                               "of quadratic models is penalized by 0.01, so a quadratic curve is chosen",
                               "only when it fits clearly better (the R² shown is not penalized). With log-scale fitting,",
-                              "only the weighting 1 is possible. Greyed out when the data has no targeted (Quant) features.")),
+                              "only the weighting 1 is possible.")),
       selected = "largestR2",
       inline = TRUE,   # ✅ add this
       choiceValues = list("largestR2", "1", "1_div_x", "1_div_x2"),
@@ -308,8 +314,7 @@ runProcessUI <- function(uiId) {
       inputId = ns("linear_only"),
       label = label_tip("Linear models only",
                         paste("Fit only linear calibration curves (with the chosen weighting), even when",
-                              "a quadratic curve would fit better. Not used with log-scale fitting (always linear",
-                              "then). Greyed out when the data has no targeted (Quant) features.")),
+                              "a quadratic curve would fit better. Not used with log-scale fitting.")),
       value = FALSE,
       width = "100%"
     ),
@@ -323,9 +328,9 @@ runProcessUI <- function(uiId) {
                         paste("ULOQ calculated for all linear curves: ",
                               "mean signal of each calibration level is back-calculated;",
                               "when top level deviates from its nominal concentration by more than assigned %, it is",
-                              "left out and the curve refitted, down to 3 levels. With",
+                              "left out and the curve refitted, down to 3 levels.\n With",
                               "log-scale fitting the linear range is found by SCALiR instead.",
-                              "Quadratic curves have no ULOQ. Greyed out when the data has no targeted (Quant) features.")),
+                              "Quadratic curves have no ULOQ.")),
       value = 20, min = 5, max = 30, step = 5
     ),
     shiny::uiOutput(ns("hint_linear_range_tol"))   # Why the option above is greyed out (see the server)
@@ -334,13 +339,10 @@ runProcessUI <- function(uiId) {
     shiny::checkboxInput(
       inputId = ns("enforce_linear_range"),
       label = label_tip("Enforce ULOQ",
-                        paste("Ticked: each curve is cut at its ULOQ and refitted; higher concentrations are",
-                              "extrapolated. With \"Optimize\" and a minimum number of points, a cut curve with fewer",
-                              "levels takes levels below the LLOQ (above the LOD) instead, as far as there are; it never",
-                              "goes above the ULOQ. Unticked: the curves keep their range; concentrations between the",
-                              "ULOQ and the highest level are marked as above the linear range. The levels above",
-                              "the ULOQ are named in the notes either way. Greyed out when the data has no",
-                              "targeted (Quant) features.")),
+                        paste("When activated each curve is cut at its ULOQ and refitted; higher concentrations are",
+                              "extrapolated. With \"Optimize\", a cut curve with fewer",
+                              "levels than specified by user takes levels below the LLOQ (above the LOD) instead; never",
+                              "goes above the ULOQ.")),
       value = FALSE,
       width = "100%"
     )
@@ -350,9 +352,7 @@ runProcessUI <- function(uiId) {
     shiny::checkboxInput(
       inputId = ns("r2_filter"),
       label = label_tip("Minimum R²",
-                        paste("A compound whose calibration curve has a lower R² is considered failed:",
-                              "no concentrations, not exported. The reports and tables show the reason. Greyed out",
-                              "when the data has no targeted (Quant) features.")),
+                        paste("A compound whose calibration curve has a lower R² is considered failed.")),
       value = FALSE,
       width = "100%"
     ),

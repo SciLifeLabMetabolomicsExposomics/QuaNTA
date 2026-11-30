@@ -1,5 +1,5 @@
 ---
-title: "Normalization, filters and blanks (3.8–3.11)"
+title: "Normalization, filters and blanks (3.9–3.12)"
 ---
 
 ```{r}
@@ -40,7 +40,7 @@ tut_table(tibble::tibble(Method = unname(tut$method_labels[names(rsd)]), `Median
           height = "220px")
 ```
 
-## 3.8 Comparison of normalization methods
+## 3.9 Comparison of normalization methods
 
 ```{r}
 #| label: figure-3-8
@@ -71,7 +71,7 @@ plotly::ggplotly(p, tooltip = "text") |>
 
 Each line is one targeted compound in one QC group: its RSD% among the QC replicates without
 normalization (Raw) and with each method, after the blank filter and blank subtraction. Zero values
-(not detected, or at most the blank) are left out and counted in 3.9; a compound removed by the
+(not detected, or at most the blank) are left out and counted in 3.10; a compound removed by the
 blank filter, or with fewer than two values above 0, has no RSD%. The colour is the method that gave
 that compound its lowest RSD%. Processed per batch, the label above the figure names the batch
 chosen above table 3.1 (*Global*: all batches pooled; here *Global*).
@@ -85,7 +85,7 @@ chosen above table 3.1 (*Global*: all batches pooled; here *Global*).
 - **Lines going up** are compounds that the internal standards do not represent well (e.g. a
   very different retention time or chemistry).
 
-## 3.9 RSD% values
+## 3.10 RSD% values
 
 ```{r}
 #| label: table-3-9
@@ -94,11 +94,11 @@ t39 <- df |> dplyr::select(QC, Feature = feature_name, dplyr::all_of(unname(labs
 tut_table(t39, search = TRUE) |> DT::formatRound(names(labs), 2)
 ```
 
-The RSD% of 3.8 as a table: per compound, QC group and method. *n* is the number of QC injections
+The RSD% of 3.9 as a table: per compound, QC group and method. *n* is the number of QC injections
 and *Zeros* the values left out (per method when they differ). Filter by QC group or search a
 compound in the boxes above the columns.
 
-## 3.10 Removed targeted compounds
+## 3.11 Removed targeted compounds
 
 ```{r}
 #| label: table-3-10
@@ -132,7 +132,7 @@ non-targeted features removed by the QC RSD% filter.
 
 Removed targeted compounds are not calibrated; they appear at the end of table 4.1.
 
-## 3.11 Blanks compared to samples
+## 3.12 Blanks compared to samples
 
 ```{r}
 #| label: figure-3-11

@@ -97,28 +97,29 @@ section <- function(title, ...) div(style = "padding: 0;", h3(class = "q-section
 
 # Explanation of each table and figure, shown on hover over the info icon next to its title
 SECTION_TIPS <- list(
-  "2.1" = "Number and share of samples per category (blank, calibration curve, QC, study sample) and class, from the sample information rows of the data file.",
-  "2.2" = "Number of calibration curve samples per concentration level, per batch and in total. The concentrations are read from the calibrant names (e.g. Cal0-5 = 0.5).",
-  "2.3" = "Number of features per type, from the Comment column: Quant (targeted), IS (internal standards), vIS (volumetric internal standard), empty (non-targeted).",
-  "2.4" = "Every feature by retention time and m/z. After processing, the targeted compounds are coloured by their outcome (quantified, no valid calibration, removed, ...). Non-targeted features can be shown via the legend.",
-  "2.5" = "Number of features per m/z, in bins of 0.5. Hover over a bar for its range; drag to zoom, double-click to reset.",
-  "2.6" = "All raw peak areas of all features and samples, in linear scale (left) and log scale (right, positive values only): the dynamic range of the data and the share of zeros.",
-  "3.1" = "All internal standards (IS) with retention time, m/z, the RSD% of the raw peak areas over all injections of the batch chosen above (Global: all batches; processed per batch without the zero values) and the number of zero values in all injections (the rule of 3.4); failed IS are coloured. Select a row (or use the arrow keys ↑ / ↓) to show the IS in 3.2 and 3.5.",
-  "3.2" = "RSD% of the raw peak areas of the IS selected in 3.1, within each QC group and each sample class (with the number of samples), in the batch chosen above (Global: all batches pooled). Processed per batch, the zero values are left out. n: the injections the RSD% is computed on (processed per batch: without the zeros); n zeros: the injections where the IS is 0. An RSD% needs at least 2 values. Internal standards are not blank-filtered or blank-subtracted.",
-  "3.3" = "An injection is an outlier when more than 20% of the IS deviate by more than 3 SD from their mean (log scale) or are missing (zero); n outlier IS: their number, of all IS. Processed per batch, the mean and SD of each IS are those of its batch; otherwise of all injections. With outlier removal on, outliers are removed before normalization (with \"Non-calibration samples only\", calibration samples are always kept); with it off, they are only listed here and marked in the exported tables.",
+  "2.1" = "Number and % of samples per category and class.",
+  "2.2" = "Number of calibration curve injections per concentration level, per batch and in total.",
+  "2.3" = "Number of features per type [Comment column]:\n Quant (targeted)\n IS (internal standards)\n vIS (volumetric internal standard)\n empty (non-targeted)",
+  "2.4" = "Every feature by retention time and m/z. After processing, the targeted compounds are coloured by their outcome. Non-targeted features can be shown via the legend.",
+  "2.5" = "Number of features per m/z, in bins of 0.5.",
+  "2.6" = "Raw peak areas of all features and samples, in linear scale (left) and log scale (right).",
+  "3.1" = "All internal standards (IS) with retention time, m/z, the RSD% of the raw peak areas in selected batch and N zero values in all injections; failed IS are coloured.",
+  "3.2" = "RSD% of the raw peak areas of the IS selected in 3.1, within each QC group and each sample class, in selected  batch. Processed per batch, the zero values are left out. n: the injections the RSD% is computed on (processed per batch: without the zeros); n zeros: the injections where the IS is 0. An RSD% needs at least 2 values. Internal standards are not blank-filtered or blank-subtracted.",
+  "3.3" = "An injection is an outlier when more than 20% of the IS deviate by more than 3 SD from their mean (log scale) or are missing (zero); n outlier IS: their number, of all IS. The mean and SD of each IS are those of all injections (all batches). With outlier removal on, outliers are removed before normalization (with \"Non-calibration samples only\", calibration samples are always kept); with it off, they are only listed here and marked in the exported tables.",
   "3.4" = "An IS fails when more than 10% of the samples have a zero value. Failed IS are removed before normalization.",
   "3.5" = "Raw peak areas of the IS selected in 3.1, by sample group (left) and along the injection order (right).",
-  "3.6" = "Raw peak area of each volumetric IS per sample along the injection order (all samples, also outliers), and its RSD% per group: how constant the added volume was.",
-  "3.7" = "Peak areas of all IS per sample along the injection order, stacked, with a LOESS trend of the total. Two panels, e.g. to compare raw and normalized values.",
-  "3.8" = "Each line is one targeted compound in one QC group: its RSD% among the QC replicates without normalization (Raw) and with each method, after the blank filter and blank subtraction, in the batch chosen above the tables (Global: all batches pooled). Zero values (not detected, or at most the blank) are left out; their number is in 3.9. A compound removed by the blank filter, or with fewer than 2 values above 0, has no RSD%. The colour is the method with the lowest RSD%.",
-  "3.9" = "The RSD% of 3.8 as a table: per targeted compound, QC group and method, in the batch chosen above the tables (Global: all batches pooled), after the blank filter and blank subtraction, without the zero values. n: the QC injections; Zeros: the values left out (per method when they differ). Filter by QC group or search a feature.",
-  "3.10" = "Targeted compounds removed by the blank filter or by the QC RSD% filter, for the chosen normalization method, with the reason (the non-targeted features removed are only counted, under the table). The QC RSD% of the filter is the median over the QC groups (with zeros); processed per batch, the median over the batches of the median per batch.",
-  "3.11" = "One feature in the blanks next to the QCs, study samples (and calibrants), with the threshold of the blank filter (factor × blank mean), which the maximum or mean of the study samples must exceed. Groups: mean ± SD and the samples; per sample: one bar per injection.",
+  "3.6" = "Raw peak area of each volumetric IS per sample along the injection order (all samples, also outliers): how constant the added volume was.",
+  "3.7" = "RSD% of the raw peak areas of each volumetric IS within groups of samples (all samples, also outliers and calibration samples): how constant the added volume was in each group. Filter by the columns.",
+  "3.8" = "Peak areas of all IS per sample along the injection order, stacked, with a LOESS trend of the total. Two panels, e.g. to compare raw and normalized values.",
+  "3.9" = "Each line is one targeted compound in one QC group: its RSD% among the QC replicates without normalization (Raw) and with each method, after the blank filter and blank subtraction.",
+  "3.10" = "The RSD% of 3.9 as a table: per targeted compound, QC group and method, in the batch chosen above the tables (Global: all batches pooled), after the blank filter and blank subtraction, without the zero values. n: the QC injections; Zeros: the values left out (per method when they differ). Filter by QC group or search a feature.",
+  "3.11" = "Targeted compounds removed by the blank filter or by the QC RSD% filter, for the chosen normalization method, with the reason (the non-targeted features removed are only counted, under the table). The QC RSD% of the filter is the median over the QC groups (with zeros); processed per batch, the median over the batches of the median per batch.",
+  "3.12" = "One feature in the blanks next to the QCs, study samples (and calibrants), with the threshold of the blank filter (factor × blank mean), which the maximum or mean of the study samples must exceed. Groups: mean ± SD and the samples; per sample: one bar per injection.",
   "4.3" = "Number of calibration curve samples per concentration in the selected batch.",
   "4.1" = "Per chemical in the batch chosen above: the LOD, the LLOQ (start of the curve), the highest level and the ULOQ (linear curves, or the top of the linear range with log calibration; empty for a quadratic curve: no ULOQ), with notes as icons (e.g. the globe: the global curve is used). Red: no valid curve; blue: global curve; grey: removed before calibration. With Global chosen: the global curve of every chemical, fitted on the calibration points of all batches, for comparison (the concentrations are those of each batch). Select a row (or use the arrow keys) to show the chemical in the figures; the first chemical is shown at the start.",
   "4.2" = "Per chemical, the calibration of every batch, one dot each with the batch in it (hover a dot for the details). Green: the batch's own curve; blue globe: the batch curve was not valid and the global curve is used; red globe: neither the batch curve nor the global curve is valid (no concentrations); grey: removed before calibration (blank filter or QC RSD% filter).",
   "4.4" = "Number of chemicals per batch with a valid calibration curve and concentrations in the samples.",
-  "4.5" = "The calibration curve of the chemical selected in 4.1, in two modes (buttons, or the arrow keys left / right). Curve (key G: the next one): the global curve, then the curve of every batch; the batch chosen above is shown first. The global curve is shown for every chemical, also when it is not used or not valid. The key B goes to the next batch. Calibration inspection: all calibration points, coloured by their role (within the calibration range, above the ULOQ, at the LOD, Cal0, out of range), one shape per batch. Final calibration model: the fitted curve, the calibration points it was fitted on, and the QCs (blue; the QC group in the hover text) and study samples (by class) at their concentration; values replaced by the LOD/LLOQ rules are open circles. Grey areas below the LOD and the LLOQ, olive above the ULOQ (the actual top of the linear range), each limit labelled in its colour; the parameters of the curve above the plot. A batch's curve of a chemical on the global curve shows that batch's calibration points only. After the name, the state of the curve in the colour of its row in 4.1 (red: not valid, blue: global curve used, grey: removed); nothing for a valid curve.",
+  "4.5" = "The calibration curve of the chemical selected in 4.1, in two modes (buttons, or the arrow keys left / right). The keys A / D go to the previous / next batch. Calibration inspection: all calibration points, coloured by their role (within the calibration range, above the ULOQ, at the LOD, Cal0, out of range), one shape per batch. Final calibration model: the fitted curve, the calibration points it was fitted on, and the QCs (blue; the QC group in the hover text) and study samples (by class) at their concentration; values replaced by the LOD/LLOQ rules are open circles. Grey areas below the LOD and the LLOQ, olive above the ULOQ (the actual top of the linear range), each limit labelled in its colour; the parameters of the curve above the plot. A batch's curve of a chemical on the global curve shows that batch's calibration points only. The boxes above the plot give the state of the curve (not valid, global curve used, removed). The globe shows the global curve of the chemical at the same zoom (calibration points of all batches), until it is clicked again; holding the key G shows it while held. Choosing another batch goes back to the batch's own view. Hover the IS after the name for the internal standard used (Closest RT) or where the chemical elutes relative to the internal standards (LOESS).",
   "4.6" = "Concentrations of the selected chemical per class: a box per class and the samples as points; values imputed by the LOD/LLOQ rules are coloured.",
   "4.7" = paste("The selected chemical in the QC samples of all batches.",
                 "Signal (first; key S): the signal the concentrations are calculated from (normalized with the method above and blank-subtracted, per the settings), without the calibration of each batch: it shows the measurement and the normalization; QCs with a signal of 0 are left out and counted.",
@@ -141,15 +142,18 @@ title_icons <- function(tip) tags$span(class = "q-title-icons", info_tip(tip), e
 #' arrows: www/quanta_ui.js
 #' @param id The input ID
 #' @param choices,selected As [shiny::selectInput()]
-#' @param key `NULL`, or the key that goes to the next batch, shown next to the label (e.g. "B")
-batch_stepper <- function(id, choices = NULL, selected = NULL, label = "Batch", key = NULL) {
+#' @param prev_key,next_key `NULL`, or the key that goes to the previous / next batch, shown next
+#'   to its arrow (e.g. "A" and "D")
+batch_stepper <- function(id, choices = NULL, selected = NULL, label = "Batch", prev_key = NULL, next_key = NULL) {
+  hint <- function(key, what) if (!is.null(key)) tags$span(class = "q-key-hint", title = paste0("Key ", key, ": the ", what, " batch"), key)
   div(
     class = "q-stepper",
-    tags$span(class = "q-stepper-label", label,
-              if (!is.null(key)) tags$span(class = "q-key-hint", title = paste("Key", key, ": the next batch"), key)),
+    tags$span(class = "q-stepper-label", label),
+    hint(prev_key, "previous"),
     tags$button(type = "button", class = "q-bstep q-bstep-prev", `data-target` = id, title = "Previous batch", HTML("&#9664;")),
     shiny::selectInput(id, label = NULL, choices = choices, selected = selected, selectize = FALSE, width = "auto"),
-    tags$button(type = "button", class = "q-bstep q-bstep-next", `data-target` = id, title = "Next batch", HTML("&#9654;"))
+    tags$button(type = "button", class = "q-bstep q-bstep-next", `data-target` = id, title = "Next batch", HTML("&#9654;")),
+    hint(next_key, "next")
   )
 }
 #' The eye button of a title (www/quanta_ui.js): hides / shows the table or figure under it
@@ -333,7 +337,7 @@ ui <-
             lastTable = tr.closest('.dataTables_wrapper');
             e.stopPropagation();
           }, true);
-          // Arrow keys of 3.11: a click in the figure (`.q-key-area`, outlined) gives it the keys,
+          // Arrow keys of 3.12: a click in the figure (`.q-key-area`, outlined) gives it the keys,
           // up / down the feature and left / right the view; a click elsewhere gives them back
           // to the tables (3.1: the IS of 3.5)
           var keyArea = null;
@@ -431,7 +435,7 @@ ui <-
           # always visible, and the title keeps its full width
           below = bslib::tooltip(
             msdialInfoDownloadUI("data_info", label = "Download parameters", class = "btn-sm-quanta"),
-            "Download the project information and all processing settings as a .yml file, to load them again later.",
+            "Download a .yml parameters file, to use for loading metadata, processing and export options at a later time.",
             placement = "bottom"
           ),
           runReadMsdialUI("read_msdial"),
@@ -502,7 +506,7 @@ ui <-
         class = "split-pane html-fill-item",
         #Card
         quanta_card_resize("Tables", "qc-left",
-                    # The batch of the RSD% in 3.1, 3.2, 3.8 and 3.9 (only when processed per batch,
+                    # The batch of the RSD% in 3.1, 3.2, 3.9 and 3.10 (only when processed per batch,
                     # with several batches): frozen at the top of the card; the arrow keys ← / →
                     # switch it anywhere on the page (script "Batch of page 3")
                     uiOutput("qc_batch_ui"),
@@ -543,7 +547,11 @@ ui <-
                       spinner(uiOutput("vis_or_text_3_2_1_1"))
                     ),
                     div(
-                      h3(tip_title("Internal standards over the sequence", "3.7"), style = "margin: 16px 0 4px 0;"),
+                      h3(tip_title("RSD% of the volumetric internal standards", "3.7"), style = "margin: 16px 0 4px 0;"),
+                      spinner(uiOutput("vis_rsd_ui"))
+                    ),
+                    div(
+                      h3(tip_title("Internal standards over the sequence", "3.8"), style = "margin: 16px 0 4px 0;"),
                       p("Two independent views: choose the colouring and the values of each, e.g. raw and",
                         "normalized, or the same data in two colourings. Failed IS and outlier samples are",
                         "left out."),
@@ -570,22 +578,22 @@ ui <-
                         })
                       ),
                       h3(
-                        tip_title("Comparison of normalization methods", "3.8"),
-                        uiOutput("qc_batch_label_38", inline = TRUE),   # The batch shown in 3.8
+                        tip_title("Comparison of normalization methods", "3.9"),
+                        uiOutput("qc_batch_label_38", inline = TRUE),   # The batch shown in 3.9
                         style = "margin: 0;"
                       ),
                       # Drawn in the browser (www/quanta_figs.js) from the data of all batches (the
                       # message "rsd_cmp_data"): the batch chosen above 3.1
                       div(id = "rsd_cmp_plot", style = "width: 100%; min-height: 550px;"),
                       h3(
-                        tip_title("RSD% values", "3.9"),
-                        uiOutput("qc_batch_label_39", inline = TRUE),   # The batch shown in 3.9
+                        tip_title("RSD% values", "3.10"),
+                        uiOutput("qc_batch_label_39", inline = TRUE),   # The batch shown in 3.10
                         style = "margin: 0;"
                       ),
                       spinner(DT::DTOutput("tb_3_2_3")),
                       # Features removed by blank filtering or the QC RSD% filter
                       h3(
-                        tip_title("Removed targeted compounds", "3.10"),
+                        tip_title("Removed targeted compounds", "3.11"),
                         style = "margin: 0;"
                       ),
                       shiny::selectInput(
@@ -600,9 +608,9 @@ ui <-
                       # QC/QA: one feature in the blanks compared to the other sample groups. A
                       # click in it (outlined then) gives it the arrow keys: up / down the feature,
                       # left / right the view; a click elsewhere gives them back to table 3.1 (the
-                      # IS of 3.5). Script "Arrow keys of 3.11" below
+                      # IS of 3.5). Script "Arrow keys of 3.12" below
                       div(id = "blank_section", class = "q-key-area",
-                      h3(tip_title("Blanks compared to samples", "3.11"), style = "margin: 16px 0 4px 0;"),
+                      h3(tip_title("Blanks compared to samples", "3.12"), style = "margin: 16px 0 4px 0;"),
                       p("One feature at a time: the (method) blanks in red next to the QCs, study",
                         "samples and calibrants, with the threshold of the blank filter (only the study",
                         "samples are compared with it, not the QCs or calibrants). The values are",
@@ -684,9 +692,9 @@ ui <-
                         ),
                         # Batch shown in the tables and figures of this panel (choices set in the server)
                         # A click on it (outlined then) gives it the keys ← / →: the batch (header
-                        # script, "Arrow keys of 3.11"); a click elsewhere gives them back to 4.5
+                        # script, "Arrow keys of 3.12"); a click elsewhere gives them back to 4.5
                         div(id = "calib_batch_area", class = "q-key-area", style = "display: inline-block;",
-                            batch_stepper("calib_batch", key = "B"))
+                            batch_stepper("calib_batch", prev_key = "A", next_key = "D"))
                       )
                     ),
                     div(
@@ -868,7 +876,7 @@ ui <-
             isShown = r;
             isBatch = b;
           }
-          // Figure 3.8 and table 3.9 of the batch chosen: from the data of all batches, sent once
+          // Figure 3.9 and table 3.10 of the batch chosen: from the data of all batches, sent once
           var RC = null;
           function drawRsdCmp() {
             var el = document.getElementById('rsd_cmp_plot');
@@ -877,7 +885,7 @@ ui <-
             QuantaFigs.rsdCompare(el, RC, RC.batches[qcBatch()] || RC.batches.Global);
           }
           Shiny.addCustomMessageHandler('rsd_cmp_data', function (json) { RC = JSON.parse(json); drawRsdCmp(); });
-          // Figure 3.11: the samples and the features of the chosen method, as sent; the feature,
+          // Figure 3.12: the samples and the features of the chosen method, as sent; the feature,
           // view and calibrants are read from their inputs, so that switching them draws at once
           var BD = null;
           function drawBlank() {
@@ -929,7 +937,7 @@ ui <-
             quantaFilterBatch('tb_3_2_3');
           });
           // Batch of page 3: the arrow keys ← / → anywhere on the page switch the batch (not while
-          // figure 3.11 has the keys: its handler stops the event first; not while typing)
+          // figure 3.12 has the keys: its handler stops the event first; not while typing)
           $(document).on('keydown', function (e) {
             if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
             if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -987,9 +995,9 @@ ui <-
                   "report",
                   downloads = list(
                     internal = downloadButton(outputId = "download_report", label = "Download",
-                                              class = "btn btn-sm btn-primary q-gen-download"),
+                                              class = "btn btn-primary q-gen-download"),
                     external = downloadButton(outputId = "download_external_report", label = "Download",
-                                              class = "btn btn-sm btn-primary q-gen-download")
+                                              class = "btn btn-primary q-gen-download")
                   )
                 ))
           )
@@ -1054,7 +1062,8 @@ server <- function(input, output, session) {
   data_info <- msdialInfoServer(
     "data_info",
     ws = ws,
-    processing_params = shiny::reactive(collect_processing_params(input)),
+    # With the Closest RT choices of the IS groups popup (R/closestRtGroups.R)
+    processing_params = shiny::reactive(c(collect_processing_params(input), closest_rt_params(data_info))),
     # The export options (page 5; defined below, reactives are evaluated lazily)
     export_params = shiny::reactive(export_params_r()),
     remove_results = remove_all_results
@@ -1062,9 +1071,17 @@ server <- function(input, output, session) {
   # Settings of a loaded parameters file that were not valid (set to their default): shown when
   # "Process data" is clicked
   param_notes <- shiny::reactiveVal(NULL)
+  # Closest RT: the IS groups and IS left out outside their groups (none until chosen or loaded)
+  data_info$closest_rt_excluded_groups <- character(0)
+  data_info$closest_rt_excluded_is <- character(0)
   shiny::observeEvent(data_info$loaded_processing, {
-    notes <- apply_processing_params(session, data_info$loaded_processing)
+    p <- data_info$loaded_processing
+    notes <- apply_processing_params(session, p)
     param_notes(if (length(notes) > 0) notes else NULL)
+    # Names only (anything else ignored); missing in the file: nothing left out
+    names_of <- function(v) { v <- as.character(unlist(v, use.names = FALSE)); unique(v[!is.na(v) & nzchar(v)]) }
+    data_info$closest_rt_excluded_groups <- names_of(p$closest_rt_excluded_groups)
+    data_info$closest_rt_excluded_is <- names_of(p$closest_rt_excluded_is)
   }, ignoreNULL = TRUE)
   
   # ---- Normalization methods computed by process.R and the final choice for report/export ----
@@ -1219,14 +1236,21 @@ server <- function(input, output, session) {
     errs <- readLines(path, warn = FALSE)
     shiny::showModal(shiny::modalDialog(
       title = "The file needs to be corrected",
-      shiny::p(paste0("The data could not be read, because the file has the following problem",
-                      if (length(errs) > 1) "s", ":")),
-      shiny::tags$ul(lapply(errs, shiny::tags$li)),
-      shiny::p("Please correct the file and upload it again. The data cannot be processed until then."),
+      # quanta-input-errors: width and position below the header in www/quanta.css
+      shiny::div(
+        class = "quanta-input-errors",
+        shiny::p(paste0("The data could not be read, because the file has the following problem",
+                        if (length(errs) > 1) "s", ":")),
+        shiny::tags$ul(lapply(errs, shiny::tags$li)),
+        shiny::p("Please correct the file and upload it again. The data cannot be processed until then.")
+      ),
       easyClose = TRUE,
       footer = shiny::modalButton("OK")
     ))
   })
+  # ---- Closest RT: the IS groups popup, after reading and with its button (R/closestRtGroups.R) ----
+  closestRtServer(input, session, data_info, raw_se = function() raw_se_r(), read_done = read_done,
+                  errors_file = file.path(ws$intermediate, "input_errors.txt"))
 
   # ---- Step buttons are disabled (greyed out) until their input exists ----
   # - "Read MS-Dial output files": an MS-DIAL file has been uploaded
@@ -1237,24 +1261,20 @@ server <- function(input, output, session) {
     input[["data_info-input_file_upload"]]   # A new upload deletes the earlier read data
     free <- !session_busy(session)()
     f <- data_info[["input_file"]]
-    has_input <- !is.null(f) && nzchar(f) && file.exists(f)
+    # The tables of other tools: their MS-DIAL file is made by "Read"
+    has_input <- !is.null(f) && nzchar(f) && (file.exists(f) || isTRUE(nzchar(data_info[["feature_table"]])))
     has_parsed <- has_input && file.exists(rds_file(""))
     shinyjs::toggleState("read_msdial-run_button", condition = has_input && free)
     shinyjs::toggleState("proc-run_button", condition = has_parsed && free)
   }, priority = -10)   # After the upload handler has deleted the earlier data
 
   # ---- Normalization method of the reports (Reports panel) ----
-  # The labels of the computed methods, with their median RSD% (the reports and the export)
+  # The labels of the computed methods (the reports and the export), without their median RSD%
   norm_labels_r <- shiny::reactive({
     ids <- available_norm_r()
-    rsd <- to_report_r()[["median RSD% per normalization"]]
     stats::setNames(vapply(ids, function(id) {
       nm <- names(NORM_METHOD_LABELS)[match(id, NORM_METHOD_LABELS)]
-      if (is.na(nm)) nm <- id
-      if (!is.null(rsd) && !is.na(rsd[id])) {
-        nm <- paste0(nm, " (median RSD ", round(rsd[id], 1), "%)")
-      }
-      nm
+      if (is.na(nm)) id else nm
     }, character(1)), ids)
   })
   output$final_norm_ui <- shiny::renderUI({
@@ -1311,28 +1331,35 @@ server <- function(input, output, session) {
   })
 
   # ---- Export options (right column of the Reports panel) ----
-  # The injection types of the read data, in their default order: QCs, the study sample groups,
-  # blanks, calibration points (values as for `--group_order` of scripts/export_data.R)
-  export_types_r <- shiny::reactive({
+  # The injection types (values as for scripts/export_data.R) and their labels
+  EXPORT_TYPE_LABELS <- c(QC = "QCs", Samples = "Samples", Blank = "Blanks", CalCurve = "Cal points")
+  # The injection types of the read data with their groups (classes), in their default order: QCs,
+  # study samples, blanks, calibration points. The groups by name; those of the calibration points
+  # in injection order (from low to high)
+  export_classes_r <- shiny::reactive({
     cd <- SumExp::col_df(shiny::req(raw_se_r()))
     cat <- as.character(cd$.ctrl_cat)
-    cat[is.na(cat)] <- ""
-    groups <- stringr::str_sort(unique(as.character(cd$Class[cat == ""])), numeric = TRUE)
-    types <- c(
-      if (any(cat == "QC")) c(QC = "QC"),
-      stats::setNames(paste0("grp:", groups), groups),
-      if (any(cat == "Blank")) c(Blanks = "Blank"),
-      if (any(cat == "CalCurve")) c("Calibration points" = "CalCurve")
-    )
-    types
+    type <- ifelse(is.na(cat) | cat == "", "Samples", cat)
+    cls <- as.character(cd$Class)
+    cls[is.na(cls)] <- ""
+    inj <- suppressWarnings(as.numeric(as.character(cd$injection_order)))
+    out <- list()
+    for (t in names(EXPORT_TYPE_LABELS)) {
+      i <- type == t
+      if (!any(i)) next
+      out[[t]] <- if (t == "CalCurve") unique(cls[i][order(inj[i])]) else stringr::str_sort(unique(cls[i]), numeric = TRUE)
+    }
+    out
   })
   # The export options: their defaults, changed by the user in the export box or by a loaded
-  # parameters file (its `export:` section), and saved in the downloaded parameters file
-  EXPORT_DEFAULTS <- list(norm_methods = "best", group_by_type = TRUE, group_by_batch = FALSE,
-                          split_samples = TRUE, group_by_class = FALSE,
-                          group_order = c("QC", "Samples", "Blank", "CalCurve"),
+  # parameters file (its `export:` section), and saved in the downloaded parameters file.
+  # `column_order`: "original" (as in the input file) or "rearrange" (the blocks of `group_order`);
+  # `split`: the injection types shown as a block per group; `removed_groups`: the groups left out
+  # ("<type>:<Class>")
+  EXPORT_DEFAULTS <- list(norm_methods = "best", column_order = "original", split = "Samples",
+                          group_order = c("QC", "Samples", "Blank", "CalCurve"), removed_groups = character(),
                           keep = c("Samples", "QC", "Blank", "CalCurve"), formats = c("xlsx", "csv"),
-                          export_norm = FALSE, export_failed = FALSE)
+                          export_norm = FALSE)
   EXPORT_KEEP <- c("Samples", "QC", "Blank", "CalCurve")
   export_settings <- shiny::reactiveVal(EXPORT_DEFAULTS)
   set_export <- function(name, value) {
@@ -1343,81 +1370,120 @@ server <- function(input, output, session) {
   export_params_r <- shiny::reactive({
     s <- export_settings()
     # Lists in the file also with one element
-    list(norm_methods = as.list(s$norm_methods), group_by_type = s$group_by_type,
-         split_samples = s$split_samples, group_by_batch = s$group_by_batch, group_by_class = s$group_by_class,
-         group_order = as.list(s$group_order), keep = as.list(s$keep),
-         formats = as.list(s$formats), export_norm = s$export_norm, export_failed = s$export_failed)
+    list(norm_methods = as.list(s$norm_methods), column_order = s$column_order, split = as.list(s$split),
+         group_order = as.list(s$group_order), removed_groups = as.list(s$removed_groups), keep = as.list(s$keep),
+         formats = as.list(s$formats), export_norm = s$export_norm)
   })
   # A loaded parameters file: its export options (missing or invalid ones keep their defaults)
   shiny::observeEvent(data_info$loaded_export, {
     p <- data_info$loaded_export
     chr <- function(x) if (is.null(x)) NULL else as.character(unlist(x))
     lgl <- function(x, def) if (length(x) == 1 && is.logical(x) && !is.na(x)) x else def
+    # Older files: study sample groups as "grp:<Class>"; `group_by_type` and `split_samples`
+    # instead of `column_order` and `split` (`group_by_batch` and `group_by_class` are ignored)
+    old <- function(x) if (is.null(x)) NULL else sub("^grp:", "Samples:", x)
+    co <- chr(p$column_order)
     export_settings(list(
       norm_methods = chr(p$norm_methods) %||% EXPORT_DEFAULTS$norm_methods,
-      group_by_type = lgl(p$group_by_type, EXPORT_DEFAULTS$group_by_type),
-      split_samples = lgl(p$split_samples, EXPORT_DEFAULTS$split_samples),
-      group_by_batch = lgl(p$group_by_batch, EXPORT_DEFAULTS$group_by_batch),
-      group_by_class = lgl(p$group_by_class, EXPORT_DEFAULTS$group_by_class),
-      group_order = chr(p$group_order) %||% EXPORT_DEFAULTS$group_order,
+      column_order = if (length(co) == 1 && co %in% c("original", "rearrange")) co else
+        if (length(p$group_by_type) == 1) (if (isTRUE(p$group_by_type)) "rearrange" else "original") else
+          EXPORT_DEFAULTS$column_order,
+      split = intersect(chr(p$split) %||% (if (isFALSE(p$split_samples)) character() else "Samples"),
+                        names(EXPORT_TYPE_LABELS)),
+      group_order = old(chr(p$group_order)) %||% EXPORT_DEFAULTS$group_order,
+      removed_groups = old(chr(p$removed_groups)) %||% character(),
       # Files saved before "Samples" was a choice: the study samples were always kept
       keep = intersect(c(if (is.null(p$keep) || !any(chr(p$keep) == "Samples") && is.null(p$split_samples)) "Samples",
                          chr(p$keep) %||% EXPORT_DEFAULTS$keep), EXPORT_KEEP),
       formats = (function(x) if (length(x) > 0) x else EXPORT_DEFAULTS$formats)(intersect(chr(p$formats), c("xlsx", "csv"))),
-      export_norm = lgl(p$export_norm, EXPORT_DEFAULTS$export_norm),
-      export_failed = lgl(p$export_failed, EXPORT_DEFAULTS$export_failed)
+      export_norm = lgl(p$export_norm, EXPORT_DEFAULTS$export_norm)
     ))
   }, ignoreNULL = TRUE)
   # The user's changes in the export box
   shiny::observeEvent(input$export_norm_methods, set_export("norm_methods", as.character(input$export_norm_methods)),
                       ignoreNULL = FALSE, ignoreInit = TRUE)
-  shiny::observeEvent(input$export_group_type, set_export("group_by_type", isTRUE(input$export_group_type)), ignoreInit = TRUE)
-  shiny::observeEvent(input$export_group_batch, set_export("group_by_batch", isTRUE(input$export_group_batch)), ignoreInit = TRUE)
-  shiny::observeEvent(input$export_split_samples, set_export("split_samples", isTRUE(input$export_split_samples)), ignoreInit = TRUE)
-  shiny::observeEvent(input$export_group_class, set_export("group_by_class", isTRUE(input$export_group_class)), ignoreInit = TRUE)
+  shiny::observeEvent(input$export_column_order, set_export("column_order", as.character(input$export_column_order)),
+                      ignoreInit = TRUE)
   shiny::observeEvent(input$export_norm, set_export("export_norm", isTRUE(input$export_norm)), ignoreInit = TRUE)
-  shiny::observeEvent(input$export_failed, set_export("export_failed", isTRUE(input$export_failed)), ignoreInit = TRUE)
+
+  # The blocks of the column view: one per injection type, or one per group (class) for a `split`
+  # type with 2 or more groups. In the saved order: a type named stands for its groups not named;
+  # a group of a joined type is the type, at the place of its first group; blocks not named last
+  export_blocks <- function(order, split, classes) {
+    units <- unlist(lapply(names(classes), function(t)
+      if (t %in% split && length(classes[[t]]) > 1) paste0(t, ":", classes[[t]]) else t), use.names = FALSE)
+    out <- character()
+    for (v in order) {
+      t <- sub(":.*", "", v)
+      if (v %in% units) out <- c(out, v)
+      else if (v == t && t %in% names(classes)) out <- c(out, setdiff(units[startsWith(units, paste0(t, ":"))], order))
+      else if (t %in% units) out <- c(out, t)
+    }
+    unique(c(out, units))
+  }
+  export_order_r <- shiny::reactive({
+    s <- export_settings()
+    export_blocks(s$group_order, s$split, export_classes_r())
+  })
   # The blocks dragged into a new order: the shown ones take the places of the shown ones before;
   # the hidden ones (not included) keep theirs
   shiny::observeEvent(input$export_order, {
     shown <- as.character(unlist(input$export_order))
-    full <- export_order_units(shiny::isolate(export_order_r()), shiny::isolate(export_settings())$split_samples)
+    full <- shiny::isolate(export_order_r())
     slots <- which(full %in% shown)
     if (length(slots) == length(shown)) full[slots] <- shown else full <- unique(c(shown, full))
     set_export("group_order", full)
   }, ignoreInit = TRUE)
-  # The x of a block: not exported (its "Include" box unticked; any sample class: all study samples)
+  # The split / join button of a block: a block per group of its type, or one block of the type
+  # again (at the place of its first group)
+  shiny::observeEvent(input$export_split, {
+    t <- sub(":.*", "", as.character(input$export_split$value))
+    s <- shiny::isolate(export_settings())
+    split <- if (t %in% s$split) setdiff(s$split, t) else c(s$split, t)
+    s$group_order <- export_blocks(shiny::isolate(export_order_r()), split, shiny::isolate(export_classes_r()))
+    s$split <- split
+    export_settings(s)
+  })
+  # The × of a block: a whole type is not exported (its "Include" box unticked); a group is left
+  # out on its own (when all groups of a type are left out: the type is unticked, and all its groups
+  # are back when it is ticked again)
   shiny::observeEvent(input$export_remove, {
     v <- as.character(input$export_remove$value)
-    key <- if (v == "Samples" || startsWith(v, "grp:")) "Samples" else v
-    shiny::updateCheckboxGroupInput(session, "export_keep", selected = setdiff(as.character(input$export_keep), key))
+    t <- sub(":.*", "", v)
+    keep <- as.character(input$export_keep)
+    s <- shiny::isolate(export_settings())
+    removed <- union(s$removed_groups, v)
+    groups <- paste0(t, ":", shiny::isolate(export_classes_r())[[t]])
+    if (v == t || all(groups %in% removed)) {
+      if (v != t) set_export("removed_groups", setdiff(removed, groups))
+      shiny::updateCheckboxGroupInput(session, "export_keep", selected = setdiff(keep, t))
+    } else {
+      set_export("removed_groups", removed)
+    }
   })
-  shiny::observeEvent(input$export_keep, set_export("keep", as.character(input$export_keep)),
-                      ignoreNULL = FALSE, ignoreInit = TRUE)
+  # Include: a type ticked again has all its groups back
+  shiny::observeEvent(input$export_keep, {
+    keep <- as.character(input$export_keep)
+    s <- shiny::isolate(export_settings())
+    added <- setdiff(keep, s$keep)
+    s$removed_groups <- s$removed_groups[!sub(":.*", "", s$removed_groups) %in% added]
+    s$keep <- keep
+    export_settings(s)
+  }, ignoreNULL = FALSE, ignoreInit = TRUE)
   shiny::observeEvent(input$export_formats, set_export("formats", as.character(input$export_formats)),
                       ignoreNULL = FALSE, ignoreInit = TRUE)
-
-  # The order of the groups of the read data: the saved order, with "Samples" standing for the
-  # study sample groups not named; groups not in it after the others (in their default order)
-  export_order_r <- shiny::reactive({
-    def <- unname(export_types_r())
-    want <- export_settings()$group_order
-    named <- intersect(want, def)
-    out <- character()
-    for (v in want) {
-      if (v == "Samples") out <- c(out, setdiff(def[startsWith(def, "grp:")], named))
-      else if (v %in% def) out <- c(out, v)
-    }
-    unique(c(out, def))
+  # The included types with some groups left out: their "Include" box orange, "(✓)"
+  # (www/quanta.css: .q-partial-<type>)
+  export_partial_r <- shiny::reactive({
+    s <- export_settings()
+    intersect(s$keep, unique(sub(":.*", "", s$removed_groups)))
   })
-  # The blocks of an order: the sample classes each (`split`), or all as one "Samples" block (at
-  # the place of the first class)
-  export_order_units <- function(order, split) {
-    if (!isFALSE(split)) return(order)
-    unique(ifelse(startsWith(order, "grp:"), "Samples", order))
-  }
-  # The order given to the export: as the blocks (with "Samples" when not split)
-  export_order_arg_r <- shiny::reactive(export_order_units(export_order_r(), export_settings()$split_samples))
+  shiny::observe({
+    partial <- export_partial_r()
+    for (t in names(EXPORT_TYPE_LABELS)) {
+      shinyjs::toggleClass(id = "export_keep_box", class = paste0("q-partial-", t), condition = t %in% partial)
+    }
+  })
   # The methods of the settings that were computed ("best": the best method), or the best one
   export_selected_methods_r <- shiny::reactive({
     ids <- available_norm_r()
@@ -1429,9 +1495,10 @@ server <- function(input, output, session) {
     ids <- available_norm_r()
     best <- best_norm_r()
     labs <- norm_labels_r()
-    types <- export_types_r()
+    types <- names(export_classes_r())
     s <- shiny::isolate(export_settings())
     sel <- shiny::isolate(export_selected_methods_r())
+    partial <- shiny::isolate(export_partial_r())
     keep_choices <- c(Samples = "Samples", QCs = "QC", Blanks = "Blank", "Cal points" = "CalCurve")
     keep_choices <- keep_choices[keep_choices == "Samples" | keep_choices %in% types]
     blk <- !isFALSE(shiny::isolate(to_report_r())$params$blank_subtract)
@@ -1448,26 +1515,31 @@ server <- function(input, output, session) {
       sec("Column order",
           shiny::div(
             class = "q-export-layout",
-            two(shiny::checkboxInput("export_group_type", "Group per injection type", value = s$group_by_type),
-                shiny::checkboxInput("export_split_samples", "Split samples by group",
-                                     value = !isFALSE(s$split_samples))),
-            # The groups dragged into their order: the first is the leftmost group of the tables
+            shiny::radioButtons("export_column_order", NULL, inline = TRUE,
+                                choices = c("Keep original" = "original", "Rearrange columns" = "rearrange"),
+                                selected = s$column_order %||% EXPORT_DEFAULTS$column_order),
+            # The blocks dragged into their order: the first is the leftmost block of the tables
             # (the blocks follow the included injections: `export_order_ui`)
             shiny::conditionalPanel(
-              "input.export_group_type",
-              shiny::div(class = "q-order-hint", "Drag the groups into their order (first: the leftmost columns); × leaves a group out:"),
+              "input.export_column_order == 'rearrange'",
+              shiny::div(class = "q-order-hint",
+                         "Drag the blocks into their order (first: the leftmost columns).",
+                         shiny::icon("expand"), "splits an injection type into its groups,",
+                         shiny::icon("compress"), "joins them again, × leaves a block out:"),
               shiny::uiOutput("export_order_ui")
-            ),
-            two(shiny::checkboxInput("export_group_batch", "Group per batch first (then by injection order within each batch)",
-                                     value = s$group_by_batch),
-                shiny::checkboxInput("export_group_class", "Group by class (e.g. the QC groups together, not by injection order)",
-                                     value = isTRUE(s$group_by_class)))
+            )
           )),
       shiny::div(
         class = "q-p5-two",
         sec("Include",
-            shiny::checkboxGroupInput("export_keep", NULL, choices = keep_choices,
-                                      selected = intersect(s$keep, keep_choices), width = "100%"),
+            # q-partial-<type>: some groups of the type left out (orange box; www/quanta.css)
+            shiny::div(
+              id = "export_keep_box", class = if (length(partial) > 0) paste0("q-partial-", partial, collapse = " "),
+              shiny::checkboxGroupInput("export_keep", NULL, choices = keep_choices,
+                                        selected = intersect(s$keep, keep_choices), width = "100%")
+            ),
+            # Shown only with an orange box (www/quanta.css)
+            shiny::helpText(class = "q-partial-help", "Orange (✓): some groups of the type are left out."),
             if (blk && "Blank" %in% keep_choices)
               shiny::helpText("The blanks in the blank-subtracted table are not blank-subtracted."),
             # Only with blank subtraction: the peak areas without it as well (otherwise greyed out:
@@ -1475,17 +1547,7 @@ server <- function(input, output, session) {
             local({
               cb <- shiny::checkboxInput("export_norm", "Export non-blank subtracted", value = blk && isTRUE(s$export_norm))
               if (blk) cb else shinyjs::disabled(cb)
-            }),
-            # Targeted data: the compounds without concentrations, with their calibration points
-            if (!isTRUE(shiny::isolate(to_report_r())[["is_non_target_mode"]])) {
-              shiny::checkboxInput(
-                "export_failed",
-                label_tip("Keep failed and with no quantified study samples",
-                          paste("The concentration tables also list the compounds with a failed calibration curve",
-                                "and those without a study sample at or above the LLOQ: the signals of their",
-                                "calibration points (coloured; needs \"Cal points\" included), no concentrations.")),
-                value = isTRUE(s$export_failed))
-            }),
+            })),
         sec("File formats",
             shiny::checkboxGroupInput(
               "export_formats", NULL,
@@ -1496,30 +1558,45 @@ server <- function(input, output, session) {
       )
     )
   })
-  # The blocks of the column order: the included injection types (the study samples a block per
-  # class, or one "Samples" block), drawn as the table: the metadata columns always first (not
-  # draggable), features as rows, injections as columns
+  # The blocks of the column order: the included injection types (a block each, or a block per
+  # group of a split type), drawn as the table: the metadata columns always first (not draggable),
+  # features as rows, injections as columns. A type with 2 or more groups has a split button, a
+  # group a join button (www/quanta_order.js)
   output$export_order_ui <- shiny::renderUI({
-    types <- export_types_r()
+    classes <- export_classes_r()
     s <- export_settings()
-    split <- !isFALSE(s$split_samples)
-    units <- export_order_units(export_order_r(), split)
-    keep <- s$keep
-    shown <- units[ifelse(units == "Samples" | startsWith(units, "grp:"), "Samples", units) %in% keep]
-    label <- function(v) if (v == "Samples") "Samples" else if (v == "CalCurve") "Cal points" else names(types)[match(v, types)]
+    blocks <- export_order_r()
+    shown <- blocks[sub(":.*", "", blocks) %in% s$keep & !blocks %in% s$removed_groups]
     shiny::div(
       class = "q-order-wrap",
       shiny::div(class = "q-order-xlab", "Samples (columns)"),
       shiny::div(class = "q-order-ylab", shiny::span("Features (rows)")),
       shiny::div(
         class = "q-order", `data-input` = "export_order", `data-remove` = "export_remove",
+        `data-split` = "export_split",
         shiny::div(class = "q-order-meta", title = "The feature information, always the first columns",
                    shiny::span("Metadata")),
         lapply(shown, function(v) {
-          shiny::div(class = "q-order-item", draggable = "true", `data-value` = v, title = label(v),
-                     shiny::span(label(v)),
+          t <- sub(":.*", "", v)
+          is_group <- v != t
+          type_lab <- EXPORT_TYPE_LABELS[[t]]
+          cls <- sub("^[^:]*:", "", v)
+          lab <- if (!is_group) type_lab else if (nzchar(cls)) cls else "(no class)"
+          tip <- if (is_group) paste0(type_lab, ": ", lab) else lab
+          split_btn <- if (is_group) {
+            shiny::tags$button(type = "button", class = "q-order-split", title = paste("Join the groups of", type_lab),
+                               `aria-label` = paste("Join the groups of", type_lab), shiny::icon("compress"))
+          } else if (length(classes[[t]]) > 1) {
+            shiny::tags$button(type = "button", class = "q-order-split", title = paste("Split", type_lab, "into its groups"),
+                               `aria-label` = paste("Split", type_lab, "into its groups"), shiny::icon("expand"))
+          }
+          # q-order-t-<type>: a light tint per injection type (www/quanta.css)
+          shiny::div(class = paste0("q-order-item q-order-t-", t), draggable = "true", `data-value` = v, title = tip,
+                     shiny::div(class = "q-order-label", shiny::span(lab),
+                                if (is_group) shiny::span(class = "q-order-type", type_lab)),
+                     split_btn,
                      shiny::tags$button(type = "button", class = "q-order-x", title = "Leave out of the export",
-                                        `aria-label` = paste("Leave", label(v), "out"), HTML("&times;")))
+                                        `aria-label` = paste("Leave", tip, "out"), HTML("&times;")))
         })
       )
     )
@@ -1538,17 +1615,14 @@ server <- function(input, output, session) {
     targeted <- !isTRUE(tr[["is_non_target_mode"]])
     files <- c(if (!blk || isTRUE(s$export_norm)) "Normalized peak areas, not blank-subtracted (….norm)",
                if (blk) "Blank-subtracted peak areas (….norm_blk)",
-               if (targeted) paste0("Concentrations (….conc)", if (isTRUE(s$export_failed))
-                 ", also the compounds with a failed curve or no quantified study sample (calibration point signals only)"),
+               if (targeted) "Concentrations (….conc)",
                "Processing history (….history)")
     keep <- c(Samples = "study samples", QC = "QCs", Blank = "blanks", CalCurve = "cal points")[intersect(EXPORT_KEEP, s$keep)]
     if (blk) keep[keep == "blanks"] <- "blanks (not blank-subtracted)"
-    if (isTRUE(s$group_by_type) && !isFALSE(s$split_samples) && "study samples" %in% keep) {
-      keep[keep == "study samples"] <- "study samples (a group per class)"
-    }
-    order_txt <- paste0(if (isTRUE(s$group_by_batch)) "by batch, then " else "",
-                        if (isTRUE(s$group_by_type)) "by injection type, then " else "",
-                        if (isTRUE(s$group_by_class)) "by class, then " else "", "by injection order")
+    for (t in intersect(export_partial_r(), names(keep))) keep[[t]] <- paste0(keep[[t]], " (some groups left out)")
+    order_txt <- if (identical(s$column_order, "rearrange")) {
+      "rearranged (the blocks above; within each block by batch and injection order)"
+    } else "as in the input file"
     item <- function(label, ...) shiny::tags$li(shiny::span(class = "q-p5-sum-label", paste0(label, ": ")), ...)
     shiny::tags$ul(
       class = "q-p5-sum",
@@ -1567,17 +1641,15 @@ server <- function(input, output, session) {
   export_layout_args_r <- shiny::reactive({
     s <- export_settings()
     keep <- s$keep
-    c(paste0("--group_by_type=", isTRUE(s$group_by_type)),
-      paste0("--group_by_batch=", isTRUE(s$group_by_batch)),
-      paste0("--split_samples=", !isFALSE(s$split_samples)),
-      paste0("--group_by_class=", isTRUE(s$group_by_class)),
-      paste0("--group_order=", jsonlite::toJSON(export_order_arg_r())),
+    c(paste0("--column_order=", s$column_order %||% EXPORT_DEFAULTS$column_order),
+      paste0("--group_order=", jsonlite::toJSON(as.character(export_order_r()))),
+      paste0("--split=", jsonlite::toJSON(as.character(s$split))),
+      paste0("--drop_groups=", jsonlite::toJSON(as.character(s$removed_groups))),
       paste0("--keep_qc=", "QC" %in% keep),
       paste0("--keep_blank=", "Blank" %in% keep),
       paste0("--keep_cal=", "CalCurve" %in% keep),
       paste0("--keep_samples=", "Samples" %in% keep),
       paste0("--export_norm=", isTRUE(s$export_norm) && !isFALSE(to_report_r()$params$blank_subtract)),
-      paste0("--export_failed=", isTRUE(s$export_failed)),
       paste0("--formats=", paste(s$formats %||% EXPORT_DEFAULTS$formats, collapse = ",")))
   })
 
@@ -1870,7 +1942,7 @@ server <- function(input, output, session) {
   ### This is table 3.1
 
 
-  # ---- The batch of page 3 (3.1, 3.2, 3.8, 3.9) ----
+  # ---- The batch of page 3 (3.1, 3.2, 3.9, 3.10) ----
   # Processed per batch with several batches: "Global" (all batches pooled) and each batch; the
   # RSD% are then computed per batch. Otherwise only "Global" (no choice shown).
   qc_batches_r <- shiny::reactive({
@@ -1889,8 +1961,8 @@ server <- function(input, output, session) {
     shiny::div(
       class = "q-sticky-head",
       batch_stepper("qc_batch", choices = stats::setNames(b, c("Global (all batches)", paste("Batch", b[-1]))),
-                    selected = shiny::isolate(qc_batch_r()), label = "Batch of the RSD% (3.1, 3.2, 3.8, 3.9)"),
-      shiny::div(class = "q-stepper-hint", "← / → anywhere on this page (not after a click in 3.11)")
+                    selected = shiny::isolate(qc_batch_r()), label = "Batch selected (3.1, 3.2, 3.9, 3.10)"),
+      shiny::div(class = "q-stepper-hint", "← / → anywhere on this page")
     )
   })
   qc_batch_label <- function() {
@@ -2027,7 +2099,7 @@ server <- function(input, output, session) {
     zeros <- count_zeros_per_feature(internal_std_se_r()[["raw"]])
     failed <- data.frame(
       `Internal standard` = rd$feature_name, `Avg RT [min]` = round(rd$.rt, 2), `Avg m/z` = round(rd$mz, 5),
-      `Zero values` = paste0(zeros, " of ", n, " (", round(100 * zeros / n, 1), "%)"),
+      `Zero values` = paste0(zeros, " / ", n, " (", round(100 * zeros / n, 1), "%)"),
       check.names = FALSE
     )[is_failed_istd, , drop = FALSE]
     shiny::tagList(
@@ -2160,26 +2232,36 @@ server <- function(input, output, session) {
       list(name = nm, plot = show$plotly_vis_bars(unname(vis_raw[rownames(se)[i], keep]), smp[keep, ], nm,
                                                   colour_by = input$vis_colour %||% "group"))
     })
-    # RSD% of the vIS within groups of samples, as in the internal report
-    rsd <- show$vis_rsd_table(vis_raw, SumExp::row_df(se)$feature_name[vis], cd) |>
-      dplyr::mutate(Grouping = factor(Grouping), Group = factor(Group))
-    rsd_tbl <- DT::datatable(rsd, rownames = FALSE, filter = "top", selection = "none",
-                             options = list(paging = FALSE, scrollY = "400px", scrollCollapse = TRUE, scrollX = TRUE,
-                                            dom = "rti"))   # Column filters only; scrolls
     # (Before processing there is nothing to report)
     not_corrected <- tryCatch(to_report_r()[["samples without vIS value"]], error = function(e) NULL)
     shiny::tagList(
       if (length(plots) == 1) plots[[1]]$plot else
         do.call(shiny::tabsetPanel, lapply(plots, \(x) shiny::tabPanel(x$name, x$plot))),
-      shiny::h5("RSD% of the volumetric internal standards", style = "margin-top: 1.2em;"),
-      shiny::helpText("Raw peak areas, all samples (also outliers), within groups of samples."),
-      rsd_tbl,
       # The samples the vIS pre-normalization left uncorrected (no vIS value: 0 or missing)
       lapply(names(not_corrected), \(nm)
         shiny::helpText(paste0("Not corrected by ", nm, " (no vIS value): ",
                                paste(not_corrected[[nm]], collapse = ", "), "."),
                         style = "color: #b35900;"))
     )
+  })
+
+  ################################################################################################################
+  ### This is for Table 3.7: the RSD% of each vIS within groups of samples, as in the internal report
+  ### (raw peak areas, all samples: not those shown in 3.6)
+
+  output$vis_rsd_ui <- renderUI({
+    se <- shiny::req(raw_se_r())
+    vis <- which(util$std_type(se) %in% "vIS")
+    if (length(vis) == 0) {
+      return(HTML("<h4 style='color:orange;'>No volumetric internal standards found.</h4>"))
+    }
+    cd <- SumExp::col_df(se)
+    vis_raw <- SumExp::metadata(se)$vis_raw %||% se[["raw"]][vis, , drop = FALSE]
+    rsd <- show$vis_rsd_table(vis_raw, SumExp::row_df(se)$feature_name[vis], cd) |>
+      dplyr::mutate(Grouping = factor(Grouping), Group = factor(Group))
+    DT::datatable(rsd, rownames = FALSE, filter = "top", selection = "none",
+                  options = list(paging = FALSE, scrollY = "400px", scrollCollapse = TRUE, scrollX = TRUE,
+                                 dom = "rti"))   # Column filters only; scrolls
   })
 
 
@@ -2289,7 +2371,7 @@ server <- function(input, output, session) {
 
 
   ################################################################################################################
-  ### This is for Figure 3.7: two independent stacked bar plots of the internal standards,
+  ### This is for Figure 3.8: two independent stacked bar plots of the internal standards,
   ### the same as the internal report's "Internal standards over the sequence"
 
   # Internal standards after the QC steps (failed IS and outlier samples removed)
@@ -2341,10 +2423,10 @@ server <- function(input, output, session) {
   }
 
   ################################################################################################################
-  ### This is for Figure 3.11 (QC/QA): one feature in the blanks compared to the other sample groups,
+  ### This is for Figure 3.12 (QC/QA): one feature in the blanks compared to the other sample groups,
   ### with the threshold of the blank filter. The data before blank filtering (all features).
 
-  # The samples, features and methods of 3.11. Prepared by process.R (the values of a method are
+  # The samples, features and methods of 3.12. Prepared by process.R (the values of a method are
   # in a file of their own, read when that method is shown); for data processed by older versions
   # from the normalized data
   blank_cmp_r <- shiny::reactive({
@@ -2357,7 +2439,7 @@ server <- function(input, output, session) {
     shiny::req(se, any(util$ctrl_smpl_cat(se) == "Blank"))
     list(col_df = SumExp::col_df(se), row_df = SumExp::row_df(se), methods = names(se), se = se)
   })
-  # Values (features x samples) of the method chosen in 3.11
+  # Values (features x samples) of the method chosen in 3.12
   blank_values_r <- shiny::reactive({
     b <- blank_cmp_r()
     m <- shiny::req(input$blank_values)
@@ -2431,7 +2513,7 @@ server <- function(input, output, session) {
                                 selected = if (!is.null(cur) && cur %in% f$feature_id) cur else f$feature_id[1],
                                 options = list(placeholder = "Type to search…"))
   })
-  # Figure 3.11, drawn in the browser (www/quanta_figs.js, `QuantaFigs.blankFigure()`): the
+  # Figure 3.12, drawn in the browser (www/quanta_figs.js, `QuantaFigs.blankFigure()`): the
   # samples and the values of the features of the chosen kind and method are sent at once when they
   # are few (e.g. the targeted compounds), so that switching the feature, the view or the
   # calibrants draws without the server; otherwise each feature is sent when it is chosen
@@ -2471,9 +2553,9 @@ server <- function(input, output, session) {
     session$sendCustomMessage("blank_feature", show$calib_viewer_json(list(method = input$blank_values, features = one)))
   })
   ################################################################################################################
-  ### This is for figure 3.8
+  ### This is for figure 3.9
 
-  # RSD% of the targeted compounds per QC group and method (3.8, 3.9), for "Global" and each batch:
+  # RSD% of the targeted compounds per QC group and method (3.9, 3.10), for "Global" and each batch:
   # after the blank filter and blank subtraction, without zeros (prepared by process.R). Data
   # processed by older versions: "Global" only, before blank filtering, with zeros
   qc_rsd_views_r <- shiny::reactive({
@@ -2486,7 +2568,7 @@ server <- function(input, output, session) {
     }
     list(Global = app_data_r()[["qc rsd"]] %||% show$qc_rsd_by_method(tr[["normalized"]]))
   })
-  # Why 3.8 and 3.9 have nothing to show (NULL: they have)
+  # Why 3.9 and 3.10 have nothing to show (NULL: they have)
   qc_rsd_msg_r <- shiny::reactive({
     norm_se <- to_report_r()[["normalized"]]
     if (!show$has_enough_qc(norm_se)) return(show$not_enough_qc_msg)
@@ -2496,7 +2578,7 @@ server <- function(input, output, session) {
     NULL
   })
 
-  # Figure 3.8, drawn in the browser (www/quanta_figs.js, `QuantaFigs.rsdCompare()`) from the data
+  # Figure 3.9, drawn in the browser (www/quanta_figs.js, `QuantaFigs.rsdCompare()`) from the data
   # of all batches, sent once: switching the batch (above 3.1) draws at once, without the server.
   # One line per targeted chemical and QC group (panels): its RSD% under each method, coloured by
   # the method with the lowest RSD%; hover for all its values, the legend filters, drag to zoom.
@@ -2514,7 +2596,7 @@ server <- function(input, output, session) {
   })
 
   ################################################################################################################
-  ### This is for table 3.9
+  ### This is for table 3.10
 
 
   # All batches in one table, sent once (`server = FALSE`); the browser shows the rows of the batch
@@ -2584,9 +2666,9 @@ server <- function(input, output, session) {
   }, server = FALSE)   # All rows in the browser: the batch is filtered there
 
   ################################################################################################################
-  ### This is for table 3.10
+  ### This is for table 3.11
 
-  # ---- Removed features (3.10): blank filtering and QC RSD% filter ----
+  # ---- Removed features (3.11): blank filtering and QC RSD% filter ----
   shiny::observeEvent(to_report_r(), {
     ids <- available_norm_r()
     current <- shiny::isolate(input$removed_method)
@@ -2896,8 +2978,8 @@ server <- function(input, output, session) {
           scrollY = "420px",
           scrollCollapse = TRUE,
           searching = TRUE,
-          info = TRUE,
-          dom = "fti",
+          info = FALSE,   # No "Showing X of Y": the table ends just above the notes legend
+          dom = "ft",
           language = list(search = "Search chemical:"),
 
           # Hide the helper columns; search in the chemical name only
@@ -2981,13 +3063,15 @@ server <- function(input, output, session) {
   ### This is for table 4.4
 
 
-  # Per batch, the compounds with a valid curve and concentrations, of the selected method
+  # Per batch, the compounds with a valid curve and concentrations, of the selected method, as
+  # "n / y": of all targeted compounds calibrated in the batch (not those removed before calibration)
   tb44_df <- function() {
     lst_proc <- calib_lst_proc_r()
     lapply(lst_proc, function(ea) {
       se <- ea$concn
+      n_all <- nrow(se)
       se <- se[SumExp::row_df(se)$has_proper_range %in% TRUE, ]
-      tibble::tibble(Compounds = sum(apply(se[["conc"]], 1, function(r) any(!is.na(r)))))
+      tibble::tibble(Compounds = paste0(sum(apply(se[["conc"]], 1, function(r) any(!is.na(r)))), " / ", n_all))
     }) |>
       purrr::list_rbind(names_to = "Batch") |>
       as.data.frame()

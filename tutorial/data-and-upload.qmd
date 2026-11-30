@@ -107,6 +107,67 @@ The example dataset provided with the QuaNTA app is completely synthetic and has
 standard and `r sum(is.na(util$std_type(raw)) | util$std_type(raw) == "")` non-targeted features, measured in
 `r ncol(raw)` samples in `r length(unique(cd$batch_id))` batches.
 
+### Data of other tools
+
+Data processed with another tool than MS-DIAL is uploaded as two tables: choose **Other tools**
+next to *Data file* on page 1, and upload the **feature table** and the **injection table**.
+They use MS-DIAL's names, so everything on this page also applies to them. Each can be a `.csv`,
+`.tsv` or `.txt` file (separated by commas, semicolons or tabs; decimal commas are converted), an
+Excel workbook (`.xlsx`; one workbook can hold both tables, each on its own sheet), or one of
+these compressed as `.zip` or `.gz`.
+
+**The feature table** has one row per feature: the five feature columns above (`Alignment ID`,
+`Metabolite name`, `Average Rt(min)`, `Average Mz`, `Comment`, with the
+[naming conventions](#naming-conventions)), then one column of peak areas per injection, named
+by the injection. Other columns are kept as feature information (they are listed in the reading log).
+
+**The injection table** has one row per injection, with the four sample rows of an MS-DIAL file
+as columns, and the injection name:
+
+| Column | Content |
+|---|---|
+| `File name` | the name of the injection: exactly the name of its column in the feature table |
+| `Class` | the group, e.g. `Healthy`, `QC1` (empty: its `File type` is used) |
+| `File type` | `Sample`, `QC`, `Standard` or `Blank` |
+| `Injection order` | a whole number |
+| `Batch ID` | a whole number |
+| `Concentration` | optional: the concentration of a calibration standard (File type `Standard`) |
+
+A calibration standard with a `Concentration` does not need the `Cal<number>` name; without
+one, the concentration is read from its name as above.
+
+This is the top-left corner of the two tables of the example dataset
+(`example_data/generic_format/` in the QuaNTA repository):
+
+```{r}
+#| label: table-generic-example
+gen_dir <- file.path("..", "example_data", "generic_format")
+show_corner <- function(file, n_col) {
+  x <- utils::read.csv(file.path(gen_dir, file), nrows = 6, check.names = FALSE, colClasses = "character")
+  knitr::kable(x[, seq_len(min(n_col, ncol(x)))], align = "l") |>
+    kableExtra::kable_styling(full_width = FALSE, position = "left", font_size = 12) |>
+    kableExtra::scroll_box(width = "100%")
+}
+show_corner("QuaNTA_example_features.csv", 8)
+show_corner("QuaNTA_example_injections.csv", 6)
+```
+
+When **Read data file** is clicked, QuaNTA checks the two tables first. These stop the reading,
+with a popup that lists them (correct the tables and upload them again):
+
+- a required column missing or used twice (the names must match exactly, including upper/lower case);
+- the two tables uploaded the other way round;
+- an empty or repeated `Alignment ID` or `File name`;
+- a `File type` other than `Sample`, `QC`, `Blank` or `Standard`;
+- an `Injection order` or `Batch ID` that is empty or not a whole number;
+- a `Concentration` that is not a number of 0 or more, or given for an injection that is not a `Standard`;
+- an injection of the injection table without a column in the feature table, or named like a feature column;
+- an internal standard or targeted compound (with a `Comment`) without a `Metabolite name`;
+- no internal standard (`Comment` `IS` or `IS\<class>`), or negative peak areas.
+
+The tables are then read like an MS-DIAL file, with the same checks (e.g. an injection order used
+twice in a batch, or no zero calibrant).
+
 ::: {.callout-warning}
 ## Check before uploading
 When you click **Process data**, QuaNTA lists `Comment` values that do not follow the conventions
@@ -124,7 +185,7 @@ The initial page has 3 sections: Input and metadata, reading and processing data
 
 ### Upload file, read and process
 1. If the user has previously saved a parameters file it contains metadata, processing settings and which dataset was uploaded at the time of saving it.
-2. Otherwise, fill in metadata (optional), choose a `.txt`, `.csv` or `.xlsx` file, or a `.zip` or `.gz` (containing one of them) by clicking "Browse" in lower left corner
+2. Otherwise, fill in metadata (optional), choose a `.txt`, `.csv` or `.xlsx` file, or a `.zip` or `.gz` (containing one of them) by clicking "Browse" in lower left corner. For data of other tools, choose **Other tools** and upload the feature table and the injection table ([Data of other tools](#data-of-other-tools)).
 3. Choose whether to process batch-wise or globally and read file by clicking "Read data file".<br> Section 2 is now viewable.
 
 ![Example parameters file and data loaded and read.](images/page1-read.png){.screenshot}

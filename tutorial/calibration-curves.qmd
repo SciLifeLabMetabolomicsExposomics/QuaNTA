@@ -34,7 +34,7 @@ cv_data <- show$calib_viewer_data(
   compounds = cv$compounds, views = cv$views, log_scale = isTRUE(tr$params$log_calibration),
   unit = show$conc_unit(x$concn),
   y_title = show$label_if_has(x$concn[[util$mat_id_in_calibration(mat_id)]], "Signal"),
-  class_colors = tut$class_colors
+  class_colors = tut$class_colors, default_view = cv$default_view, global_view = cv$global_view
 )
 show$calib_viewer_html("calcurve-viewer", cv_data, script_src = "assets/calcurve_viewer.js")
 ```

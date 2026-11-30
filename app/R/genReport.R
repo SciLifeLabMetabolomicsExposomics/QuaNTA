@@ -14,24 +14,23 @@
 #' @export
 genReportUI <- function(uiId, downloads = NULL) {
   ns <- shiny::NS(uiId)
-  # One group per report (buttons, progress bar, message): the card spaces the groups only
-  shiny::tagList(
+  # One group per report: the generate button with its progress bar under it (as wide as the
+  # button; its place is kept while it is hidden, so the box keeps its height), the download button
+  # next to it, and a message below (errors only)
+  group <- function(key, label, download) {
     shiny::div(
       class = "q-gen-group",
       shiny::div(class = "q-gen-buttons",
-                 shiny::actionButton(inputId = ns("gen_internal"), label = "QC/QA report (html)", class = "q-gen-btn"),
-                 downloads$internal),
-      shiny::uiOutput(ns("progress_internal")),
-      shiny::textOutput(ns("gen_internal_out"))
-    ),
-    shiny::div(
-      class = "q-gen-group",
-      shiny::div(class = "q-gen-buttons",
-                 shiny::actionButton(inputId = ns("gen_external"), label = "Summary report (pdf)", class = "q-gen-btn"),
-                 downloads$external),
-      shiny::uiOutput(ns("progress_external")),   # Progress bar while rendering
-      shiny::textOutput(ns("gen_external_out"))
+                 shiny::div(class = "q-gen-col",
+                            shiny::actionButton(inputId = ns(paste0("gen_", key)), label = label, class = "q-gen-btn"),
+                            shiny::div(class = "q-gen-bar-slot", run_progress_ui(ns(paste0("bar_", key))))),
+                 download),
+      shiny::textOutput(ns(paste0("gen_", key, "_out")))
     )
+  }
+  shiny::tagList(
+    group("internal", "QC/QA report (html)", downloads$internal),
+    group("external", "Summary report (pdf)", downloads$external)
   )
 }
 
@@ -42,7 +41,7 @@ genReportUI <- function(uiId, downloads = NULL) {
 #'
 #' @param log The output lines of the rendering process so far
 #' @param pdf `TRUE` for the PDF report (LaTeX after pandoc)
-#' @returns A list with `value` (0 to 1) and `text`
+#' @returns A list with `value` (0 to 1) and `text` (the bar shows the value only)
 #' @export
 report_progress <- function(log, pdf = FALSE) {
   log <- trimws(unlist(strsplit(gsub("\033\\[[0-9;]*m", "", log), "\r", fixed = TRUE)))
@@ -60,22 +59,6 @@ report_progress <- function(log, pdf = FALSE) {
   label <- if (nzchar(last[5]) && !grepl("^unnamed-chunk", last[5])) paste0(" (", last[5], ")") else ""
   list(value = 0.03 + 0.87 * k / n,
        text = sprintf("Running the report code: part %d of %d%s ...", as.integer(k), as.integer(n), label))
-}
-
-# A Bootstrap progress bar with a line of text under it
-progress_bar_ui <- function(p) {
-  if (is.null(p)) return(NULL)
-  pct <- round(100 * min(max(p$value, 0), 1))
-  shiny::div(
-    style = "margin: 8px 0 6px; max-width: 460px;",
-    shiny::div(
-      class = "progress", style = "height: 22px;",
-      shiny::div(class = "progress-bar progress-bar-striped progress-bar-animated", role = "progressbar",
-                 style = sprintf("width: %d%%;", pct), `aria-valuenow` = pct, `aria-valuemin` = 0,
-                 `aria-valuemax` = 100, sprintf("%d%%", pct))
-    ),
-    shiny::div(class = "small text-muted", style = "margin-top: 3px;", p$text)
-  )
 }
 
 #' A Shiny server module to generate a report
@@ -98,10 +81,14 @@ genReportServer <- function(serverId, data_info, ws, norm_method, no_external_re
     report_ready <- shiny::reactiveVal(NULL)
     # One step at a time per session: a report reads the files that reading and processing write
     rendering <- session_busy(session)
-    # Progress of the rendering (bar under its button), `NULL` when not rendering
-    progress <- list(internal = shiny::reactiveVal(NULL), external = shiny::reactiveVal(NULL))
-    output$progress_internal <- shiny::renderUI(progress_bar_ui(progress$internal()))
-    output$progress_external <- shiny::renderUI(progress_bar_ui(progress$external()))
+    # The progress bar under a generate button (`key`: "internal" / "external"), updated in the
+    # browser (www/quanta_ui.js): `state` "running", "done" (green, 100%), "failed" (red) or ""
+    # (hidden); `value` from 0 to 1
+    bar <- function(key, state, value = 0) {
+      m <- list(id = session$ns(paste0("bar_", key)), percent = round(100 * min(max(value, 0), 1)), state = state)
+      if (state == "done") m$label <- "100%"   # Instead of "Finished"
+      session$sendCustomMessage("quanta_runbar", m)
+    }
 
     # Report file name with the time of generation, e.g.
     # "Dummy_Test-loess_norm-internal_20261010_143205.html" (`type`: "internal.html" / "external.pdf")
@@ -129,7 +116,7 @@ genReportServer <- function(serverId, data_info, ws, norm_method, no_external_re
       if (is.null(params_file)) return(invisible())
       rendering(TRUE)
       key <- if (output_format == "pdf") "external" else "internal"
-      progress[[key]](list(value = 0.02, text = "Starting Quarto ..."))
+      bar(key, "running", 0.02)
       job <- list(
         reports_dir = normalizePath("reports", winslash = "/", mustWork = TRUE),
         work_dir = file.path(ws$base, "render"),
@@ -154,12 +141,18 @@ genReportServer <- function(serverId, data_info, ws, norm_method, no_external_re
         job = job,
         env = c(QUANTA_PARAMS_FILE = params_file),
         progress_message = paste0("Rendering ", what, " (this can take a minute)"),
-        on_progress = function(log) progress[[key]](report_progress(log, pdf = output_format == "pdf")),
+        on_progress = function(log) bar(key, "running", report_progress(log, pdf = output_format == "pdf")$value),
         on_done = function(ok, log) {
           rendering(FALSE)
-          progress[[key]](NULL)
           path <- file.path(ws$report, out_name)
-          if (ok && file.exists(path)) on_done(path) else on_error(bg_error_message(log))
+          # The bar stays: green at 100% when done, red when it failed
+          if (ok && file.exists(path)) {
+            bar(key, "done", 1)
+            on_done(path)
+          } else {
+            bar(key, "failed", 1)
+            on_error(bg_error_message(log))
+          }
         }
       )
     }
@@ -176,8 +169,7 @@ genReportServer <- function(serverId, data_info, ws, norm_method, no_external_re
           old <- shiny::isolate(report_path())
           if (nzchar(old) && !identical(old, path)) unlink(old)
           report_path(path)
-          report_ready(Sys.time())
-          msg(paste0("Internal report `", out_name, "` generated."))
+          report_ready(Sys.time())   # The green bar says it is done
         },
         on_error = function(e) msg(paste("Error:", e)),
         time = time
@@ -208,8 +200,7 @@ genReportServer <- function(serverId, data_info, ws, norm_method, no_external_re
           old <- shiny::isolate(external_path())
           if (!is.null(old) && !identical(old, path)) unlink(old)   # Keep only the latest
           external_path(path)
-          external_ready(Sys.time())   # Shown in the "External report" tab of the app
-          msg_external(paste0("External report `", out_name, "` generated."))
+          external_ready(Sys.time())   # Shown in the "External report" tab of the app; the green bar says it is done
         },
         on_error = function(e) msg_external(paste("Error:", e))
       )
@@ -225,6 +216,8 @@ genReportServer <- function(serverId, data_info, ws, norm_method, no_external_re
       external_ready(NULL)
       msg("")
       msg_external("")
+      bar("internal", "")
+      bar("external", "")
     }
 
     list(report_path = report_path, report_ready = report_ready, external_path = external_path,

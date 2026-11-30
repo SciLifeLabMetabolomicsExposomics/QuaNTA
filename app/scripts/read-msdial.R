@@ -43,18 +43,11 @@ box::use(
   io = projlib/check_io_exist,       # Check input/output files
   util = projlib/msdial_utils,   
   show = projlib/show,   # Counts of the value distribution (app 2.6)
+  generic = projlib/generic,   # The two tables of other tools than MS-DIAL
 )
 
 # Get the input file name provided by the user
 user_inputs <- msdial$get_user_input("input_file", "intermediate_dir", "concentration_unit")
-# Input/Output files
-FILE <- list(
-  i = user_inputs$input_file,
-  # Output file name, the base name of the input file with .rds extension
-  o = msdial$get_raw_data_file_name(user_inputs)
-)
-# Check if input files and output directories exist
-io$check_io_exist(FILE)
 
 # Input errors the user must fix in the file: saved to `input_errors.txt` in the intermediate
 # folder (the app shows them in a popup); the read data is then not saved, so the data cannot be
@@ -65,6 +58,31 @@ stop_with_input_errors <- function(errors) {
   stop("The input file has ", length(errors), " error(s) that must be fixed:\n",
        paste("-", errors, collapse = "\n"), call. = FALSE)
 }
+
+# Data of other tools: the feature table and the injection table, checked and written as an
+# MS-DIAL file to `input_file` (projlib/generic.R), which is then read like any other
+tables <- c(user_inputs$feature_table, user_inputs$injection_table)
+if (length(tables) == 2 && all(nzchar(tables))) {
+  cat("Feature table:", user_inputs$feature_table_name %||% basename(tables[1]), "\n",
+      "Injection table:", user_inputs$injection_table_name %||% basename(tables[2]), "\n")
+  conv <- generic$to_msdial(tables[1], tables[2], user_inputs$input_file,
+                            feature_name = user_inputs$feature_table_name %||% basename(tables[1]),
+                            injection_name = user_inputs$injection_table_name %||% basename(tables[2]))
+  if (length(conv$notes) > 0) cat(paste0("Note: ", conv$notes, "\n"), sep = "")
+  if (length(conv$errors) > 0) stop_with_input_errors(conv$errors)
+  cat("The tables were checked and converted to the MS-DIAL layout.\n")
+}
+# The concentrations of the calibration standards given in the injection table (`NULL` if none)
+given_conc <- generic$read_concentrations(user_inputs$input_file)
+
+# Input/Output files
+FILE <- list(
+  i = user_inputs$input_file,
+  # Output file name, the base name of the input file with .rds extension
+  o = msdial$get_raw_data_file_name(user_inputs)
+)
+# Check if input files and output directories exist
+io$check_io_exist(FILE)
 # A file that is not tab-delimited UTF-8 text with decimal points (the app converts uploads before
 # reading; this is for files given to the script directly)
 fmt_error <- tryCatch({
@@ -222,12 +240,17 @@ cat("From the given file:", FILE$i, "\n",
 
 # Special control sample categories ------------------------------------------------------
 
-sample_info <- sample_info |> 
+# A concentration given in the injection table (other tools): it is a calibration standard whatever
+# its name, and its concentration is not read from the name
+conc_given <- if (is.null(given_conc)) rep(NA_real_, nrow(sample_info)) else
+  unname(given_conc[as.character(sample_info$sample_name)])
+has_conc <- !is.na(conc_given)
+sample_info <- sample_info |>
   dplyr::mutate(
     # Control sample categories
     .ctrl_cat = dplyr::case_when(
-      sample_type == "Standard" & 
-        stringr::str_detect(sample_name, "Cal[[:digit:]]") ~ "CalCurve",
+      sample_type == "Standard" &
+        (has_conc | stringr::str_detect(sample_name, "Cal[[:digit:]]")) ~ "CalCurve",
       sample_type == "QC"    ~ "QC",
       sample_type == "Blank" ~ "Blank",
       TRUE ~ ""         # # NA does not behave predictably with `==`
@@ -292,14 +315,15 @@ if (!is_non_target_mode) {
   std <- sample_info$sample_type %in% "Standard"
   is_cal <- sample_info$.ctrl_cat == "CalCurve"
   conc_txt <- stringr::str_extract(nm, "Cal([[:digit:]][[:digit:]-]*)", group = 1)
+  conc_txt[has_conc] <- NA   # Given in the injection table: the name is not used
   conv <- "(the concentration follows \"Cal\", with \"-\" as the decimal point, e.g. Cal0-5_... for 0.5)"
   # Errors: the concentration cannot be read, or the injection is not recognised as a calibration
   # standard (it would be a study sample)
-  bad_dash <- is_cal & (stringr::str_count(conc_txt, "-") > 1 | grepl("-$", conc_txt))
+  bad_dash <- is_cal & !has_conc & (stringr::str_count(conc_txt, "-") > 1 | grepl("-$", conc_txt))
   if (any(bad_dash)) input_errors <- c(input_errors, paste0(
     "Calibration standard name(s) with more than one \"-\" in the concentration, or a \"-\" at its end: ",
     names_txt(nm[bad_dash]), " ", conv, "."))
-  bad_dec <- is_cal & grepl("Cal[[:digit:]]+[.,][[:digit:]]", nm)
+  bad_dec <- is_cal & !has_conc & grepl("Cal[[:digit:]]+[.,][[:digit:]]", nm)
   if (any(bad_dec)) input_errors <- c(input_errors, paste0(
     "Calibration standard name(s) with a point or a comma in the concentration: ", names_txt(nm[bad_dec]),
     " ", conv, "."))
@@ -308,9 +332,9 @@ if (!is_non_target_mode) {
     "Injection(s) of File type Standard with \"cal\" in the name, but not \"Cal<concentration>\" (upper-case ",
     "C, then the number): ", names_txt(nm[near_cal]), ". They are not recognised as calibration standards ",
     conv, "."))
-  conc <- suppressWarnings(as.numeric(sub("-", ".", conc_txt[is_cal & !bad_dash], fixed = TRUE)))
+  conc <- dplyr::coalesce(conc_given, suppressWarnings(as.numeric(sub("-", ".", conc_txt, fixed = TRUE))))[is_cal & !bad_dash]
   if (any(is_cal) && !any(conc == 0, na.rm = TRUE)) input_errors <- c(input_errors,
-    "No calibration standard of concentration 0 (Cal0_...), which the LOD and LLOQ need.")
+    "No calibration standard of concentration 0 (Cal0_... or Concentration 0), which the LOD and LLOQ need.")
   # Warnings (shown before processing): likely, but not certainly, mistakes
   std_no_cal <- std & !is_cal & !near_cal
   if (any(std_no_cal)) calibrant_notes <- c(calibrant_notes, paste0(
@@ -384,9 +408,9 @@ if (is_non_target_mode) {
   }
   # Known concentration of calibration curves, which have been saved into the `sample_info`
   nm_c <- util$spiked_conc_pts_name
-  sample_info[[nm_c]] <- ifelse(sample_info$.ctrl_cat == "CalCurve", 
-                                catch_concentration(sample_info$sample_name), 
-                                NA_real_) |> 
+  sample_info[[nm_c]] <- ifelse(sample_info$.ctrl_cat == "CalCurve",
+                                dplyr::coalesce(conc_given, catch_concentration(sample_info$sample_name)),
+                                NA_real_) |>
     labelled::set_label_attribute("Calibrant Concentration")
   cc_conc <- sample_info[[nm_c]][sample_info$.ctrl_cat == "CalCurve"]
   stopifnot(

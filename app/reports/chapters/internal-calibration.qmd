@@ -69,9 +69,7 @@ One row per compound and curve. *IS* is the internal standard assigned to the co
 retention time), used by the Closest RT normalization. *Notes* shows an icon per kind of note (hover
 it for the full note): why a curve is not valid (red rows; no concentrations),
 why a batch uses the global curve, the levels above the ULOQ, and when no sample reaches the LLOQ.
-The exported tables have the notes as text; with the export option "Keep failed and with no
-quantified study samples" they also have the calibration points of these compounds (signals, no
-concentrations).
+The exported tables have the notes as text.
 
 ```{r}
 is_of <- SumExp::row_df(lst[[1]]$concn) |> tibble::as_tibble(rownames = "feature_id") |>
@@ -178,15 +176,16 @@ show$calib_samples_per_batch(raw, unit) |>
 
 The number of chemicals per batch with a valid calibration curve and concentrations in the samples
 (as in the app): chemicals without any study sample at or above the LLOQ are not quantified or
-exported.
+exported. Shown as *n* / all targeted compounds calibrated in the batch.
 
 ```{r}
 tibble(Batch = batch_label(batch_ids),
        Compounds = vapply(batch_ids, function(b) {
          se <- lst[[b]]$concn
+         n_all <- nrow(se)
          se <- se[SumExp::row_df(se)$has_proper_range %in% TRUE, ]
-         sum(rowSums(!is.na(se[["conc"]])) > 0)
-       }, integer(1))) |>
+         paste0(sum(rowSums(!is.na(se[["conc"]])) > 0), " / ", n_all)
+       }, character(1))) |>
   knitr::kable(align = "l") |>
   kableExtra::kable_styling(full_width = FALSE, position = "left")
 ```
@@ -200,7 +199,7 @@ range), one symbol per batch; **Final calibration model** shows the fitted curve
 points it was fitted on, and the QCs (blue; the QC group in the hover text) and study samples (by
 class) at their concentration, values replaced by the LOD/LLOQ rules as open circles. Grey areas are
 below the LOD and the LLOQ, the olive area above the ULOQ; the parameters of the curve are shown
-above the plot. `r if (multi_batch) "Choose the curve: **Global** (all batches) or a batch, which shows the curve used for that batch (its own, or the global one if the batch fell back to it) with its calibration points and samples. " else ""`Search a compound by
+above the plot. `r if (multi_batch) "Choose the **Batch**: the curve used for that batch (its own, or the global one if the batch fell back to it) with its calibration points and samples. The globe button shows the global curve of all batches instead, at the same zoom, until it is clicked again; holding the key G shows it while held. Choosing a batch goes back to the batch's curve." else ""`The circled **IS** after the name tells, on hover, the internal standard used (Closest RT) or where the compound elutes relative to the internal standards (LOESS). Search a compound by
 name. After a click on the viewer (outlined then), the arrow keys up / down go to the previous / next
 compound, left / right switch between the modes; the other viewers of the report work the same way
 (left / right also go through the compounds where there are no modes). Click legend entries to hide or show groups; hover over a point for its details. On log axes,
@@ -229,10 +228,13 @@ if (multi_batch) cv_views[["Global"]] <- list(parts = list(show$calib_view_of_gl
 for (b in batch_ids) {
   cv_views[[batch_label(b)]] <- list(parts = list(show$calib_view_of_batch(lst[[b]], BLK), removed_part(b)))
 }
+# No `default_view`: the viewer has a "Batch" choice; the global curve with its globe button (key G)
 cv_data <- show$calib_viewer_data(
-  compounds = data.frame(id = tcomps$feature_id, name = tcomps$feature_name),
+  compounds = data.frame(id = tcomps$feature_id, name = tcomps$feature_name,
+                         is = show$is_badge_text(tr, MAT, tcomps$feature_id)),
   views = cv_views, log_scale = in_log, unit = unit,
-  y_title = "Normalized, blank-subtracted signal", class_colors = class_colors
+  y_title = "Normalized, blank-subtracted signal", class_colors = class_colors,
+  global_view = if (multi_batch) "Global"
 )
 show$calib_viewer_html("calcurve-viewer", cv_data, script = file.path(app_root, "www", "calcurve_viewer.js"))
 ```

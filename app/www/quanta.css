@@ -191,7 +191,7 @@ a:hover { color: var(--q-blue-hover); }
 /* A report not generated yet: its download button greyed out */
 .q-gen-download.disabled, .q-gen-download[disabled] { opacity: .4; pointer-events: none; }
 
-/* A figure that has the arrow keys after a click in it (3.11): a thin outline */
+/* A figure that has the arrow keys after a click in it (3.12): a thin outline */
 .q-key-area { border-radius: 8px; }
 .q-key-area.q-active { outline: 1.5px solid var(--q-blue); outline-offset: 4px; }
 .q-export-params { margin-top: 14px; }
@@ -202,6 +202,8 @@ a:hover { color: var(--q-blue-hover); }
 /* Drawn as the table: the axis labels above (columns) and to the left (rows, turned) */
 .q-order-wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto;
                 margin: 0 0 10px; }
+/* The blocks in one row; scrolls sideways when wider than the box */
+.q-order-wrap .q-order { flex-wrap: nowrap; overflow-x: auto; }
 .q-order-xlab { grid-column: 2; font-size: .8em; color: var(--q-muted, #667085); text-align: center; margin-bottom: 2px; }
 .q-order-ylab { grid-column: 1; grid-row: 2; display: flex; align-items: center; justify-content: center;
                 writing-mode: vertical-rl; transform: rotate(180deg); font-size: .8em;
@@ -220,6 +222,23 @@ a:hover { color: var(--q-blue-hover); }
              border-radius: 4px; background: transparent; color: #98A2B3; font-size: 15px; line-height: 18px;
              cursor: pointer; }
 .q-order-x:hover { background: #FDECEA; color: #B42318; }
+/* The split / join button in the lower left corner (www/quanta_order.js) */
+.q-order-split { position: absolute; left: 4px; bottom: 4px; width: 20px; height: 18px; padding: 0; border: 0;
+                 border-radius: 4px; background: transparent; color: #98A2B3; font-size: 11px; line-height: 18px;
+                 cursor: pointer; }
+.q-order-split:hover { background: #EEF4FF; color: var(--q-blue); }
+/* The name of a block; a group with its injection type below it */
+.q-order-label { display: flex; flex-direction: column; min-width: 0; }
+.q-order-item .q-order-type { font-size: .75em; color: var(--q-muted, #667085); }
+/* Include: a type with some groups left out (app.R, `export_partial_r`): orange box with "(✓)" */
+.q-partial-help { display: none; }
+#export_keep_box[class*="q-partial-"] ~ .q-partial-help { display: block; }
+.q-partial-QC input[value="QC"]:checked, .q-partial-Samples input[value="Samples"]:checked,
+.q-partial-Blank input[value="Blank"]:checked, .q-partial-CalCurve input[value="CalCurve"]:checked {
+  -webkit-appearance: none; appearance: none; width: 1em; height: 1em; vertical-align: -0.125em;
+  border: 1px solid #F79009; border-radius: 0.25em;
+  background: #F79009 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 3.5Q2.5 10 5.5 16.5M14.5 3.5Q17.5 10 14.5 16.5'/%3E%3Cpath d='M7.3 10.3l2 2 3.6-4.6'/%3E%3C/g%3E%3C/svg%3E") center / 100% no-repeat;
+}
 /* Two checkboxes on one row (export options) */
 .q-p5-checks { display: flex; flex-wrap: wrap; gap: 0 28px; }
 .q-p5-checks .form-group, .q-p5-checks .shiny-input-container { margin-bottom: 4px; width: auto; }
@@ -229,6 +248,13 @@ a:hover { color: var(--q-blue-hover); }
 .q-order-item::before { content: "⋮⋮"; color: #98A2B3; letter-spacing: -2px; font-size: .85em; }
 .q-order-item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .9em; }
 .q-order-item.q-dragging { opacity: .45; border-style: dashed; cursor: grabbing; }
+/* A light tint per injection type (app.R, `export_order_ui`), with a left border in the full
+   colour, so that the types stay apart also for colour-blind users (Okabe-Ito: QC blue and blank
+   vermillion as in the figures, calibration points green, samples orange) */
+.q-order-item.q-order-t-QC { background: #DCEAF5; border-left: 4px solid #0072B2; }
+.q-order-item.q-order-t-Blank { background: #FBE3D6; border-left: 4px solid #D55E00; }
+.q-order-item.q-order-t-CalCurve { background: #D9F0E8; border-left: 4px solid #009E73; }
+.q-order-item.q-order-t-Samples { background: #FCEFD5; border-left: 4px solid #E69F00; }
 
 /* A setting that belongs to the one above it (e.g. the minimum points under "Optimize"): indented */
 .q-suboption { margin-left: 22px; padding-left: 10px; border-left: 2px solid #EAECF0; }
@@ -351,6 +377,58 @@ pre[id$='script_output'] { max-height: 35vh; overflow-y: auto; }
 @keyframes q-runbar-move { from { background-position: 0 0; } to { background-position: 18px 0; } }
 .q-runbar-text { position: absolute; inset: 0; text-align: center; font-size: 11px; font-weight: 600;
   line-height: 18px; color: #101828; }
+/* Closest RT IS groups popup (R/closestRtGroups.R): a checkbox in front of each IS in the
+   dropdowns instead of the tick mark on the right. The dropdowns open in the page body
+   (`.bs-container`; only these dropdowns of the app do) */
+.q-crt-check .form-group, .q-crt-check .checkbox { margin: 0; }
+/* Only as wide as the checkbox (a Shiny input is 300px), so that the dropdown is right next to it */
+.q-crt-check .shiny-input-container { width: auto; }
+/* "Some ticked": the dash in QuaNTA blue, as a ticked box */
+.form-check-input:indeterminate, .q-crt-all:indeterminate { background-color: var(--q-blue) !important; border-color: var(--q-blue) !important; }
+.q-crt-check .checkbox label { padding-left: 0; }
+.q-crt-is .form-group { margin-bottom: 0; }
+.q-crt-is .dropdown-menu li a, .bs-container .dropdown-menu li a { position: relative; padding-left: 2.4em; }
+.q-crt-is .dropdown-menu li a span.check-mark, .bs-container .dropdown-menu li a span.check-mark { display: none !important; }
+.q-crt-is .dropdown-menu li a::before, .bs-container .dropdown-menu li a::before {
+  content: ""; position: absolute; left: 0.9em; top: 50%; width: 1em; height: 1em; margin-top: -0.5em;
+  border: 1px solid #98A2B3; border-radius: 3px; background: #FFFFFF;
+}
+.q-crt-is .dropdown-menu li.selected a::before, .q-crt-is .dropdown-menu li a.selected::before,
+.bs-container .dropdown-menu li.selected a::before, .bs-container .dropdown-menu li a.selected::before {
+  border-color: var(--q-blue);
+  background: var(--q-blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-6'/%3E%3C/svg%3E") center / 85% no-repeat;
+}
+
+/* The white copy of the text, clipped to the filled part (moves with the fill) */
+.q-runbar-text-on { color: #FFFFFF; clip-path: inset(0 100% 0 0); transition: clip-path 0.6s ease; }
+
+/* ---------- All popups: centred in the area below the header ----------
+   Every popup (Shiny's and the GDPR popup) is centred vertically in the window below the header
+   (--q-header-h: its height, set by quanta_ui.js) and horizontally, and is at most that high: a
+   long content scrolls inside the popup, while its title and buttons stay. Only the widths differ
+   (Bootstrap's sizes, and those below). */
+#shiny-modal .modal-dialog, .modal .modal-dialog {
+  display: flex;
+  align-items: center;
+  margin-top: calc(var(--q-header-h, 77px) + 1rem);
+  margin-bottom: 1rem;
+  min-height: calc(100% - var(--q-header-h, 77px) - 2rem);
+}
+#shiny-modal .modal-content, .modal .modal-content {
+  max-height: calc(100vh - var(--q-header-h, 77px) - 2rem);
+  overflow: hidden;
+}
+#shiny-modal .modal-body, .modal .modal-body { overflow-y: auto; }
+/* At least a quarter of the window and 600px wide (Bootstrap's default popup: 500px; wider ones
+   keep their width), at most 95% of a narrow window */
+#shiny-modal .modal-dialog, .modal .modal-dialog { min-width: min(max(25vw, 600px), 95vw); }
+/* The About popup and "The file needs to be corrected": ~40% of the window width (at least
+   360px, at most 90% on small screens) */
+#shiny-modal .modal-dialog:has(.quanta-help),
+#shiny-modal .modal-dialog:has(.quanta-input-errors) {
+  max-width: none;
+  width: max(40vw, min(360px, 90vw));
+}
 .q-log .nav-underline .nav-link, .q-log .nav-link { color: var(--q-muted) !important; font-weight: 600; }
 .q-log .nav-link.active { color: var(--q-blue) !important; border-bottom-color: var(--q-blue) !important; }
 .q-log .tab-content { padding-top: 10px; }
@@ -419,12 +497,17 @@ table.dataTable tbody tr.selected a { color: #FFFFFF !important; }
 .q-gen-group { display: flex; flex-direction: column; align-items: flex-start; }
 .q-gen-group > .shiny-html-output, .q-gen-group > .shiny-text-output { align-self: stretch; }
 .q-gen-btn { width: auto; min-width: 220px; margin: 0 0 4px; }
-/* The download button of a report next to its generate button */
-.q-gen-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.q-gen-buttons .q-gen-download { margin: 0 0 4px; }
+/* The download button of a report next to its generate button, of the same size */
+.q-gen-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.q-gen-buttons .q-gen-download { margin: 0 0 4px; min-width: 220px; }
+/* The generate button with its progress bar under it, as wide as the button; the bar's place is
+   kept while it is hidden (R/genReport.R) */
+.q-gen-col { display: inline-flex; flex-direction: column; }
+.q-gen-bar-slot { height: 18px; }
+.q-gen-bar-slot .q-runbar { margin: 0; }
 .q-gen-group + .q-gen-group { margin-top: 10px; }
 
-/* A row of controls above a figure (e.g. 3.11): all labels at the same height, and the radio
+/* A row of controls above a figure (e.g. 3.12): all labels at the same height, and the radio
    buttons as high as the dropdowns, so that the controls line up too */
 .q-controls-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
 .q-controls-row > .form-group, .q-controls-row > .shiny-input-container { margin-bottom: 6px; }
@@ -438,11 +521,9 @@ table.dataTable tbody tr.selected a { color: #FFFFFF !important; }
 /* The "Please check before processing" popup (R/runProcess.R): 2.5 times the default width (500 px)
    and at most 75% of the window high; only its content scrolls, the title and the buttons stay */
 .modal-dialog:has(.q-proc-popup) { max-width: min(1250px, 95vw); }
-.modal-content:has(.q-proc-popup) .modal-body { max-height: min(75vh, calc(100vh - 230px)); overflow-y: auto; }
-.modal-dialog:has(.q-proc-popup) { margin-top: 1rem; margin-bottom: 1rem; }
 /* An empty line between its messages (not between the lines within a message) */
 .q-proc-popup > ul > li + li { margin-top: 1em; }
-/* Page 3: the batch of the RSD% (above 3.1) and the batch shown above 3.8 and 3.9 */
+/* Page 3: the batch of the RSD% (above 3.1) and the batch shown above 3.9 and 3.10 */
 /* The top of a Tables card (pages 3 and 4), frozen while the tables scroll under it */
 .q-sticky-head { position: sticky; top: -8px; z-index: 30; background: #FFFFFF;
   margin: -8px -22px 6px; padding: 6px 22px 6px; border-bottom: 1px solid #EAECF0; }
@@ -462,7 +543,7 @@ table.dataTable tbody tr.selected a { color: #FFFFFF !important; }
 #calib_batch_area.q-active { outline-offset: 2px; }
 /* Table 4.2: a click on a row selects the chemical in table 4.1 */
 #tb_4_batches tbody tr { cursor: pointer; }
-.q-stepper-hint { font-size: 0.8em; color: var(--q-muted); }/* The batch of 3.8 / 3.9, right of the info icon of the title */
+.q-stepper-hint { font-size: 0.8em; color: var(--q-muted); }/* The batch of 3.9 / 3.10, right of the info icon of the title */
 .q-batch-label { display: inline-block; margin-left: 10px; padding: 1px 10px; border-radius: 12px; vertical-align: middle;
   background: #E8F0FB; color: #0B4F8A; font-size: 0.6em; font-weight: 600; line-height: 1.7; }
 
@@ -509,14 +590,15 @@ body.q-resizing, body.q-resizing * { cursor: ns-resize !important; user-select: 
 
 /* Page 5, layout B: the reports in one row on top; below, the export settings (2/3) and what the
    export gives with its buttons (1/3); one column on narrow screens */
-.q-p5 { display: flex; flex-direction: column; gap: 16px; max-width: 1500px; }
+/* ~80% of the window width, left-aligned (room for the column view of the export) */
+.q-p5 { display: flex; flex-direction: column; gap: 16px; width: min(80vw, 100%); max-width: none; }
 .q-p5 > .card, .q-p5-grid > .card { margin-bottom: 0; }
 .q-p5-report-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 28px; }
 .q-p5-report-method { flex: 0 1 380px; min-width: 260px; }
 .q-p5-report-method .form-group { margin-bottom: 4px; }
 .q-p5-report-buttons { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: flex-start; }
 .q-p5-report-buttons .q-gen-group + .q-gen-group { margin-top: 0; }
-.q-p5-report-buttons .q-gen-btn { min-width: 180px; }
+.q-p5-report-buttons .q-gen-btn, .q-p5-report-buttons .q-gen-download { min-width: 180px; }
 /* One card: the settings (2/3) and, after a line, what will be exported (1/3); below each other
    on narrow screens */
 .q-p5-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0; align-items: stretch; }

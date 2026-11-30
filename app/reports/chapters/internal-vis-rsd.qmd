@@ -1,5 +1,3 @@
-### RSD% of the volumetric internal standards {.unnumbered}
-
 RSD% of the raw vIS peak areas within groups of samples (all samples, also outliers). Filter the
 table by grouping or group; the matrix tab shows all groups side by side.
 

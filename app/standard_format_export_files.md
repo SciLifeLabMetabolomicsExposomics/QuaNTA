@@ -14,24 +14,24 @@ more, comma-separated, or `auto`: the best one):
 
 ### Injections and their order (columns)
 
-The study samples are always in the tables; the QCs, blanks and calibration standards are in them
-unless left out (app: *Keep in the tables*; script: `--keep_qc`, `--keep_blank`, `--keep_cal`,
-`TRUE` by default). The blank-subtracted table never has the blanks.
+The study samples, QCs, blanks and calibration standards are in the tables unless left out (app:
+*Include*, or × on a block; script: `--keep_samples`, `--keep_qc`, `--keep_blank`, `--keep_cal`,
+`TRUE` by default). Single groups (classes) can be left out too (app: × on a group's block; script:
+`--drop_groups`, a JSON array of `<type>:<Class>`, e.g. `["QC:QC1"]`).
 
-The columns are ordered:
+The columns are ordered (app: *Column order*; script: `--column_order`):
 
-| Options | Order of the columns |
-| ------- | -------------------- |
-| Group per injection type (default) | by injection type, in the chosen order (default: QCs, the study sample groups, blanks, calibration standards), then by batch and injection order |
-| Group per batch | by batch, then by injection order |
-| Both | by batch, then by injection type, then by injection order |
-| Neither | by injection order |
+| Option | Order of the columns |
+| ------ | -------------------- |
+| Keep original (default; `original`) | as in the input file |
+| Rearrange columns (`rearrange`) | in blocks, in the chosen order (default: QCs, study samples, blanks, calibration standards); within a block by batch and injection order |
 
-In the app, the order of the injection types is set by dragging the groups (each study sample group
-on its own); script: `--group_by_type`, `--group_by_batch` and `--group_order` (a JSON array of
-`QC`, `Blank`, `CalCurve` and `grp:<Class>`; `Samples` stands for the study sample groups not named).
-The batch is the batch of the measurement, also when all batches were processed together (one batch
-mode: the `Given Batch ID`).
+With *Rearrange columns*, the blocks are dragged into their order. An injection type with two or
+more groups can be split into a block per group (and joined again); the groups can then be placed
+anywhere. Script: `--group_order` (a JSON array of the blocks: `QC`, `Samples`, `Blank`, `CalCurve`
+and groups as `<type>:<Class>`; a split type named stands for its groups not named) and `--split`
+(a JSON array of the split types, default `["Samples"]`). The batch is the batch of the measurement,
+also when all batches were processed together (one batch mode: the `Given Batch ID`).
 
 ### Common features of the table files
 

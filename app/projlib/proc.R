@@ -107,67 +107,124 @@ count_outliers_per_sample <- function(se, mat_id, times = 3) {
 
 ##  NORMALIZATION METHODS  ---------------------------------
 
-#' Get the values of the closest internal standard features
+#' Get the values of the internal standard of each feature for "Closest RT" normalization
+#'
+#' The IS of a feature, in this order (the first that gives one):
+#' 1. Targeted compounds of a group (`Quant\<group>`): an IS of the same group (`IS\<group>`)
+#'    whose name matches the compound's name ([is_name_match()]).
+#' 2. Targeted compounds: an IS of the general pool whose name matches.
+#' 3. Targeted compounds of a group: the IS of the group closest in RT.
+#' 4. All features: the IS of the general pool closest in RT (an IS itself: itself).
+#' The general pool is all IS but those left out in the app (`excluded_groups`: all IS of these
+#' groups; `excluded_is`: these IS by name). Names that are not in the data are ignored.
 #'
 #' @param se A [`SumExp::SumExp`] object
 #' @param istd_se A [`SumExp::SumExp`] object of internal standard features
 #' @param mat_id The name of a matrix in `se`
 #' @param verbose A logical value indicating whether to show messages
-#' @returns A list of two elements:
-#' * `mat`: a numeric matrix of the values of the closest internal standard features
-#' * `feat_nm`: the names of the closest internal standards
-#' * `rt`: the retention times of the closest internal standards
+#' @param excluded_groups,excluded_is Groups and IS (names) left out of the general pool
+#' @returns A list:
+#' * `mat`: a numeric matrix of the values of the IS of each feature (the rows of `se`)
+#' * `feat_nm`: the names of these IS
+#' * `rt`: their retention times
+#' * `how`: how each IS was chosen (e.g. "Name match in group PFAS", "Closest RT")
 #' @export
-get_data_of_closest_istd <- function(se, istd_se, mat_id, verbose = TRUE) {
-  out <- get_data_of_closest_istd_in_class(se, istd_se, mat_id)
-  # When any compound target classes are specified
-  istd_std_type <- util$std_type(istd_se)
-  is_sub_istd <- grepl("^IS\\\\", istd_std_type)
-  if (any(is_sub_istd)) {
-    # Identify the compound target classes
-    classes <- unique(istd_std_type[is_sub_istd])
-    if (verbose) cat("Compound target classes: ", paste(classes, collapse = ", "), "\n")
-    # Get the closest internal standard feature for each subgroup
-    for (g in classes) {
-      g_istd_se <- istd_se[istd_std_type == g, ]
-      matched_quant_id <- sub("^IS\\\\", "Quant\\\\", g)
-      # To find which target features are in which compound target class
-      is_sub_quant <- util$std_type(se) == matched_quant_id
-      g_se <- se[is_sub_quant, , drop = FALSE]
-      if (nrow(g_se) == 0) {
-        warning(paste0("No quantification features for the compound class: ", g))
-        next
+get_data_of_closest_istd <- function(se, istd_se, mat_id, verbose = TRUE,
+                                     excluded_groups = character(), excluded_is = character()) {
+  rt_x <- util$retention_time(se)
+  rt_is <- util$retention_time(istd_se)
+  is_name <- SumExp::row_df(istd_se)$feature_name
+  is_type <- util$std_type(istd_se)
+  is_group <- ifelse(grepl("^IS\\\\", is_type), sub("^IS\\\\", "", is_type), NA_character_)
+  f_type <- util$std_type(se)
+  f_group <- ifelse(grepl("^Quant\\\\", f_type), sub("^Quant\\\\", "", f_type), NA_character_)
+  f_name <- SumExp::row_df(se)$feature_name
+  targeted <- util$is_targeted_feature(se)
+  is_is <- util$is_internal_std(se)
+
+  groups <- unique(stats::na.omit(is_group))
+  if (verbose && length(groups) > 0) cat("Compound target classes: ", paste0("IS\\", groups, collapse = ", "), "\n")
+  for (g in setdiff(groups, f_group)) warning(paste0("No quantification features for the compound class: IS\\", g))
+  general <- !(is_group %in% excluded_groups) & !(is_name %in% excluded_is)
+  if (!any(general)) {
+    warning("All internal standards are left out of Closest RT normalization outside their groups: all are used.")
+    general[] <- TRUE
+  }
+  closest <- function(x, pool) {
+    i <- which(pool)
+    if (length(i) == 0 || is.na(x)) return(NA_integer_)
+    i[which.min(abs(rt_is[i] - x))]
+  }
+  idx <- rep(NA_integer_, nrow(se))
+  how <- rep(NA_character_, nrow(se))
+  for (k in seq_len(nrow(se))) {
+    in_group <- !is.na(f_group[k]) & !is.na(is_group) & is_group == f_group[k]
+    if (targeted[k]) {
+      if (any(in_group)) {
+        idx[k] <- is_name_match(f_name[k], is_name, rt_is, rt_x[k], in_group)
+        if (!is.na(idx[k])) how[k] <- paste("Name match in group", f_group[k])
       }
-      g_out <- get_data_of_closest_istd_in_class(g_se, g_istd_se, mat_id)
-      # Replace the values of the closest internal standard features in the original matrix
-      # with the values of the closest internal standard features in the compound class
-      out$mat[is_sub_quant, ] <- g_out$mat
-      out$feat_nm[is_sub_quant] <- g_out$feat_nm
-      out$rt[is_sub_quant] <- g_out$rt
+      if (is.na(idx[k])) {
+        idx[k] <- is_name_match(f_name[k], is_name, rt_is, rt_x[k], general)
+        if (!is.na(idx[k])) how[k] <- "Name match"
+      }
+    }
+    if (is.na(idx[k]) && any(in_group)) {
+      idx[k] <- closest(rt_x[k], in_group)
+      if (!is.na(idx[k])) how[k] <- paste("Closest RT in group", f_group[k])
+    }
+    if (is.na(idx[k])) {
+      idx[k] <- closest(rt_x[k], if (is_is[k]) rep(TRUE, length(rt_is)) else general)
+      if (!is.na(idx[k])) how[k] <- "Closest RT"
     }
   }
-  return(out)
-}
-#' @rdname get_data_of_closest_istd
-#' [get_data_of_closest_istd_in_class()] is a helper function to get the values of the
-#' closest internal standard features within each subgroup.
-get_data_of_closest_istd_in_class <- function(se, istd_se, mat_id) {
-  rt_x <- util$retention_time(se)
-  rt_istd <- util$retention_time(istd_se)
-  # Find the closest internal standard feature (`NA` without a retention time or without any IS:
-  # `which.min()` then gives nothing, and `sapply()` would return a list)
-  i_closest <- vapply(rt_x, \(.x) {
-    i <- which.min(abs(rt_istd - .x))
-    if (length(i) == 0) NA_integer_ else i
-  }, integer(1))
   # dim(mat) == dim(se) Not dim(istd_se)
-  mat <- istd_se[[mat_id]][i_closest, , drop = FALSE]
+  mat <- istd_se[[mat_id]][idx, , drop = FALSE]
   rownames(mat) <- rownames(se)
-  list(
-    mat = mat,
-    feat_nm = SumExp::row_df(istd_se)$feature_name[i_closest],
-    rt = util$retention_time(istd_se)[i_closest]
-  )
+  list(mat = mat, feat_nm = is_name[idx], rt = rt_is[idx], how = how)
+}
+
+#' The name of a feature or IS for matching: lower case, without the "_std" and "_IS" labels
+#' @noRd
+.match_key <- function(x) {
+  x <- gsub("_(is|std)(?=[_\\s()]|$)", "", tolower(x), perl = TRUE)
+  trimws(gsub("\\s+", " ", x))
+}
+
+#' The IS whose name matches a compound's name (for [get_data_of_closest_istd()])
+#'
+#' Compared without case and without "_std" / "_IS". In this order, the first step with a match
+#' gives it (several in a step: the closest in RT):
+#' 1. the IS name without "[...]" (e.g. "Perfluoro-n-[13C4]butanoic acid") is the compound name;
+#' 2. also without the "-..." parts with a digit at its end (e.g. "Atrazine-d5", "Cotinine-13C-d3")
+#'    it is the compound name;
+#' 3. the IS name without "[...]" contains the compound name.
+#'
+#' @param name The compound name
+#' @param is_name,rt_is The names and RTs of all IS
+#' @param rt The compound's RT
+#' @param pool Which IS may be used (logical, as `is_name`)
+#' @returns The index of the IS in `is_name`, or `NA`
+#' @export
+is_name_match <- function(name, is_name, rt_is, rt, pool = rep(TRUE, length(is_name))) {
+  key <- .match_key(name)
+  if (is.na(key) || !nzchar(key) || !any(pool)) return(NA_integer_)
+  # Without "[...]" (a label inside the name; "--" left by it made one "-")
+  k0 <- trimws(gsub("\\s+", " ", gsub("-{2,}", "-", gsub("\\[[^]]*\\]", "", .match_key(is_name)))))
+  # Also without the "-..." parts with a digit at the end (labels such as "-d5", "-13C6")
+  k1 <- k0
+  repeat {
+    k_new <- trimws(sub("-[^- ]*[0-9][^- ]*$", "", k1))
+    if (identical(k_new, k1)) break
+    k1 <- k_new
+  }
+  for (hit in list(k0 == key, k1 == key, grepl(key, k0, fixed = TRUE))) {
+    i <- which(hit & pool)
+    if (length(i) == 0) next
+    if (length(i) == 1 || is.na(rt)) return(i[1])
+    return(i[which.min(abs(rt_is[i] - rt))])
+  }
+  NA_integer_
 }
 
 #' Get the LOESS fit model
@@ -1507,6 +1564,116 @@ llox_flags <- function(conc0, conc, lloq) {
   flag[replaced & conc == lloq / 4] <- "n.d."
   flag[replaced & conc == lloq / 2] <- "n.q."
   flag
+}
+
+#' The reported values below the LOD / LLOQ. Done after the decisions that use the replaced values
+#' (e.g. which chemicals are exported), so that these are the same with and without replacement.
+#'
+#' - Study samples and QCs (`concn`): with `impute`, the replaced values (LLOQ/4, LLOQ/2, the
+#'   LLOQ); a value without one (no LLOQ to impute with, see [fill_not_quantified()]) has no flag
+#'   either, i.e. an empty cell. Without it, no value (`NA` in `conc`; `conc_flag` tells "n.d." /
+#'   "n.q.").
+#' - Blanks and calibration standards (`blank`, `calcurve`): never replaced. A value the rules
+#'   would replace (also one set to the LLOQ, "n.q.") has no value: with `impute` no flag
+#'   either (an empty cell), without it "n.d." / "n.q.".
+#'
+#' @param se `NULL` or a `SumExp` object with `conc` and `conc_flag` (and `conc_all`, `conc_flag_all`)
+#' @param part "concn", "calcurve" or "blank"
+#' @param impute Whether the values below the LOD / LLOQ are replaced (`--impute_llox`)
+#' @returns `se` with the reported values
+#' @export
+censor_llox <- function(se, part = "concn", impute = TRUE) {
+  if (is.null(se)) return(se)
+  SumExp::metadata(se)$llox_imputed <- impute
+  if (!all(c("conc", "conc_flag") %in% names(se))) return(se)
+  pairs <- list(c("conc", "conc_flag"))
+  if (all(c("conc_all", "conc_flag_all") %in% names(se))) pairs <- c(pairs, list(c("conc_all", "conc_flag_all")))
+  lloq <- SumExp::row_df(se)$lloq
+  for (p in pairs) {
+    conc <- se[[p[1]]]
+    flag <- se[[p[2]]]
+    if (part %in% c("calcurve", "blank")) {
+      # A value set to the LLOQ (signal at or above the LLOQ level, concentration below the LLOQ)
+      if ("conc0" %in% names(se) && !is.null(lloq)) {
+        l <- matrix(lloq, nrow(conc), ncol(conc))
+        c0 <- se[["conc0"]]
+        to_lloq <- is.na(flag) & !is.na(conc) & !is.na(l) & conc == l & (is.na(c0) | c0 != conc)
+        flag[to_lloq] <- "n.q."
+      }
+      conc[!is.na(flag)] <- NA
+      if (impute) flag[] <- NA_character_
+    } else if (impute) {
+      flag[is.na(conc)] <- NA_character_   # No LLOQ to impute with: an empty cell
+    } else {
+      conc[!is.na(flag)] <- NA
+    }
+    se[[p[1]]] <- conc
+    se[[p[2]]] <- flag
+  }
+  se
+}
+
+#' Values without a concentration: "n.d." / "n.q." by their signal, as the LOD/LLOQ rules
+#'
+#' A value has no concentration when the chemical has no valid calibration curve in the batch
+#' (neither its own nor the global one), or when none could be calculated from its signal. It gets
+#' "n.d." when its signal is below the LOD signal (or missing or zero), otherwise "n.q.", with the
+#' value of that rule (LLOQ/4, LLOQ/2). The LOD signal and the LLOQ are those of the chemical in
+#' the batch, otherwise the global ones; without any LLOQ the value stays `NA` (with the flag).
+#' Filled: the values of all chemicals (`conc_all`, `conc_flag_all`; the "Full" export sheet) and,
+#' of the chemicals exported in the batch, `conc` and `conc_flag`. [censor_llox()] then decides
+#' what is reported (blanks and calibration standards are never imputed).
+#'
+#' @param se `NULL` or a `SumExp` object of one batch (`concn`, `calcurve` or `blank`)
+#' @param signal_mat The matrix of the signals of `se` in the original scale (as the LOD signal)
+#' @param global_se `NULL` or a `SumExp` object of the global calibration with `lod_signal` and
+#'   `lloq` in its `row_df`
+#' @param exported The IDs of the chemicals exported in the batch
+#' @returns A list of `se` and `no_lloq`: the chemicals with a value left without one (no LLOQ)
+#' @export
+fill_not_quantified <- function(se, signal_mat, global_se, exported) {
+  none <- list(se = se, no_lloq = character())
+  if (is.null(se) || ncol(se) == 0 || !all(c("conc_all", "conc_flag_all", signal_mat) %in% names(se))) {
+    return(none)
+  }
+  rd <- SumExp::row_df(se)
+  grd <- if (is.null(global_se)) NULL else SumExp::row_df(global_se)
+  # A column of the batch, its missing values from the global calibration
+  batch_or_global <- function(col) {
+    v <- if (col %in% names(rd)) as.numeric(rd[[col]]) else rep(NA_real_, nrow(se))
+    v[!is.finite(v)] <- NA
+    if (!is.null(grd) && col %in% names(grd)) {
+      g <- as.numeric(grd[[col]])[match(rownames(se), rownames(global_se))]
+      g[!is.finite(g)] <- NA
+      v <- dplyr::coalesce(v, g)
+    }
+    v
+  }
+  conc <- se[["conc_all"]]
+  flag <- se[["conc_flag_all"]]
+  empty <- is.na(conc) & is.na(flag)
+  if (!any(empty)) return(none)
+  as_mat <- function(v) matrix(v, nrow(conc), ncol(conc))
+  lloq <- batch_or_global("lloq")
+  signal <- se[[signal_mat]]
+  detected <- util$is_detected(signal, as_mat(batch_or_global("lod_signal")))
+  # No LOD signal at all: detected when there is a signal
+  no_lod <- is.na(detected)
+  detected[no_lod] <- (!is.na(signal) & signal > 0)[no_lod]
+  flag[empty] <- ifelse(detected, "n.q.", "n.d.")[empty]
+  conc[empty] <- (as_mat(lloq) * ifelse(detected, 1 / 2, 1 / 4))[empty]
+  se[["conc_all"]] <- conc
+  se[["conc_flag_all"]] <- flag
+  ex <- rownames(se) %in% exported
+  if (any(ex) && all(c("conc", "conc_flag") %in% names(se))) {
+    c_ex <- se[["conc"]]
+    f_ex <- se[["conc_flag"]]
+    c_ex[ex, ] <- conc[ex, ]
+    f_ex[ex, ] <- flag[ex, ]
+    se[["conc"]] <- c_ex
+    se[["conc_flag"]] <- f_ex
+  }
+  list(se = se, no_lloq = rownames(se)[rowSums(empty) > 0 & is.na(lloq)])
 }
 
 #' Find out in which calibration point there is continuous increase in following points

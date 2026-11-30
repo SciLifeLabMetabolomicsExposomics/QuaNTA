@@ -12,18 +12,21 @@
 # would run on the earlier file, which the finished upload then deletes. They are enabled again by
 # app.R ("Step buttons are disabled ...") when the upload has arrived. A file stopped by the Serve
 # upload limit (R/uploadLimit.R) never reaches this listener (it stops the event first).
-.disable_steps_while_uploading <- function(input_id) {
+.disable_steps_while_uploading <- function(input_ids) {
   shiny::tags$script(shiny::HTML(sprintf("
     document.addEventListener('change', function(e) {
       var el = e.target;
-      if (!el || el.id !== '%s' || !el.files || el.files.length === 0) return;
+      if (!el || %s.indexOf(el.id) < 0 || !el.files || el.files.length === 0) return;
       ['read_msdial-run_button', 'proc-run_button'].forEach(function(id) {
         var b = document.getElementById(id);
         if (b) b.disabled = true;
       });
     });
-  ", input_id)))
+  ", jsonlite::toJSON(input_ids))))
 }
+
+# The file types of the tables of other tools (projlib/generic.R)
+.table_accept <- c(".csv", ".tsv", ".txt", ".xlsx", ".zip", ".gz")
 
 #' MS-DIAL User Information UI for Shiny
 #'
@@ -50,18 +53,34 @@ msdialInfoUI <- function(uiId) {
                          value = "", width = "100%"),
     .hr(),
     shiny::textInput(ns("concentration_unit"), "Concentration unit", value = "", width = "100%"),
-    shiny::strong("Data file"),
-    shiny::uiOutput(ns("upload_hint")),   # Mentions the upload limit only on SciLifeLab Serve
-    shiny::fileInput(
-      ns("input_file_upload"),
-      label = NULL,
-      buttonLabel = "Browse",
-      placeholder = "No file selected",
-      # Only the file dialog's filter; the server checks the type too (`upload_type_problem()`)
-      accept = c(".txt", ".csv", ".xlsx", ".gz", ".zip"),
-      width = "100%"
+    # The data: the MS-DIAL export, or two tables (features and injections) of other tools
+    shiny::div(
+      style = "display: flex; align-items: baseline; gap: 1.5em; flex-wrap: wrap;",
+      shiny::strong("Data file"),
+      shiny::radioButtons(ns("input_format"), NULL, choices = c("MS-DIAL" = "msdial", "Other tools" = "generic"),
+                          selected = "msdial", inline = TRUE)
     ),
-    .disable_steps_while_uploading(ns("input_file_upload")),
+    shiny::uiOutput(ns("upload_hint")),   # Mentions the upload limit only on SciLifeLab Serve
+    shiny::conditionalPanel(
+      "input.input_format == 'msdial'", ns = ns,
+      shiny::fileInput(
+        ns("input_file_upload"),
+        label = NULL,
+        buttonLabel = "Browse",
+        placeholder = "No file selected",
+        # Only the file dialog's filter; the server checks the type too (`upload_type_problem()`)
+        accept = c(".txt", ".csv", ".xlsx", ".gz", ".zip"),
+        width = "100%"
+      )
+    ),
+    shiny::conditionalPanel(
+      "input.input_format == 'generic'", ns = ns,
+      shiny::fileInput(ns("feature_table_upload"), label = "Feature table", buttonLabel = "Browse",
+                       placeholder = "No file selected", accept = .table_accept, width = "100%"),
+      shiny::fileInput(ns("injection_table_upload"), label = "Injection table", buttonLabel = "Browse",
+                       placeholder = "No file selected", accept = .table_accept, width = "100%")
+    ),
+    .disable_steps_while_uploading(ns(c("input_file_upload", "feature_table_upload", "injection_table_upload"))),
     shiny::verbatimTextOutput(ns("input_file_out"), placeholder = TRUE)
     # The download of the parameters is at the end of the processing settings (app.R):
     # msdialInfoDownloadUI()
@@ -132,7 +151,66 @@ msdialInfoServer <- function(serverId, ws, processing_params = shiny::reactive(l
     # process (scripts/prepare_input.R, projlib/input_file.R): .gz / .zip unpacked, an .xlsx sheet
     # converted to text (the user chooses the sheet when there are several), text separated by
     # semicolons or commas, in UTF-16 or with decimal commas rewritten as tab-delimited text.
-    box::use(input_file = projlib/input_file)
+    box::use(input_file = projlib/input_file, generic = projlib/generic)
+
+    # The data format ("MS-DIAL" or "Other tools"): each keeps its uploads, and `data_info` holds
+    # those of the chosen one. `input_file` is the file read: the MS-DIAL file, or for the tables of
+    # other tools the MS-DIAL file that "Read" makes of them (scripts/read-msdial.R); the tables
+    # are `feature_table` and `injection_table` ("" with MS-DIAL)
+    uploads <- list(msdial = list(path = "", name = ""), features = NULL, injections = NULL)
+    use_format <- function() shiny::isolate({
+      tables <- identical(input$input_format, "generic")
+      f <- uploads$features
+      i <- uploads$injections
+      ready <- tables && !is.null(f) && !is.null(i)
+      data_info$feature_table <- if (ready) f$path else ""
+      data_info$injection_table <- if (ready) i$path else ""
+      data_info$feature_table_name <- if (ready) f$name else ""
+      data_info$injection_table_name <- if (ready) i$name else ""
+      if (tables) {
+        data_info$input_file <- if (ready) {
+          file.path(dirname(dirname(f$path)), paste0(tools::file_path_sans_ext(basename(f$path), compression = TRUE), ".txt"))
+        } else ""
+        data_info$input_file_name <- if (is.null(f) && is.null(i)) "" else
+          paste(f$name %||% "(no feature table)", "+", i$name %||% "(no injection table)")
+      } else {
+        data_info$input_file <- uploads$msdial$path
+        data_info$input_file_name <- uploads$msdial$name
+      }
+    })
+    set_msdial <- function(path, name) {
+      uploads$msdial <<- list(path = path, name = name)
+      use_format()
+    }
+    shiny::observeEvent(input$input_format, use_format(), ignoreInit = TRUE)
+
+    # Tables of other tools: copied as they are (read and checked by "Read")
+    for (what in c("features", "injections")) local({
+      what <- what
+      id <- if (what == "features") "feature_table_upload" else "injection_table_upload"
+      shiny::observeEvent(input[[id]], {
+        up <- input[[id]]
+        if (refuse_if_busy("uploading a new data file")) return()
+        problem <- generic$type_problem(up$name)
+        if (!is.null(problem)) {
+          shiny::showModal(shiny::modalDialog(
+            title = "This file cannot be used", shiny::p(problem),
+            shiny::p(paste0("Upload ", generic$accepted_types_text, ".")), easyClose = TRUE
+          ))
+          return()
+        }
+        dir <- file.path(ws$base, "generic_input", what)
+        unlink(dir, recursive = TRUE)
+        dir.create(dir, recursive = TRUE)
+        dest <- file.path(dir, gsub("[^A-Za-z0-9._-]", "_", basename(up$name)))
+        file.copy(up$datapath, dest, overwrite = TRUE)
+        if (!is.null(remove_results)) remove_results()   # A new table makes all earlier results stale
+        uploads[[what]] <<- list(path = normalizePath(dest, winslash = "/"), name = up$name)
+        use_format()
+        if (what == "features") warn_if_large_upload(dest, session)
+      }, priority = 100)
+    })
+
     n_uploads <- 0   # A preparation that ends after a newer upload is ignored
     pending_sheet <- shiny::reactiveVal(NULL)   # An .xlsx file waiting for the choice of its sheet
     file_problem_modal <- function(title, ...) {
@@ -144,8 +222,7 @@ msdialInfoServer <- function(serverId, ws, processing_params = shiny::reactive(l
       ))
     }
     prepare_upload <- function(src, name, sheet, this_upload, out_dir, label, remove_src = FALSE) {
-      data_info$input_file <- ""   # Not usable until ready ("Read" stays disabled)
-      data_info$input_file_name <- paste(label, "(preparing ...)")
+      set_msdial("", paste(label, "(preparing ...)"))   # Not usable until ready ("Read" stays disabled)
       result_file <- file.path(ws$base, paste0("prepare_result_", this_upload, ".rds"))
       unlink(result_file)
       job <- list(src = src, name = name, out_dir = out_dir, sheet = sheet, result_file = result_file)
@@ -161,14 +238,14 @@ msdialInfoServer <- function(serverId, ws, processing_params = shiny::reactive(l
             return()
           }
           if (is.null(res)) {
-            data_info$input_file_name <- paste(label, "(could not be used)")
+            set_msdial("", paste(label, "(could not be used)"))
             file_problem_modal("The file could not be used", shiny::p(bg_error_message(log)))
             return()
           }
           if (!is.null(res$sheets)) {
             pending_sheet(list(path = res$path, name = res$name, upload = this_upload, out_dir = out_dir,
                                label = label))
-            data_info$input_file_name <- paste(label, "(choose a sheet)")
+            set_msdial("", paste(label, "(choose a sheet)"))
             shiny::showModal(shiny::modalDialog(
               title = "Which sheet has the data?",
               shiny::p(sprintf("The workbook %s has %d sheets. Choose the sheet with the MS-DIAL data to analyse.",
@@ -183,8 +260,7 @@ msdialInfoServer <- function(serverId, ws, processing_params = shiny::reactive(l
             return()
           }
           if (remove_src && !identical(normalizePath(src, mustWork = FALSE), res$path)) unlink(src)
-          data_info$input_file <- res$path
-          data_info$input_file_name <- res$name
+          set_msdial(res$path, res$name)
           if (length(res$notes) > 0) {
             shiny::showNotification(paste(res$notes, collapse = " "), type = "message", duration = 15)
           }
@@ -242,9 +318,8 @@ msdialInfoServer <- function(serverId, ws, processing_params = shiny::reactive(l
       safe_name <- gsub("[^A-Za-z0-9._-]", "_", basename(up$name))
       dest <- file.path(ws$input, safe_name)
       file.copy(up$datapath, dest, overwrite = TRUE)
-      data_info$input_file <- normalizePath(dest, winslash = "/", mustWork = TRUE)
-      data_info$input_file_name <- up$name
-      warn_if_large_upload(data_info$input_file, session)
+      set_msdial(normalizePath(dest, winslash = "/", mustWork = TRUE), up$name)
+      warn_if_large_upload(dest, session)
     }, priority = 100)   # Before the outputs re-read the (deleted) data files
     output$upload_hint <- shiny::renderUI(upload_hint(session))
     # The dataset saved in a loaded parameters file; otherwise the uploaded file (also shown in the

@@ -19,8 +19,9 @@ runReadMsdialUI <- function(uiId) {
     shiny::checkboxInput(
       inputId = ns("per_batch"),
       label = label_tip("Process data per batch",
-                        paste("Blank subtraction and calibration per batch (Batch ID). A batch without",
-                              "enough calibration replicates uses the global curve of all batches.")),
+                        paste("Blank subtraction, calibration and QC rsd filter is done per batch.",
+                              "Batches with failed calibration curves or no blanks fallback on global curves and blanks.",
+                              "QC rsd filer in each QC group and median over batches used to exclude features.")),
       value = FALSE,
     ),
     shiny::actionButton(ns("run_button"), "Read data file", icon = shiny::icon("file-import"))

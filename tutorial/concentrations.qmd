@@ -101,6 +101,6 @@ In the app, click in the figure to switch the view with ← / → (↑ / ↓ sti
   effect in the calibration, e.g. a calibration curve of one batch that differs from the others;
   compare the batches' curves in 4.5.
 - **A drift within a batch** (the trend slopes) that normalization did not remove points to a
-  compound that its internal standard does not follow well (see 3.8).
+  compound that its internal standard does not follow well (see 3.9).
 - **A high RSD% within a batch** means the compound is not measured precisely there, even if its
   mean is right.

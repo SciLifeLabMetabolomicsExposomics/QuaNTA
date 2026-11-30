@@ -35,7 +35,7 @@ tut_table(d)
   (`Sample`). A QC counted as a study sample, or a blank missing, means a wrong `File type` in the
   file.
 - **QC classes** are the QC materials; at least two replicates of a class are needed for the RSD%
-  in 3.8.
+  in 3.9.
 :::
 
 ## 2.2 Calibration levels

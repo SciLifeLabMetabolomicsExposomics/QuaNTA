@@ -34,7 +34,9 @@ run_progress_ui <- function(id) {
   shiny::div(
     id = id, class = "q-runbar", style = "display: none;",
     shiny::div(class = "q-runbar-fill", style = "width: 0%;"),
-    shiny::span(class = "q-runbar-text")
+    shiny::span(class = "q-runbar-text"),
+    # The same text in white, shown only over the filled part (www/quanta_ui.js)
+    shiny::span(class = "q-runbar-text q-runbar-text-on")
   )
 }
 
@@ -272,7 +274,7 @@ runScriptServer <- function(serverId, script_path, what, param_ids = NULL, data_
 #' @param norm_methods A reactive with the matrix IDs of the normalization methods to export
 #'   (e.g. `c("loess_norm", "raw")`)
 #' @param layout_args A reactive with the script arguments of the injections and their order
-#'   (`--keep_qc=...`, `--group_by_type=...`, ...; see scripts/export_data.R)
+#'   (`--keep_qc=...`, `--column_order=...`, ...; see scripts/export_data.R)
 #' @export
 runScriptServer2 <- function(serverId, script_path, what, param_ids = NULL, data_info, ws,
                              norm_methods, layout_args) {

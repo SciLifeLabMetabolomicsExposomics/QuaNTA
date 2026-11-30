@@ -33,7 +33,7 @@ tut_table(tibble::tibble(Option = unname(tut$method_labels[names(rsd)]), `Median
           height = "240px")
 ```
 
-Choose another method when, for example, 3.8 shows that it works clearly better for the compounds
+Choose another method when, for example, 3.9 shows that it works clearly better for the compounds
 you are most interested in.
 
 ## Reports
@@ -50,7 +50,7 @@ they document the processing.
 
 In the QC/QA report, click a figure with a compound list (e.g. 4.5 or 4.6) to use the arrow keys
 there: it gets a thin blue outline, and up / down go to the previous / next compound. Left / right
-switch the modes where a figure has two (4.5, 4.7, and the view in 3.11), otherwise they also go
+switch the modes where a figure has two (4.5, 4.7, and the view in 3.12), otherwise they also go
 through the compounds. Only the outlined figure reacts to the keys.
 
 ## Exported tables
@@ -62,21 +62,25 @@ ticked normalization method (and each of their sheets as a `.csv` file), ready t
 | File | Content |
 |---|---|
 | `….norm.xlsx` | normalized peak areas of all features (also non-targeted) |
-| `….norm_blk.xlsx` | the same after blank subtraction (never with the blanks) |
+| `….norm_blk.xlsx` | the same after blank subtraction (the blanks, when included, not blank-subtracted) |
 | `….conc.xlsx` | concentrations of the targeted compounds |
 | `….history.xlsx` | what the processing did with each feature and sample (see [Processing history](#processing-history)) |
 
 The options of the box choose the columns of the tables:
 
 - **Normalization methods**: one set of files per ticked method (`r tut$method_labels[[best]]` is ticked at first).
-- **Group per injection type** (ticked at first): the QCs together, the blanks together, the
-  calibration points together and each study sample group together. Drag the groups (shown as
-  columns) into the order you want: the leftmost is the first group of the table. At first: QCs,
-  the study sample groups, blanks, calibration points.
-- **Group per batch**: the batches one after the other, by injection order within each batch (with
-  the grouping above too: by type within each batch).
-- **Keep in the tables**: the QCs, blanks and calibration points (all ticked at first). The study
-  samples are always in the tables.
+- **Column order**:
+  - **Keep original** (chosen at first): the injections in the same order as in the input file.
+  - **Rearrange columns**: the injections in blocks, shown as columns next to the metadata; drag
+    them into the order you want (the leftmost is the first block of the table). At first: QCs,
+    the study sample groups, blanks, calibration points. Within a block, the injections are in
+    batch and injection order. The button in the lower left corner of a block splits an injection
+    type into its groups (its classes, e.g. the QC groups or the calibration levels); each group
+    can then be placed anywhere, and the button of a group joins them again. When the blocks do
+    not fit, the view scrolls sideways.
+- **Include**: the study samples, QCs, blanks and calibration points (all ticked at first). The ×
+  of a block leaves it out: a whole injection type, or only that group. When some groups of a type
+  are left out, its box is orange with "(✓)"; ticking the box again brings all its groups back.
 - **File formats**: Excel (`.xlsx`), CSV (one `.csv` file per sheet, without the *Legend* sheet),
   or both (both ticked at first).
 
@@ -118,6 +122,14 @@ tut_table(utils::head(body[!is.na(body$Chemical), ], 25), height = "380px")
   statistics, model and **Notes**, the full text of the note icons of table 4.1.
 - **Statistics** (minimum, maximum, average, median) use the measured values of the study samples
   only: values replaced by the LOD/LLOQ rules are left out.
+- **Blanks and calibration points** are never replaced: their values below the LOD/LLOQ (also those
+  that would be set to the LLOQ) are empty cells with *Replace values below the LOD/LLOQ* ticked,
+  and *n.d.* / *n.q.* without it.
+- **A compound without a valid curve in a batch** (neither the batch's own nor the global one) that
+  is exported in another batch: in *Full*, its values in that batch are *n.d.* (signal below the
+  LOD signal) or *n.q.* (otherwise), from the LOD signal and LLOQ of the batch, or the global ones.
+  Replaced, they are LLOQ / 4 and LLOQ / 2; without any LLOQ the cells stay empty, noted in the
+  processing history (*No LLOQ to impute with*).
 - **Coloured cells** in the sample columns are values that were replaced, are above the ULOQ, or
   are capped at the peak of a quadratic curve (the peak is given as "Capped upper conc" in the
   Slope column, "No cap" for quadratic curves without one); the last sheet, *Legend*, explains the

@@ -105,6 +105,11 @@ RUN cd /tmp/latex-smoketest && \
     test -s latex-smoketest.pdf && \
     rm -rf /tmp/latex-smoketest
 
+# The name and tag of this image (from the GitHub workflow), for the "Run locally" instructions of
+# the app (R/gdprNotice.R). Last, as it changes with every build: the layers above stay cached
+ARG QUANTA_IMAGE=""
+RUN echo "$QUANTA_IMAGE" > /srv/shiny-server/quanta_image.txt
+
 EXPOSE 3838
 
 CMD ["/usr/bin/shiny-server"]

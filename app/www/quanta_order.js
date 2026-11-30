@@ -41,6 +41,16 @@
     it.style.display = 'none';   // At once; the server draws the blocks again
     Shiny.setInputValue(box.getAttribute('data-remove'), { value: it.getAttribute('data-value'), n: Date.now() });
   });
+  // The split / join button of an item: sent to Shiny as the input named by the list's
+  // `data-split` ({value, n}); the server draws the blocks again
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('.q-order-split') : null;
+    if (!b) return;
+    var it = b.closest('.q-order-item'), box = b.closest('.q-order');
+    if (!it || !box || !box.getAttribute('data-split') || !window.Shiny) return;
+    e.preventDefault();
+    Shiny.setInputValue(box.getAttribute('data-split'), { value: it.getAttribute('data-value'), n: Date.now() });
+  });
   document.addEventListener('drop', function (e) {
     if (e.target && e.target.closest && e.target.closest('.q-order')) e.preventDefault();
   });

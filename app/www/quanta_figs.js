@@ -141,7 +141,7 @@
     });
   }
 
-  // 3.11: one feature in the blanks next to the QCs, study samples (and calibrants), with the
+  // 3.12: one feature in the blanks next to the QCs, study samples (and calibrants), with the
   // threshold of the blank filter. `d`: the samples (`smp`: g group, k category, i injection order,
   // n name, b batch), `colors` (group -> colour), `factor`, `used`, `y_lab`; `f`: the feature
   // (`name`, `r` removed, `y` its values, one per sample); `opts`: `view` ("groups" / "samples"),
@@ -208,7 +208,7 @@
     });
   }
 
-  // 3.8: the RSD% of the targeted compounds among the QC replicates under each method, a panel per
+  // 3.9: the RSD% of the targeted compounds among the QC replicates under each method, a panel per
   // QC group, each compound a line coloured by its method with the lowest RSD%. `d`: `methods`
   // (labels), `sign_colors`; `b`: the batch (`groups`, `comps`: name, `r` per group the RSD% per
   // method or null, `s` per group the lowest method, `z` per group the zeros left out, `n` per group)
@@ -236,7 +236,7 @@
             if (!r || c.s[gi] !== sg) return;
             var txt = "<b>" + esc(c.name) + "</b> (" + esc(g) + ")<br>" + d.methods.map(function (m, mi) {
               return esc(m) + ": " + (r[mi] === null ? "no RSD%" : r[mi].toFixed(1) + "%");
-            }).join("<br>") + (c.z && c.z[gi] ? "<br>Zeros left out: " + esc(c.z[gi]) + " of " + c.n[gi] : "") +
+            }).join("<br>") + (c.z && c.z[gi] ? "<br>Zeros left out: " + esc(c.z[gi]) + " / " + c.n[gi] : "") +
               "<br>Lowest: " + esc(sg.replace(/^\S+ /, ""));
             d.methods.forEach(function (m, mi) { if (r[mi] !== null) { x.push(m); y.push(r[mi]); t.push(txt); } });
             x.push(null); y.push(null); t.push(null);
@@ -302,9 +302,10 @@
     t.cells.forEach(function (c, k) {
       var j = 1;
       c[j++].textContent = finite(v[k]) ? (+v[k]).toFixed(2) : "";
-      c[j++].textContent = nUsed[k];
+      // "n / y": of the injections of the group
+      c[j++].textContent = nUsed[k] + " / " + r.n[k];
       if (hasZ) {
-        c[j].textContent = z[k] ? z[k] : "0";
+        c[j].textContent = (z[k] ? z[k] : "0") + " / " + r.n[k];
         c[j].style.color = z[k] ? "#B42318" : "";   // Zeros in red
         c[j].style.fontWeight = z[k] ? "600" : "";
         j++;

@@ -22,6 +22,11 @@
 ## ---- 1. Data file and project information ---------------------------------------------------
 input_file         <- "example_data/QuaNTA_example_ESIpos.zip"   # .txt / .csv / .xlsx, or .zip / .gz of one
 sheet              <- NULL     # For an .xlsx file with several sheets: the sheet name with the data
+# Data of other tools than MS-DIAL: a feature table and an injection table (.csv / .tsv / .txt /
+# .xlsx, or .zip / .gz of one), used instead of `input_file` when both are set; see the tutorial
+# page "Data of other tools", e.g. "example_data/generic_format/QuaNTA_example_features.csv"
+feature_table      <- NULL
+injection_table    <- NULL
 output_dir         <- "quanta_output"                              # Created if missing
 project_title      <- ""
 user               <- ""
@@ -65,7 +70,11 @@ processing <- list(
   weight              = "largestR2",              # "largestR2", "1", "1_div_x" or "1_div_x2"
   llox_method         = "pt_signal_mean_plus_sd", # "pt_signal_mean" or "pt_signal_mean_plus_sd"
   use_rsd20           = TRUE,    # The LLOQ level must also have an RSD% <= 20%
-  impute_llox         = TRUE     # Values below the LOD/LLOQ: LLOQ/4, LLOQ/2 (FALSE: n.d. / n.q.)
+  impute_llox         = TRUE,    # Values below the LOD/LLOQ: LLOQ/4, LLOQ/2 (FALSE: n.d. / n.q.)
+  # Closest RT normalization: IS groups (Comment IS\<group>) and IS (names) NOT used for the
+  # features outside their group, e.g. list("PFAS") and list("Atrazine-d5_IS"); empty: all used
+  closest_rt_excluded_groups = list(),
+  closest_rt_excluded_is     = list()
 )
 
 ## ---- 3. Steps and outputs -------------------------------------------------------------------
@@ -96,7 +105,13 @@ if (!is.null(parameters_file)) {
   if (!file.exists(parameters_file)) stop("Parameters file not found: ", parameters_file)
   pf <- settings$read_parameters_file(parameters_file)
   for (k in names(user_info)) if (!is.null(pf[[k]])) user_info[[k]] <- as.character(pf[[k]])
-  if (is.list(pf$processing)) processing <- utils::modifyList(processing, pf$processing)
+  if (is.list(pf$processing)) {
+    processing <- utils::modifyList(processing, pf$processing)
+    # Lists of names: replaced as a whole (`modifyList()` would merge them element by element)
+    for (k in c("closest_rt_excluded_groups", "closest_rt_excluded_is")) {
+      if (!is.null(pf$processing[[k]])) processing[[k]] <- as.list(unlist(pf$processing[[k]]))
+    }
+  }
   cat("Settings from", parameters_file, "\n")
 }
 
@@ -107,22 +122,30 @@ dirs <- vapply(dirs, function(d) { p <- file.path(out, d); dir.create(p, recursi
 
 # The data file, ready for reading in input/ (as in the app): a .zip / .gz unpacked, an .xlsx sheet
 # converted to text, text not separated by tabs (or in UTF-16, or with decimal commas) rewritten
-if (!file.exists(input_file)) stop("Data file not found: ", input_file)
-box::use(prep = projlib/input_file)
-prepared <- prep$prepare(abs_path(input_file), basename(input_file), dirs[["input"]], sheet = sheet)
-if (!is.null(prepared$sheets)) {
-  stop("The workbook has several sheets; set `sheet` to the one with the data: ",
-       paste0("\"", prepared$sheets, "\"", collapse = ", "))
+# The tables of other tools: read-msdial.R checks them and writes them as an MS-DIAL file into input/
+tables <- list(feature_table = "", injection_table = "")
+if (!is.null(feature_table) && !is.null(injection_table)) {
+  for (f in c(feature_table, injection_table)) if (!file.exists(f)) stop("Table not found: ", f)
+  tables <- list(feature_table = abs_path(feature_table), injection_table = abs_path(injection_table))
+  data_file <- file.path(dirs[["input"]], paste0(tools::file_path_sans_ext(basename(feature_table), compression = TRUE), ".txt"))
+} else {
+  if (!file.exists(input_file)) stop("Data file not found: ", input_file)
+  box::use(prep = projlib/input_file)
+  prepared <- prep$prepare(abs_path(input_file), basename(input_file), dirs[["input"]], sheet = sheet)
+  if (!is.null(prepared$sheets)) {
+    stop("The workbook has several sheets; set `sheet` to the one with the data: ",
+         paste0("\"", prepared$sheets, "\"", collapse = ", "))
+  }
+  if (length(prepared$notes) > 0) cat(paste0(prepared$notes, "\n"), sep = "")
+  data_file <- prepared$path
 }
-if (length(prepared$notes) > 0) cat(paste0(prepared$notes, "\n"), sep = "")
-data_file <- prepared$path
 
 # The parameters file of the scripts
 params_file <- file.path(out, "params.yml")
 yaml::write_yaml(c(user_info,
                    list(input_file = abs_path(data_file), intermediate_dir = dirs[["intermediate"]],
                         table_dir = dirs[["tables"]], report_dir = dirs[["report"]],
-                        dataset = basename(data_file), processing = processing)),
+                        dataset = basename(data_file), processing = processing), tables),
                  params_file)
 cat("Parameters file written:", params_file, "\n")
 Sys.setenv(QUANTA_PARAMS_FILE = params_file, R_BOX_PATH = app_dir, APP_ROOT = app_dir)

@@ -21,7 +21,7 @@ help_popup_content <- function(on_serve = FALSE) {
       # Published from tutorial/ to GitHub Pages (.github/workflows/tutorial.yml)
       help_link("QuaNTA tutorial", "https://SciLifeLabMetabolomicsExposomics.github.io/QuaNTA/"), br(),
       help_link("QuaNTA github repo", "https://github.com/SciLifeLabMetabolomicsExposomics/QuaNTA"), br(),
-      help_link("QuaNTA example data download",
+      help_link("QuaNTA example data",
                 "https://github.com/SciLifeLabMetabolomicsExposomics/QuaNTA/tree/main/example_data"), br(),
       help_link("QuaNTA preprint", "https://www.preprint.com")
     ),
@@ -63,6 +63,13 @@ help_popup_content <- function(on_serve = FALSE) {
                        "outlier samples have more than 20% of the internal",
                        "standards beyond 3 SD (log scale, of their non-zero values) or missing (zero).")
       )
+    ),
+    # Running QuaNTA on one's own computer: the same text as "Run locally" of the GDPR popup
+    # (R/gdprNotice.R)
+    shiny::tags$details(
+      style = "font-size: .85em;",
+      shiny::tags$summary("Run QuaNTA on your own computer (Docker)"),
+      shiny::HTML(local_run_html())
     )
   )
 }
@@ -90,17 +97,7 @@ helpPopupUI <- function(uiId) {
       style = "font-size: 1.5rem; padding: 0 12px;"
     ),
     shiny::tags$style(shiny::HTML("
-      /* Vertically center the popup (Bootstrap's `modal-dialog-centered`) */
-      #shiny-modal .modal-dialog {
-        display: flex;
-        align-items: center;
-        min-height: calc(100% - 3.5rem);
-      }
-      /* The About popup: ~40% of the window width (at least 360px, at most 90% on small screens) */
-      #shiny-modal .modal-dialog:has(.quanta-help) {
-        max-width: none;
-        width: max(40vw, min(360px, 90vw));
-      }
+      /* The About popup: its width and position below the header (as all popups) are in www/quanta.css */
       /* Text and links scale with the window width */
       .quanta-help {
         font-size: clamp(1rem, 1.15vw, 1.5rem);

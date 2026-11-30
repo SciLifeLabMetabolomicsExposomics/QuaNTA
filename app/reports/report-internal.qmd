@@ -34,8 +34,8 @@ execute:
   - internal-norm-method.qmd: one section per normalization method (`NORM_M`)
   The layout follows the quality control reports of MeTaQuaC (see References).
   Section numbers are written in the headings: chapters 2-4 follow the pages of the app, and a
-  table or figure that is also in the app has the app's number (e.g. 3.8); sections only in this
-  report are numbered under the related one (e.g. 3.8.1) or in chapters 1 and 5.
+  table or figure that is also in the app has the app's number (e.g. 3.9); sections only in this
+  report are numbered under the related one (e.g. 3.9.1) or in chapters 1 and 5.
 -->
 
 ```{r}
@@ -147,7 +147,7 @@ chapters_dir <- file.path(app_root, "reports", "chapters")
       if (Object.keys(upd).length) Plotly.relayout(el, upd);
     });
   }, 1000);
-  // The arrow keys of the viewers (3.5, 3.8, 3.11, 4.5, 4.6, 4.7): only the viewer clicked last
+  // The arrow keys of the viewers (3.5, 3.9, 3.12, 4.5, 4.6, 4.7): only the viewer clicked last
   // answers them (outlined, `.q-keys.q-active`), each with its own keys (registered by the viewer:
   // `QuantaActive.register(element, function (key) { ...; return handled; })`). A click outside
   // all viewers makes none active. Left / right in a text field move its cursor.
@@ -166,14 +166,23 @@ chapters_dir <- file.path(app_root, "reports", "chapters")
       if (!active || !active._qKeys || active.offsetParent === null) return;
       if (e.ctrlKey || e.altKey || e.metaKey) return;
       var t = e.target, text = t && t.matches && t.matches('input[type=search], input[type=text], textarea');
-      // G: the other curve of the compound in 4.5 (only that viewer has `_qG`)
-      if ((e.key === 'g' || e.key === 'G') && !text) { if (active._qG && active._qG()) e.preventDefault(); return; }
+      // G: the global curve in 4.5 while the key is held down (only that viewer has `_qG`)
+      if ((e.key === 'g' || e.key === 'G') && !text) {
+        if (e.repeat) { if (gHeld) e.preventDefault(); return; }
+        if (active._qG && active._qG(true)) { gHeld = active; e.preventDefault(); }
+        return;
+      }
       // S: signal or concentration in 4.7 (only that viewer has `_qS`)
       if ((e.key === 's' || e.key === 'S') && !text) { if (active._qS && active._qS()) e.preventDefault(); return; }
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.key) < 0) return;
       if (text && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
       if (active._qKeys(e.key)) e.preventDefault();
     });
+    // G released, or the window left while it is held: the viewer back to its batch
+    var gHeld = null;
+    function releaseG() { if (gHeld) { gHeld._qG(false); gHeld = null; } }
+    document.addEventListener('keyup', function (e) { if (e.key === 'g' || e.key === 'G') releaseG(); });
+    window.addEventListener('blur', releaseG);
     return {
       register: function (el, handler) {
         el.classList.add('q-keys');
@@ -652,7 +661,7 @@ is_out <- tr[["is outlier sample"]]
 n_out <- tr[["number of outlier internal std. per sample"]]
 # Outliers removed (option on), or only found and listed (off). Older processed data: listed only when removed
 OUT_REMOVED <- !isFALSE(tr[["outliers removed"]])
-# Processed per batch with several batches: the RSD% also per batch (3.1, 3.2, 3.8, 3.9)
+# Processed per batch with several batches: the RSD% also per batch (3.1, 3.2, 3.9, 3.10)
 BY_BATCH <- isTRUE(tr[["qc rsd by batch"]])
 is_batch <- as.character(SumExp::col_df(is0)$batch_id)
 is_tbl <- SumExp::row_df(is0) |>
@@ -669,7 +678,8 @@ is_cols <- function(d) {
   out <- transmute(d, `Internal standard` = feature_name, `Avg RT [min]` = round(.rt, 2),
                    `Avg m/z` = round(mz, 5), `RSD% (raw, all samples)` = round(rsd, 1))
   if (!is.null(batch_rsd_cols) && nrow(d) == nrow(is_tbl)) out <- bind_cols(out, as_tibble(batch_rsd_cols))
-  mutate(out, `Zero values` = d$zeros)
+  # "n / y" (as in the app)
+  mutate(out, `Zero values` = paste0(d$zeros, " / ", ncol(is0), " (", round(100 * d$zeros / ncol(is0), 1), "%)"))
 }
 # After removing failed IS and outlier samples (used for the RSD% below)
 is_clean <- is0[!is_failed, if (is.null(is_out) || !OUT_REMOVED) TRUE else !is_out]
@@ -708,7 +718,8 @@ grp_rsd <- function(grouping, key, keep = TRUE, batch = "All") {
     n_zero <- unname(rowSums(is.na(vals) | vals <= 0))
     n_used <- if (BY_BATCH) sum(cols) - n_zero else rep(sum(cols), length(n_zero))
     tibble(`Internal standard` = SumExp::row_df(is_clean)$feature_name, Batch = batch, Grouping = grouping,
-           Group = k, n = n_used, `n zeros` = n_zero, `RSD%` = rsd,
+           # "n / y": of the injections of the group (as in the app)
+           Group = k, n = paste0(n_used, " / ", sum(cols)), `n zeros` = paste0(n_zero, " / ", sum(cols)), `RSD%` = rsd,
            Note = dplyr::case_when(
              sum(cols) < 2 ~ paste0("Too few samples (n = ", sum(cols), "): RSD% needs at least 2"),
              n_used < 2 ~ paste0("Too few values above 0 (n = ", n_used, "): RSD% needs at least 2"),
@@ -852,12 +863,22 @@ if (length(vis_rows) == 0) {
   if (length(vis_rows) > 1) cat("::: {.panel-tabset}\n\n")
   for (VIS_I in vis_rows) cat(knitr::knit_child(file.path(chapters_dir, "internal-vis.qmd"), quiet = TRUE))
   if (length(vis_rows) > 1) cat(":::\n\n")
-  # RSD% table of the vIS
+}
+```
+
+## 3.7 RSD% of the volumetric internal standards
+
+```{r}
+#| results: asis
+# RSD% table of the vIS (all samples: not those of the plot in 3.6)
+if (length(vis_rows) == 0) {
+  cat('<p class="note-line">No volumetric internal standards in this dataset.</p>\n\n')
+} else {
   cat(knitr::knit_child(file.path(chapters_dir, "internal-vis-rsd.qmd"), quiet = TRUE))
 }
 ```
 
-## 3.7 Internal standards over the sequence
+## 3.8 Internal standards over the sequence
 
 The internal standards (IS) of each sample in injection order, stacked: switch the colours between
 sample group, batch and the contribution of each IS, and the values between raw and normalized. The
@@ -1030,7 +1051,7 @@ pca_group_text <- paste(
 )
 ```
 
-## 3.8 Comparison of normalization methods
+## 3.9 Comparison of normalization methods
 
 ```{r}
 #| results: asis
@@ -1071,7 +1092,7 @@ if (!is.null(rsd_df)) {
   rsd_df <- rsd_df |> left_join(select(feat, feature_id, feature_name), by = "feature_id") |>
     mutate(method = factor(method, levels = method_label))
 }
-# Per compound, QC group (and batch): the table of 3.9 and the viewer of 3.8
+# Per compound, QC group (and batch): the table of 3.10 and the viewer of 3.9
 rsd_cmp_all <- if (!is.null(qc_long) && has_qc_rep && nrow(norm_se) > 0) {
   purrr::map_dfr(qc_batches, function(b) {
     show$qc_rsd_of_batch(qc_long, b, labs_m)$df |>
@@ -1137,7 +1158,7 @@ if (!show$has_enough_qc(norm_all)) note(show$not_enough_qc_msg) else if (nrow(no
 
 ```{r}
 #| results: asis
-# One section per normalization method in the data (3.8.1, 3.8.2, ...)
+# One section per normalization method in the data (3.9.1, 3.9.2, ...)
 norm_methods <- intersect(c("closest_norm", "loess_norm", "mvis_norm"), names(method_label))
 for (NORM_K in seq_along(norm_methods)) {
   NORM_M <- norm_methods[NORM_K]
@@ -1145,7 +1166,7 @@ for (NORM_K in seq_along(norm_methods)) {
 }
 ```
 
-## 3.9 RSD% values
+## 3.10 RSD% values
 
 The QC RSD% of each targeted compound under each method in each QC group`r if (BY_BATCH) ", for all batches pooled and for each batch (filter the *Batch* column)"`,
 after the blank filter and blank subtraction, without zero values. *n*: the QC injections; *Zeros*:
@@ -1166,7 +1187,7 @@ if (!has_qc_rep) note(NO_QC) else if (is.null(rsd_df)) note(NO_TCOMP) else if (!
 }
 ```
 
-## 3.10 Removed targeted compounds
+## 3.11 Removed targeted compounds
 
 Targeted compounds removed by the blank filter and, when selected, by the QC RSD% filter
 (thresholds as discussed by @broadhurst2018). The non-targeted features removed are only counted.
@@ -1178,7 +1199,7 @@ other_txt <- if (n_other > 0) paste0(" ", n_other, " non-targeted features were 
 if (is.null(rem_m) || !any(rem_m$targeted)) {
   note(paste0("No targeted compounds were removed for this normalization method.", other_txt))
 } else {
-  # The count line of the app (3.10)
+  # The count line of the app (3.11)
   note(paste0(sum(rem_m$targeted), " targeted compound(s) removed",
               if (n_other > 0) paste0("; also ", n_other, " non-targeted features (not listed)"), "."))
   rem_m |> filter(targeted) |>
@@ -1189,7 +1210,7 @@ if (is.null(rem_m) || !any(rem_m$targeted)) {
 }
 ```
 
-## 3.11 Blanks compared to samples
+## 3.12 Blanks compared to samples
 
 One targeted compound at a time in the (method) blanks, in red, next to the QCs, study samples and
 calibrants, `r method_label[MAT]` values before blank filtering and blank subtraction. The dashed line is the threshold of the
@@ -1197,7 +1218,7 @@ blank filter: a feature is kept when its `r if (identical(tr$params$blank_filter
 in the study samples (QCs and calibrants do not count) is above `r tr$blank_filter_factor %||% 5` × its mean in the blanks (on blanks and QC samples in
 metabolomics, see @broadhurst2018); internal standards are not filtered. Search, and switch between a bar per group (mean ± SD, samples as
 points) and a bar per sample along the injection order. This report shows the targeted compounds only
-(all features would make the report very large); the app (3.11) shows all features, also the
+(all features would make the report very large); the app (3.12) shows all features, also the
 non-targeted ones and the internal standards.
 
 ```{r}
@@ -1207,7 +1228,7 @@ if (!any(util$ctrl_smpl_cat(norm_b) == "Blank")) {
   note("No blank samples in this dataset.")
 } else if (!any(util$is_targeted_feature(norm_b))) {
   note(paste("No targeted (Quant) compounds in this dataset, so there is no interactive plot here: the",
-             "report shows the targeted compounds only. The app (3.11) shows the blanks of all features."))
+             "report shows the targeted compounds only. The app (3.12) shows the blanks of all features."))
 } else {
   rd_b <- SumExp::row_df(norm_b)
   type_b <- dplyr::case_when(
@@ -1359,7 +1380,7 @@ window.addEventListener('load', function () {
     if (v === null || v === undefined) return '–';
     return Math.abs(+v) >= 1000 ? (+v).toExponential(3).toUpperCase() : String(+(+v).toPrecision(4));
   };
-  // Scientific notation (peak areas in 3.5 and 3.7, as in the app), e.g. 1.234E+6
+  // Scientific notation (peak areas in 3.5 and 3.8, as in the app), e.g. 1.234E+6
   var sci = function (v) { return v === null || v === undefined ? '–' : (+v).toExponential(3).toUpperCase(); };
   var who = function (s) { return '<b>' + S.n[s] + '</b><br>' + S.c[s] + ' · batch ' + S.b[s] + ' · inj. ' + S.i[s]; };
   var font = { family: 'Lato, Segoe UI, sans-serif' };
@@ -1541,7 +1562,7 @@ window.addEventListener('load', function () {
     fillB(); drawB();
   }
 
-  // ---- Comparison of normalization methods (3.8): one compound's QC RSD% per method, a panel per
+  // ---- Comparison of normalization methods (3.9): one compound's QC RSD% per method, a panel per
   //      QC group, in the colour of its lowest method; all other compounds as grey lines behind ----
   var R = window.RSDVIEW;
   if (R && document.getElementById('rsdv')) {

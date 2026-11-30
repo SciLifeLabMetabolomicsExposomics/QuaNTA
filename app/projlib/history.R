@@ -138,7 +138,7 @@ feature_history <- function(tr, lst_proc = NULL) {
     # Calibration: a column per batch
     cal <- lst_proc[[util$mat_id_of_blank_subtracted(m)]]
     ev_cal <- of_step("Calibration")
-    notes_ev <- ev_cal[ev_cal$event %in% c("Full calibration range used", "Above the linear range"), ]
+    notes_ev <- ev_cal[ev_cal$event %in% c("Full calibration range used", "Above the linear range", "No LLOQ to impute with"), ]
     exported <- rep(FALSE, length(ids))
     for (b in names(cal)) {
       concn <- cal[[b]]$concn

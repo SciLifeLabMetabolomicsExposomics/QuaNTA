@@ -57,6 +57,32 @@ read_parameters_file <- function(path) {
   p
 }
 
+#' The IS groups and IS left out of Closest RT normalization outside their groups
+#'
+#' From the `processing:` section of the parameters file: `closest_rt_excluded_groups` (group
+#' labels, the text after `IS\` in the Comment column) and `closest_rt_excluded_is` (IS names).
+#' Anything missing, empty or not text is ignored (nothing left out); names that are not in the
+#' data are ignored later.
+#'
+#' @param file The parameters file
+#' @returns A list of `groups` and `is` (character vectors)
+#' @export
+closest_rt_exclusions <- function(file = Sys.getenv("QUANTA_PARAMS_FILE", unset = "params.yml")) {
+  p <- tryCatch(if (file.exists(file)) read_parameters_file(file)[["processing"]], error = function(e) NULL)
+  get <- function(id) {
+    v <- if (is.list(p)) unlist(p[[id]], use.names = FALSE) else NULL
+    v <- as.character(v[!is.na(v)])
+    unique(v[nzchar(v)])
+  }
+  out <- list(groups = get("closest_rt_excluded_groups"), is = get("closest_rt_excluded_is"))
+  if (length(out$groups) + length(out$is) > 0) {
+    cat("Closest RT: left out outside their groups: ",
+        paste(c(if (length(out$groups)) paste("groups", paste(out$groups, collapse = ", ")),
+                if (length(out$is)) paste("IS", paste(out$is, collapse = ", "))), collapse = "; "), "\n", sep = "")
+  }
+  out
+}
+
 #' Whether a value is valid for option `i` of [processing_options]
 #' @export
 is_valid_value <- function(i, v) {
