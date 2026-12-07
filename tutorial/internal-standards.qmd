@@ -63,12 +63,14 @@ tut_table(d[, -6]) |>
 prep <- show$is_rsd_by_group(is_se)
 ```
 The RSD% of the raw peak areas of one IS (here **`r colnames(prep$rsd)[i_sel]`**) within each QC
-group and each sample class, with the number of samples. The QC groups are replicates of the same
-material, so their RSD% shows the technical variation alone.
+group and each sample class. *n* is the number of injections of the group; the zero values (the IS
+was not found) are included in the RSD%, and *n zeros* gives their number. The QC groups are
+replicates of the same material, so their RSD% shows the technical variation alone.
 ```{r}
 #| label: table-3-2
 rsd <- prep$rsd[, i_sel]
 tut_table(tibble::tibble(Group = rownames(prep$rsd), `RSD%` = round(rsd, 2), n = prep$n,
+                         `n zeros` = paste0(prep$zeros[, i_sel], " / ", prep$n),
                          Note = dplyr::case_when(prep$n < 2 ~ "Too few samples: RSD% needs at least 2",
                                                  !is.finite(rsd) ~ "Not computable: all values 0 or missing",
                                                  TRUE ~ "")),
@@ -121,7 +123,7 @@ normalize the others. Failed IS are removed before normalization. Here
 zeros <- proc$count_zeros_per_feature(is_se[["raw"]])
 n <- ncol(is_se)
 tut_table(tibble::tibble(`Internal standard` = is_rd$feature_name, `RT [min]` = round(is_rd$.rt, 2),
-                         `Zero values` = paste0(zeros, " of ", n, " (", round(100 * zeros / n, 1), "%)"))[failed, ])
+                         `Zero values` = paste0(zeros, " / ", n, " (", round(100 * zeros / n, 1), "%)"))[failed, ])
 ```
 
 

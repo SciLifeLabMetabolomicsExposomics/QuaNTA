@@ -2,16 +2,15 @@
 title: "QuaNTA tutorial"
 ---
 
-QuaNTA (Quantitative & Nontargeted Analysis) turns an MS-DIAL alignment file into quality-checked,
-normalized and calibrated data, with reports and exported tables. This tutorial walks through how
-to structure your data, upload your data and how to interpret the app's results one figure at a time:
-what each figure shows, how to read it, and what to do when something looks wrong.
+QuaNTA (Quantitative & Nontargeted Analysis) processes any LC-MS or GC-MS data
+into quality-checkable, normalized and calibrated data, with reports and exported tables.
+This tutorial walks you through how to structure your data, upload it and how to interpret
+the app's results one figure at a time: what each figure shows and some suggestions on what to do when something looks wrong.
 
 All figures here are made by QuaNTA itself from the synthetic example dataset in
 [`example_data/`](https://github.com/Exposomics-SciLifeLab/QuaNTA/tree/main/example_data), processed
 with the app's default settings, so they look and behave like the figures in the app. They are
-interactive: hover over points for details, click legend entries to hide or show groups, and drag to
-zoom (double-click to zoom out).
+interactive in the same way they are when using real data within the app.
 
 ## Try it yourself
 

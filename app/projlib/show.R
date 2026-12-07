@@ -990,7 +990,8 @@ batch_globe_svg <- function(col) sprintf(
 #' removed before calibration at the end, with grey dots
 #'
 #' @inheritParams page4_data
-#' @returns A data frame of `Chemical Name`, `Calibration per batch` (HTML) and `is_removed`
+#' @returns A data frame of `Chemical Name`, `DF%` and `Q%` (of the study samples of all batches,
+#'   as text: "-" without), `Calibration per batch` (HTML) and `is_removed`
 #' @export
 page4_batch_status <- function(lst, tr, m) {
   bs <- names(lst)
@@ -1022,13 +1023,23 @@ page4_batch_status <- function(lst, tr, m) {
       dot("ok", k, "its own curve")
     }, ""), collapse = "")
   }, "")
-  out <- tibble::tibble("Chemical Name" = unname(nms[ids]), "Calibration per batch" = unname(cells), is_removed = FALSE)
+  # DF% and Q% over the study samples of all batches, as in the summary sheet of the export
+  box::use(msdial = ./msdial)
+  cnt <- dplyr::bind_rows(lapply(unname(lst), \(x) msdial$detection_counts(x$concn))) |>
+    dplyr::summarise(dplyr::across(c(n_det, n_quant, n_samples), sum), .by = chem_id)
+  at <- match(ids, cnt$chem_id)
+  perc <- function(n) {
+    v <- round(100 * n[at] / cnt$n_samples[at], 1)
+    ifelse(is.na(v), "-", as.character(v))
+  }
+  out <- tibble::tibble("Chemical Name" = unname(nms[ids]), "DF%" = perc(cnt$n_det), "Q%" = perc(cnt$n_quant),
+                        "Calibration per batch" = unname(cells), is_removed = FALSE)
   rem <- page4_removed(tr, m)
   if (nrow(rem) > 0) {
     grey <- vapply(seq_len(nrow(rem)), function(i) paste(vapply(seq_along(bs), \(k) dot("removed", k, rem$note[i]), ""),
                                                          collapse = ""), "")
-    out <- dplyr::bind_rows(out, tibble::tibble("Chemical Name" = rem$feature_name, "Calibration per batch" = grey,
-                                                is_removed = TRUE))
+    out <- dplyr::bind_rows(out, tibble::tibble("Chemical Name" = rem$feature_name, "DF%" = "-", "Q%" = "-",
+                                                "Calibration per batch" = grey, is_removed = TRUE))
   }
   as.data.frame(out, check.names = FALSE)
 }
@@ -1623,7 +1634,7 @@ plotly_vis_bars <- function(y, smp, name, colour_by = c("group", "batch"), switc
   plotly::layout(p, title = list(text = name, x = 0.02), barmode = "stack",
                  bargap = 0, hovermode = "closest", font = list(family = "Lato"),
                  xaxis = list(title = "Injection order"),
-                 yaxis = list(title = paste("Peak area,", name), exponentformat = "E", hoverformat = ".3e"),
+                 yaxis = list(title = paste("Raw peak area,", name), exponentformat = "E", hoverformat = ".3e"),
                  legend = list(orientation = "v", x = 1.02, y = 1), updatemenus = menus,
                  margin = list(t = if (switchable) 70 else 50))
 }
@@ -1658,7 +1669,7 @@ imputed_kind <- function(conc, lloq, cap = NA_real_) {
   factor(kind, levels = names(imputed_colors))
 }
 
-#' Interactive plot of one feature in the blanks compared to the other sample groups (QC/QA)
+#' Interactive plot of one feature in the blanks compared to the other sample groups (QA/QC)
 #'
 #' Two views: `"groups"`, a bar per sample group (mean, with the SD as error bar) and the samples
 #' as points; `"samples"`, a bar per sample along the injection order. Both show the threshold
@@ -1992,10 +2003,10 @@ qc_rsd_batches <- function(long) {
 is_rsd_by_batch <- function(is_se, by_batch = FALSE) {
   b <- as.character(SumExp::col_df(is_se)$batch_id)
   by_batch <- by_batch && length(unique(b)) > 1
-  # Processed per batch: without the zero values (as all RSD% of page 3 then)
-  out <- list(Global = is_rsd_by_group(is_se, exclude_zero = by_batch))
+  # The zero values always count (also processed per batch): only shown in table 3.2
+  out <- list(Global = is_rsd_by_group(is_se))
   if (by_batch) {
-    for (bb in unique(b)) out[[bb]] <- is_rsd_by_group(is_se[, b == bb], exclude_zero = TRUE)
+    for (bb in unique(b)) out[[bb]] <- is_rsd_by_group(is_se[, b == bb])
   }
   out
 }

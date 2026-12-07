@@ -21,21 +21,36 @@ study_long |> count(status) |> mutate(share = n / sum(n)) |>
 
 ### Per compound (heatmap)
 
+Compounds in rows, split by their quant group (Comment `Quant\<group>`): first *Other* (no group,
+or a group with a single IS), then each group with two or more IS; within each part sorted by the
+share of *Valid*.
+
 ```{r}
-#| fig-height: 5.5
-#| fig-width: 16
-ord <- study_long |> group_by(feature_name) |> summarise(v = mean(status == "Valid")) |>
-  arrange(desc(v)) |> pull(feature_name)
-p_heat <- study_long |> count(feature_name, status, .drop = FALSE) |>
-  group_by(feature_name) |> mutate(pct = 100 * n / sum(n)) |> ungroup() |>
-  mutate(feature_name = factor(feature_name, levels = ord),
-         txt = paste0(feature_name, "<br>", status, ": ", round(pct, 1), "%")) |>
-  ggplot(aes(x = feature_name, y = status, fill = pct, text = txt)) +
+#| fig-width: 10
+# The quant group of each compound, and the groups with 2 or more IS (as the Closest RT popup)
+std_type <- as.character(SumExp::row_df(raw)$.std_type)
+is_grp <- sub("^IS\\\\", "", std_type[grepl("^IS\\\\", std_type)])
+multi <- sort(names(which(table(is_grp) > 1)))
+grp_of <- stats::setNames(ifelse(grepl("^Quant\\\\", std_type), sub("^Quant\\\\", "", std_type), NA_character_),
+                          rownames(raw))
+heat <- study_long |> count(.row_id, status, .drop = FALSE) |>
+  group_by(.row_id) |> mutate(pct = 100 * n / sum(n)) |> ungroup() |>
+  left_join(distinct(study_long, .row_id, feature_name), by = ".row_id") |>
+  mutate(panel = ifelse(unname(grp_of[.row_id]) %in% multi, unname(grp_of[.row_id]), "Other"),
+         txt = paste0(feature_name, "<br>", status, ": ", round(pct, 1), "%"))
+# Rows from the top: per part a title row (empty: a small gap), then its compounds by share Valid
+ord <- heat |> filter(status == "Valid") |> arrange(desc(pct), feature_name)
+panels <- intersect(c("Other", multi), unique(ord$panel))
+rows <- if (length(panels) < 2) ord$feature_name else
+  unlist(lapply(panels, function(p) c(paste0("<b>", p, "</b>"), ord$feature_name[ord$panel == p])))
+heat$y <- factor(heat$feature_name, levels = rev(unique(rows)))
+p_heat <- ggplot(heat, aes(x = status, y = y, fill = pct, text = txt)) +
   geom_tile() +
   scale_fill_viridis_c(name = "% of samples", na.value = "white") +
+  scale_y_discrete(drop = FALSE) +   # The title rows too
   labs(x = NULL, y = NULL) +
-  theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = .5, size = 7))
-plotly::ggplotly(p_heat, tooltip = "text", height = 520)
+  theme(axis.text.x = element_text(angle = 30, hjust = 1), axis.text.y = element_text(size = 7))
+plotly::ggplotly(p_heat, tooltip = "text", height = max(420, 14 * nlevels(heat$y) + 160))
 ```
 
 ### Per compound (table)

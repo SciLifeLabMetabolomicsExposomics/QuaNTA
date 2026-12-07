@@ -12,11 +12,13 @@ cd <- SumExp::col_df(raw)
 rd <- SumExp::row_df(raw)
 ```
 
-**Data overview** is available as the file is read and gives an overview of what is in the data.
+**Data overview** is available as soon as the data is read (an MS-DIAL file or the two tables of
+other tools) and gives an overview of what is in the data.
 Can be used to double check that the data was formatted by the app according to your wishes.
 
 ## 2.1 Samples by category
-Every sample by its category (from the `File type` row) and class. The calibration samples are
+Every injection by its category (from `File type`: a row of the MS-DIAL file, or a column of the
+injection table) and class. The calibration samples are
 counted together here; their levels are in 2.2.
 
 ```{r}
@@ -33,14 +35,14 @@ tut_table(d)
 ::: {.callout-tip}
 - **Check the categories**: blanks, calibration samples (`CalCurve`), QCs and study samples
   (`Sample`). A QC counted as a study sample, or a blank missing, means a wrong `File type` in the
-  file.
+  input.
 - **QC classes** are the QC materials; at least two replicates of a class are needed for the RSD%
   in 3.9.
 :::
 
 ## 2.2 Calibration levels
 The number of calibration samples per concentration level (read from the names, e.g. `Cal0-5` =
-0.5), per batch and in total.
+0.5, or from the `Concentration` column of the injection table), per batch and in total.
 
 ```{r}
 #| label: table-2-2
@@ -110,7 +112,7 @@ show$plotly_binned_hist(rd$mz, binwidth = 0.5, x_title = "m/z")
 
 
 ## 2.6 Distribution of intensities
-All raw peak areas of all features and samples: in linear scale (left) and in log scale (right,
+All raw peak areas of all features and injections: in linear scale (left) and in log scale (right,
 positive values only). The note tells how many values are zero or missing.
 
 ```{r}

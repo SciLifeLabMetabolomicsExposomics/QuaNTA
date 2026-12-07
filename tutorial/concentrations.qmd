@@ -12,9 +12,10 @@ mat_id <- util$mat_id_of_blank_subtracted("loess_norm")   # The app's default ("
 lst <- tut$proc[[mat_id]]
 batch <- lst[[1]]
 rd <- SumExp::row_df(batch$concn)
-# A compound quantified in the samples, with some values below the LLOQ (to show the LOD/LLOQ rules)
+# A compound quantified in the samples, with some values below the LLOQ (to show the LOD/LLOQ rules;
+# without replacing, these have no value)
 ok <- which(rd$has_proper_range %in% TRUE & rd$to_export %in% TRUE)
-below <- vapply(ok, function(i) sum(batch$concn[["conc"]][i, ] < rd$lloq[i], na.rm = TRUE), 0)
+below <- vapply(ok, function(i) { v <- batch$concn[["conc"]][i, ]; sum(is.na(v) | v < rd$lloq[i]) }, 0)
 fid <- rownames(rd)[ok[which.max(below > 0 & below < ncol(batch$concn) / 2)]]
 in_log <- isTRUE(tr$params$log_calibration)
 cap <- if ("conc_cap" %in% names(rd)) rd[fid, "conc_cap"] else NA_real_   # Peak of a quadratic curve
@@ -39,8 +40,15 @@ show$plotly_conc_by_class(conc = df1$conc, lloq = df1$lloq, cats = as.character(
                           log = in_log, flag = flag, cap = cap)
 ```
 
-A box per class (QCs, study groups, blanks) with the samples as points. The colour of a point tells
-whether its value was **measured** or **replaced** by the LOD/LLOQ rules:
+A box per class (QCs, study groups, blanks) with the samples as points. By default (processing
+option *Replace values below the LOD/LLOQ* unticked), values below the LOD and the LLOQ have no
+number: they are reported as *n.d.* (not detected) and *n.q.* (not quantified) and left out of the
+plots and statistics. The line under the title gives the **DF%** (detected: at or above the LOD) and
+the **Q%** (measured: at or above the LLOQ) of the samples. Use the **Linear / Log** buttons for the
+scale.
+
+With the option ticked, the colour of a point tells whether its value was **measured** or
+**replaced** by the LOD/LLOQ rules:
 
 | Point | Signal of the sample | Value |
 |---|---|---|
@@ -50,17 +58,14 @@ whether its value was **measured** or **replaced** by the LOD/LLOQ rules:
 | blue: *Set to LLOQ* | at or above the LLOQ level, but calculated below the LLOQ | the LLOQ |
 | beige-grey: *Capped* | at or above the peak of a quadratic curve that bends down | the concentration of the peak (the real one is higher) |
 
-With the processing option *Replace values below the LOD/LLOQ* unticked, the red and orange values
-have no number: they are reported as *n.d.* (not detected) and *n.q.* (not quantified), left out
-of the plots and statistics, and their number is given under the title. Use the **Linear / Log**
-buttons for the scale.
+Without replacing, the blue (*Set to LLOQ*) and beige-grey (*Capped*) points are shown the same way.
 
 **How to read it**
 
 - **Differences between the study groups** are what you are after; the QCs should be tight.
-- **Many replaced values** in a group mean the compound is mostly below the LLOQ there; its
-  average is then driven by the replacement values, so look at the measured values only (the
-  exported statistics and report 4.6.1 use measured values only).
+- **A low Q%**, or many replaced values in a group, means the compound is mostly below the LLOQ
+  there; with replacing, its average is then driven by the replacement values, so look at the
+  measured values only (the exported statistics and report 4.6.1 use measured values only).
 
 ## 4.7 QC samples
 
@@ -71,7 +76,8 @@ show$qc_conc_html("qc-figure", show$conc_figs_data(lst), compound = fid, script_
 ```
 
 The compound in the QC samples of **all batches**, as its **signal** (first) or its
-**concentration**; switch with the buttons above the plot (in the app also with the key S). The
+**concentration**; switch with the buttons above the plot (in the app also with the key S, shown as [S] next to
+them). The
 signal is what the concentrations are calculated from: normalized and blank-subtracted, but without
 the calibration of each batch, so it shows how well the measurement and the normalization hold
 over the run; QCs with a signal of 0 (at most the blank) are left out and counted under the title.
@@ -85,7 +91,8 @@ views:
   (30% if that filter is not used) and red outside it; the batches are shaded and the purple line
   is the trend (a moving mean within each batch).
 - **Per batch**: the QC values of each batch with their mean ± SD and RSD% (red above 15%); the
-  dashed line is the mean of all batches. **Linear / Log** switch the scale.
+  dashed lines are the means of all batches, one per QC group, with their values in the legend
+  *Dashed lines* under the plot. **Linear / Log** switch the scale.
 
 The line under the buttons says whether the QC RSD% filter was used (its limit is then the green
 band) or not (the band is for reading only). The RSD% is relative (SD / mean): the same RSD% is a

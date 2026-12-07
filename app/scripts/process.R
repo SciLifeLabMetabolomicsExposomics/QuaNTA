@@ -8,7 +8,7 @@
 option_list <- rlang::list2(
   optparse::make_option(
     c("--optimize_cal_points"),
-    type = "logical", default = FALSE,
+    type = "logical", default = TRUE,
     help = "Optimize cal curves to exclude points outside sample range [default: %default]"
   ),
   optparse::make_option(
@@ -27,7 +27,7 @@ option_list <- rlang::list2(
   ),
   optparse::make_option(
     c("--rm_outlier_scope"),
-    type = "character", default = "all",
+    type = "character", default = "no_calib",
     help = paste(
       "Samples that can be removed as outliers: `all` injections, or `no_calib` (all but the",
       "calibration samples, which are always kept) [default: %default]"
@@ -62,7 +62,7 @@ option_list <- rlang::list2(
   ),
   optparse::make_option(
     c("--linear_range_tol"),
-    type = "double", default = 15,
+    type = "double", default = 20,
     help = "Maximum deviation (%, 5-30) of the top level of a linear curve, for its ULOQ [default: %default]"
   ),
   optparse::make_option(
@@ -76,7 +76,7 @@ option_list <- rlang::list2(
   ),
   optparse::make_option(
     c("--average_cal_reps"),
-    type = "logical", default = FALSE,
+    type = "logical", default = TRUE,
     help = paste(
       "Average the calibration point replicates within each batch of the data file (one point per level",
       "and batch). Processed per batch (`--per_batch` of read-msdial.R), each batch is calibrated with its",
@@ -109,12 +109,12 @@ option_list <- rlang::list2(
   ),
   optparse::make_option(
     c("--use_rsd20"),
-    type = "logical", default = TRUE,
+    type = "logical", default = FALSE,
     help = "Use RSD% 20% threshold for LLOQ [default: %default]"
   ),
   optparse::make_option(
     c("--impute_llox"),
-    type = "logical", default = TRUE,
+    type = "logical", default = FALSE,
     help = paste(
       "Replace values with a signal below the LOD signal by LLOQ/4, below the average signal of the LLOQ level by LLOQ/2. With FALSE,",
       "they have no value and are reported as `n.d.` and `n.q.` [default: %default]"
@@ -543,7 +543,7 @@ store_matrix <- function(kind, mat_id, m) saveRDS(m, msdial$full_matrix_file(use
 sub_labelled <- function(m, i) m[i, , drop = FALSE] |> labelled::copy_labels_from(m)
 
 # Events of the steps below, logged in the order of the steps after the loop over the versions
-later <- list(blank = list(), rsd = list())
+later <- list(blank = list(), rsd = list(), nd = list())
 log_later <- function(bucket, ...) {
   later[[bucket]][[length(later[[bucket]]) + 1]] <<- list(...)
   invisible()
@@ -621,6 +621,11 @@ shell <- local({
 is_all_na_row <- function(m) rowSums(!is.na(m)) == 0
 removed_blank <- list()
 removed_rsd <- list()
+# The features detected in no study sample, per version (matrix ID): left out of the exports unless
+# "Keep excluded features" (export_data.R). Non-targeted features below, after the blank
+# subtraction; targeted compounds after the calibration (by their LOD)
+not_detected <- list()
+blk_subtracted <- isTRUE(params$blank_subtract) && any(util$ctrl_smpl_cat(shell) %in% "Blank")
 targeted <- util$is_targeted_feature(shell)
 # The volumetric IS is not filtered (blank filter, QC RSD% filter): it is added to every sample,
 # also to the blanks, and is not a feature to measure
@@ -839,6 +844,17 @@ for (mat_id in to_blk_subt) {
     cat("QC RSD% filtering for ", mat_id, ": ", sum(to_remove & targeted), " targeted and ",
         sum(to_remove & !targeted), " non-targeted features removed (the volumetric IS is not filtered).\n", sep = "")
   }
+  ## Not detected: non-targeted features (not those removed above) without a value above 0 in any
+  ## study sample after blank subtraction (or as they are, without it)
+  det <- msdial$study_detection(se, blk_mat_id)
+  nd <- !targeted & !is_std & !is_all_na_row(se[[blk_mat_id]]) & det$n_det == 0
+  not_detected[[mat_id]] <- rownames(se)[nd]
+  log_later("nd", "Not detected", "feature", rownames(se)[nd], "Not detected",
+            paste0("No value above 0 in any study sample", if (blk_subtracted) " after blank subtraction",
+                   ": not exported (unless \"Keep excluded features\")"), "removed", mat_id = mat_id)
+  if (any(nd)) cat("Not detected in any study sample (", mat_id, "): ", sum(nd), " non-targeted features, ",
+                   "not exported unless \"Keep excluded features\".\n", sep = "")
+  rm(det, nd)
   store_matrix("blk", blk_mat_id, se[[blk_mat_id]])
   blk_cols <- SumExp::col_df(se)      # The same for all versions
   rows_after <- SumExp::row_df(se)    # The columns of the blank filter are of the last version
@@ -952,6 +968,10 @@ for (ii in seq_along(to_blk_subt)) {
   blk_mat_id <- mat_ids_after_blk_subt[ii]
   proc_sumexp[[blk_mat_id]] <- util$extract_with_na(proc_sumexp[[blk_mat_id]], i = !to_remove[i_core])
 }
+# The non-targeted features detected in no study sample (the targeted ones are added after the
+# calibration)
+flush_later("nd")
+to_report[["not detected"]] <- not_detected
 # The same data per batch, for the calibration (the blanks are removed above: a batch of blanks only
 # has no samples left and is not calibrated)
 per_batch_proc_se_lst <- SumExp::split_columns(proc_sumexp, as.character(SumExp::col_df(proc_sumexp)[["batch_id"]]))
@@ -1685,6 +1705,27 @@ local({
               mat_id = m, batch_id = b)
   }
 })
+# Not detected (targeted compounds): n.d. in every study sample of every batch, i.e. a signal below
+# the LOD signal (or, without an LOD, no signal above 0). Left out of the exports unless "Keep
+# excluded features" (their concentrations are not exported anyway: no study sample is at or
+# above the LLOQ)
+for (k in seq_along(to_blk_subt)) {
+  m <- to_blk_subt[k]
+  cnt <- dplyr::bind_rows(lapply(unname(lst_proc[[mat_ids_after_blk_subt[k]]]), function(res) {
+    if (is.null(res$concn)) return(NULL)
+    msdial$study_detection(res$concn, util$src_mat_id_for_conc(res$concn), SumExp::row_df(res$concn)$lod_signal)
+  }))
+  if (nrow(cnt) == 0) next
+  cnt <- dplyr::summarise(cnt, n_det = sum(n_det), n_samples = sum(n_samples), .by = id)
+  ids <- cnt$id[cnt$n_det == 0 & cnt$n_samples > 0]
+  to_report[["not detected"]][[m]] <- union(to_report[["not detected"]][[m]], ids)
+  log_event("Not detected", "feature", ids, "Not detected",
+            paste0("n.d. (signal below the LOD", if (blk_subtracted) " after blank subtraction",
+                   ") in every study sample: not exported (unless \"Keep excluded features\")"),
+            "removed", mat_id = m)
+  if (length(ids) > 0) cat("Not detected in any study sample (", m, "): ", length(ids), " targeted compounds, ",
+                           "not exported unless \"Keep excluded features\".\n", sep = "")
+}
 # Values below the LOD / LLOQ: replaced, or without a value ("n.d." / "n.q.") without --impute_llox
 for (mat_id_to_calib in names(lst_proc)) {
   for (batch_id in names(lst_proc[[mat_id_to_calib]])) {

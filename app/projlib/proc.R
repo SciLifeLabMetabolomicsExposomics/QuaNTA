@@ -200,6 +200,10 @@ get_data_of_closest_istd <- function(se, istd_se, mat_id, verbose = TRUE,
 #'    it is the compound name;
 #' 3. the IS name without "[...]" contains the compound name.
 #'
+#' A branched isomer without a match ("..._branched" / "..._branch", e.g. "Perfluoro-n-octanoic
+#' acid_branched"): the same steps with the name without that ending, i.e. the IS of the linear
+#' compound.
+#'
 #' @param name The compound name
 #' @param is_name,rt_is The names and RTs of all IS
 #' @param rt The compound's RT
@@ -224,6 +228,9 @@ is_name_match <- function(name, is_name, rt_is, rt, pool = rep(TRUE, length(is_n
     if (length(i) == 1 || is.na(rt)) return(i[1])
     return(i[which.min(abs(rt_is[i] - rt))])
   }
+  # A branched isomer without an IS of its own: the IS of the compound without "_branched"
+  stem <- trimws(sub("[_ ]branch(ed)?$", "", key))
+  if (!identical(stem, key) && nzchar(stem)) return(is_name_match(stem, is_name, rt_is, rt, pool))
   NA_integer_
 }
 

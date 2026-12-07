@@ -29,6 +29,12 @@ test_that("an exact match wins over one that only contains the name", {
   expect_equal(m("Atrazine-2-hydroxy_std"), "Atrazine-2-hydroxy-d5_IS_std")
 })
 
+test_that("a branched isomer without its own IS gets the IS of the compound without \"_branched\"", {
+  expect_equal(m("Perfluoro-n-butanoic acid_branched"), "Perfluoro-n-[13C4]butanoic acid _IS_std")
+  expect_equal(m("Perfluoro-n-butanoic acid_branch_std"), "Perfluoro-n-[13C4]butanoic acid _IS_std")
+  expect_true(is.na(m("Caffeine_branched")))
+})
+
 test_that("several matches: the closest in RT; no match or not in the pool: none", {
   expect_equal(m("phosph", rt = 9), "Diphenyl Phosphate-d10_IS_std")
   expect_true(is.na(m("Caffeine")))

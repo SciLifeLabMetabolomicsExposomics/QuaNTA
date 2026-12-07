@@ -1,0 +1,6 @@
+				Class	Sample
+				File type	Sample
+				Injection order	1
+				Batch ID	1
+Alignment ID	Average Rt(min)	Average Mz	Metabolite name	Comment	Sample_1
+1	5.12	301.1234	Example compound	Quant	12345

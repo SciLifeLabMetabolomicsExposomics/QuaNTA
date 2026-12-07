@@ -17,7 +17,14 @@ names_tbl <- SumExp::row_df(raw) |> tibble::rownames_to_column("feature_id") |> 
 
 QuaNTA normalizes the peak areas with the internal standards in three ways and keeps all of them:
 
-- **Closest RT**: each feature divided by the internal standard closest in retention time;
+- **Closest RT**: each feature divided by one internal standard. A targeted compound first takes
+  the internal standard with its own name (ignoring upper/lower case, `_IS`/`_std`, `[…]` labels and
+  a label ending such as `-d5`), within its compound class (`Quant\<class>`, `IS\<class>`) first,
+  then among all internal standards. A compound ending in `_branched` or `_branch` without such an
+  internal standard takes the one named like the compound without that ending, in the same order.
+  Otherwise, and for non-targeted features, the internal standard closest in retention time is
+  used (within the class first). **Select groups** on page 1 leaves out classes or internal
+  standards for the features outside their own class;
 - **LOESS**: per injection, a smooth trend of the internal standards along the retention time,
   removed from every feature (beyond the retention time range of the internal standards, the
   trend is extended by at most 1 min);

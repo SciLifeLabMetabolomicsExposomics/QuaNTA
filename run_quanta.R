@@ -41,11 +41,11 @@ parameters_file <- NULL   # e.g. "quanta_parameters_20261026.yml"
 
 processing <- list(
   # Reading
-  per_batch           = FALSE,   # Blank subtraction and calibration per batch (Batch ID)
+  per_batch           = TRUE,    # Blank subtraction and calibration per batch (Batch ID)
   # Quality control
   vis_prenorm         = FALSE,   # Pre-normalize all peak areas but the IS by the volumetric IS (vIS)
   rm_outlier          = TRUE,    # Remove outlier samples (> 20% of the IS beyond 3 SD, log scale, or zero)
-  rm_outlier_scope    = "all",   # "all" injections, or "no_calib": calibration samples always kept
+  rm_outlier_scope    = "no_calib", # "all" injections, or "no_calib": calibration samples always kept
   blank_filter        = TRUE,    # Blank filtering (after normalization, before blank subtraction)
   blank_filter_factor = 5,       # Kept when the study sample max (or mean) > factor x blank mean (>= 0)
   blank_filter_stat   = "max",   # "max" or "mean" of the study samples (not QCs or calibration standards)
@@ -55,22 +55,22 @@ processing <- list(
   rsd_max_targeted    = 30,      # Maximum QC RSD% of targeted features (1-80)
   rsd_max_nontargeted = 30,      # Maximum QC RSD% of non-targeted features (1-80)
   # Calibration
-  optimize_cal_points = FALSE,   # Leave out calibration points above the highest sample
-  set_minimum_number  = TRUE,   # With optimize_cal_points: extend the curves to more levels than 3 ...
+  optimize_cal_points = TRUE,    # Leave out calibration points above the highest sample
+  set_minimum_number  = FALSE,  # With optimize_cal_points: extend the curves to more levels than 3 ...
   min_cal_points      = 3,       # ... namely this many (>= 3; a wish, used only with optimize_cal_points
                                  #     and set_minimum_number; see the app's help of the option)
-  average_cal_reps    = FALSE,   # Average calibration replicates per batch (one point per level and batch)
+  average_cal_reps    = TRUE,    # Average calibration replicates per batch (one point per level and batch)
   r2_filter           = FALSE,   # Minimum R2 of the calibration curves ...
   min_r2              = 0.99,    # ... namely this (0-1)
   linear_only         = FALSE,   # Linear models only (no quadratic)
-  linear_range_tol    = 15,      # ULOQ of linear curves: top levels deviating more than this % (5-30)
+  linear_range_tol    = 20,      # ULOQ of linear curves: top levels deviating more than this % (5-30)
                                  # when back-calculated are above the linear range (log: SCALiR)
   enforce_linear_range = FALSE,  # Cut the curves at the ULOQ and refit them
   log_calibration     = FALSE,   # Straight lines in log-log scale (weighting 1, no quadratic curves)
   weight              = "largestR2",              # "largestR2", "1", "1_div_x" or "1_div_x2"
-  llox_method         = "pt_signal_mean_plus_sd", # "pt_signal_mean" or "pt_signal_mean_plus_sd"
-  use_rsd20           = TRUE,    # The LLOQ level must also have an RSD% <= 20%
-  impute_llox         = TRUE,    # Values below the LOD/LLOQ: LLOQ/4, LLOQ/2 (FALSE: n.d. / n.q.)
+  llox_method         = "pt_signal_mean",         # "pt_signal_mean" or "pt_signal_mean_plus_sd"
+  use_rsd20           = FALSE,   # The LLOQ level must also have an RSD% <= 20%
+  impute_llox         = FALSE,   # Values below the LOD/LLOQ: LLOQ/4, LLOQ/2 (FALSE: n.d. / n.q.)
   # Closest RT normalization: IS groups (Comment IS\<group>) and IS (names) NOT used for the
   # features outside their group, e.g. list("PFAS") and list("Atrazine-d5_IS"); empty: all used
   closest_rt_excluded_groups = list(),
@@ -82,6 +82,9 @@ steps <- c(read = TRUE, process = TRUE, export = TRUE, internal_report = TRUE, e
 # Normalization of the exported tables and the reports: "auto" (the method with the lowest
 # median QC RSD%), "loess_norm", "closest_norm", "mvis_norm" or "raw"
 norm_method <- "auto"
+# Also export the features detected in no study sample (FALSE: left out of the tables; listed in
+# the processing history as "Not detected")
+keep_excluded <- FALSE
 
 
 # ============================================================================================ #
@@ -167,7 +170,8 @@ if (identical(method, "auto") && (steps[["internal_report"]] || steps[["external
   method <- tr[["best normalization"]]
   cat("\nNormalization of the exports and reports:", method, "\n")
 }
-if (steps[["export"]]) run("Exporting the tables", "export_data.R", paste0("--norm_method=", norm_method))
+if (steps[["export"]]) run("Exporting the tables", "export_data.R", c(paste0("--norm_method=", norm_method),
+                                                                      paste0("--keep_excluded=", keep_excluded)))
 
 # Reports (each rendered in a private copy of the report sources, as in the app)
 render <- function(what, qmd, format, type) {

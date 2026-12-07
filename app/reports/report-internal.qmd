@@ -699,7 +699,7 @@ is_cols(is_tbl) |> mutate(Status = ifelse(is_tbl$failed, "Failed (removed)", "OK
 
 RSD% of the raw IS peak areas within groups of samples, after removing failed IS and outlier samples.
 A group with a single sample has no RSD% (it needs at least two); the *Note* column says so.
-`r if (BY_BATCH) "Processed per batch: for all batches pooled (*All*) and within each batch (filter the *Batch* column), without the zero values."`
+`r if (BY_BATCH) "Processed per batch: for all batches pooled (*All*) and within each batch (filter the *Batch* column)."`
 Internal standards are not blank-filtered or blank-subtracted. Filter the table by grouping or group;
 the matrix tab shows all groups side by side.
 
@@ -712,17 +712,15 @@ grp_rsd <- function(grouping, key, keep = TRUE, batch = "All") {
   purrr::map_dfr(keys, function(k) {
     cols <- keep & in_b & key == k
     # A group with a single sample stays in the table, with the reason why it has no RSD%
-    rsd <- if (sum(cols) < 2) NA_real_ else round(apply(is_clean[["raw"]][, cols, drop = FALSE], 1, if (BY_BATCH) show$rsd_perc_no_zero else show$rsd_perc), 1)
-    # The zeros of each IS in the group; n: the values of the RSD% (per batch without the zeros)
+    # The zero values always count (also processed per batch), as in the app
+    rsd <- if (sum(cols) < 2) NA_real_ else round(apply(is_clean[["raw"]][, cols, drop = FALSE], 1, show$rsd_perc), 1)
+    # The zeros of each IS in the group ("n / y": of the injections of the group, as in the app)
     vals <- is_clean[["raw"]][, cols, drop = FALSE]
     n_zero <- unname(rowSums(is.na(vals) | vals <= 0))
-    n_used <- if (BY_BATCH) sum(cols) - n_zero else rep(sum(cols), length(n_zero))
     tibble(`Internal standard` = SumExp::row_df(is_clean)$feature_name, Batch = batch, Grouping = grouping,
-           # "n / y": of the injections of the group (as in the app)
-           Group = k, n = paste0(n_used, " / ", sum(cols)), `n zeros` = paste0(n_zero, " / ", sum(cols)), `RSD%` = rsd,
+           Group = k, n = sum(cols), `n zeros` = paste0(n_zero, " / ", sum(cols)), `RSD%` = rsd,
            Note = dplyr::case_when(
              sum(cols) < 2 ~ paste0("Too few samples (n = ", sum(cols), "): RSD% needs at least 2"),
-             n_used < 2 ~ paste0("Too few values above 0 (n = ", n_used, "): RSD% needs at least 2"),
              !is.finite(rsd) ~ "Not computable: all values 0 or missing",
              TRUE ~ ""
            ))
@@ -1054,18 +1052,6 @@ pca_group_text <- paste(
 ## 3.9 Comparison of normalization methods
 
 ```{r}
-#| results: asis
-med <- tr[["median RSD% per normalization"]]
-# "Best normalization" is not shown for now (wonky normalizations from collapsing IS)
-# cat(sprintf('<div class="callout-q">Lowest median RSD%% among the %s replicates: <b>%s</b> (%s). This report uses <b>%s</b>.</div>',
-#             tr[["median RSD% basis"]], method_label[tr[["best normalization"]]],
-#             paste0(method_label[names(med)], " ", round(med, 1), "%", collapse = ", "), method_label[MAT]))
-cat(sprintf('<div class="callout-q">Median RSD%% among the %s replicates: %s. This report uses <b>%s</b>.</div>',
-            tr[["median RSD% basis"]],
-            paste0(method_label[names(med)], " ", round(med, 1), "%", collapse = ", "), method_label[MAT]))
-```
-
-```{r}
 NO_TCOMP <- "No targeted compounds in this dataset."
 # RSD% per QC group (and per batch when processed per batch), after the blank filter and blank
 # subtraction, without zeros (process.R); data processed by older versions: before blank filtering
@@ -1101,6 +1087,25 @@ rsd_cmp_all <- if (!is.null(qc_long) && has_qc_rep && nrow(norm_se) > 0) {
 }
 ```
 
+```{r}
+#| results: asis
+# The median RSD% of each method: of the values of the violins below (without them, e.g. no QC
+# replicates: the medians of process.R, before the blank filter). "Best normalization" is not shown
+# for now (wonky normalizations from collapsing IS)
+med <- if (!is.null(rsd_df)) {
+  m <- rsd_df |> group_by(method) |> summarise(rsd = median_na(rsd), .groups = "drop") |> filter(!is.na(rsd))
+  stats::setNames(m$rsd, as.character(m$method))
+} else {
+  m <- tr[["median RSD% per normalization"]]
+  stats::setNames(m, method_label[names(m)])
+}
+basis <- if (!is.null(rsd_df)) "QC" else tr[["median RSD% basis"]]
+if (length(med) > 0) {
+  cat(sprintf('<div class="callout-q">Median RSD%% among the %s replicates: %s. This report uses <b>%s</b>.</div>',
+              basis, paste0(names(med), " ", round(med, 1), "%", collapse = ", "), method_label[MAT]))
+}
+```
+
 The QC RSD% of the targeted compounds under each method (the median over the QC groups`r if (BY_BATCH) "; processed per batch: the median over the QC groups of each batch, then the median over the batches"`), after the blank filter and blank subtraction, without zero values:
 
 ```{r}
@@ -1111,49 +1116,8 @@ if (!has_qc_rep) note(NO_QC) else if (is.null(rsd_df)) note(NO_TCOMP) else
   geom_boxplot(width = .15, outlier.size = .6) +
   geom_hline(yintercept = c(20, 30), linetype = c("dashed", "dotted"), color = "grey40") +
   scale_fill_manual(values = c("#9E9E9E", show$okabe_ito[["skyblue"]], show$okabe_ito[["orange"]], show$okabe_ito[["green"]]), guide = "none") +
+  scale_y_continuous(n.breaks = 10) +   # About every 10%
   labs(x = NULL, y = "QC RSD% (targeted compounds)")
-```
-
-Per compound, as in the app: its RSD% among the replicates of each QC group (a panel per group`r if (BY_BATCH) ", for all batches pooled and for each batch"`) under
-each method, after the blank filter and blank subtraction, without zero values (a compound removed by
-the blank filter, or with fewer than two values above 0, has no RSD% there). The chosen compound is drawn in the colour of the method with its
-lowest RSD% (raw peak areas are not a method); all other compounds are the grey lines behind it.
-Choose the compound in the dropdown or search; hover over a point for its value.
-
-```{r}
-#| results: asis
-if (!show$has_enough_qc(norm_all)) note(show$not_enough_qc_msg) else if (nrow(norm_se) == 0) note(NO_TCOMP) else {
-  rsd_cmp <- if (!is.null(rsd_cmp_all)) {
-    # A panel per QC group and batch
-    rsd_cmp_all |> mutate(QC = if (BY_BATCH) paste0(QC, " (", Batch, ")") else QC)
-  } else {
-    show$extract_quant_qc(norm_all) |>
-      show$calc_rsd_qstd(labs_m) |>
-      show$mark_lowest_rsd_norm(labs_m) |>
-      left_join(select(feat, feature_id, feature_name), by = "feature_id")
-  }
-  qc_groups <- sort(unique(rsd_cmp$QC))   # Panels in the order of the app
-  ids <- unique(rsd_cmp$feature_id[order(rsd_cmp$feature_name)])   # By compound name
-  rsd_view <- list(
-    # I(): arrays also for a single QC group
-    methods = I(names(labs_m)), groups = I(qc_groups), sign_colors = as.list(show$norm_sign_colors),
-    comps = lapply(ids, function(id) {
-      d <- rsd_cmp[rsd_cmp$feature_id == id, ]
-      list(name = d$feature_name[1],
-           r = lapply(qc_groups, function(g) {
-             i <- match(g, d$QC)
-             if (is.na(i)) NULL else I(unname(round(unlist(d[i, unname(labs_m)]), 1)))
-           }),
-           s = I(unname(vapply(qc_groups, function(g) { i <- match(g, d$QC); if (is.na(i)) "" else as.character(d$sign[i]) }, ""))))
-    })
-  )
-  n_rows <- ceiling(length(qc_groups) / min(length(qc_groups), 3))
-  cat('<div class="viewer" id="rsdv">',
-      '<div class="controls"><input type="search" class="search" placeholder="Search…" size="14"><button type="button" class="prev">&#9664;</button><select class="sel"></select>',
-      '<button type="button" class="next">&#9654;</button></div>',
-      '<div class="info"></div><div class="plot" style="height:', 60 + 280 * n_rows, 'px;"></div></div>',
-      '<script>window.RSDVIEW = ', to_json(rsd_view), ';</script>', sep = "")
-}
 ```
 
 ```{r}
@@ -1483,7 +1447,7 @@ window.addEventListener('load', function () {
     drawBars();
   }
 
-  // ---- Blanks compared to the sample groups (QC/QA): one feature, threshold of the blank filter ----
+  // ---- Blanks compared to the sample groups (QA/QC): one feature, threshold of the blank filter ----
   var BV = window.BLANKVIEW, bv = document.getElementById('blankv');
   if (BV && bv) {
     var q = function (c) { return bv.querySelector(c); };
@@ -1562,48 +1526,6 @@ window.addEventListener('load', function () {
     fillB(); drawB();
   }
 
-  // ---- Comparison of normalization methods (3.9): one compound's QC RSD% per method, a panel per
-  //      QC group, in the colour of its lowest method; all other compounds as grey lines behind ----
-  var R = window.RSDVIEW;
-  if (R && document.getElementById('rsdv')) {
-    var nG = R.groups.length, nC = Math.min(nG, 3), nR = Math.ceil(nG / nC);
-    var rsdOf = function (v) { return v === null ? 0 : v; };   // NA: all values 0 (as in the app)
-    // All compounds of each QC group as one trace, the compounds separated by gaps
-    var bgr = R.groups.map(function (g, gi) {
-      var x = [], y = [];
-      R.comps.forEach(function (c) {
-        var r = c.r[gi]; if (!r) return;
-        R.methods.forEach(function (m, mi) { x.push(m); y.push(rsdOf(r[mi])); });
-        x.push(null); y.push(null);
-      });
-      return { x: x, y: y };
-    });
-    viewer('rsdv', R.comps, function (c) { return c.name; }, function (root) {
-      var c = R.comps[+root.querySelector('.sel').value], traces = [], notes = [];
-      var layout = { title: { text: c.name, x: 0.02 }, font: font, hovermode: 'closest', showlegend: false,
-                     margin: { t: 60, r: 20, b: 40, l: 70 }, annotations: [] };
-      R.groups.forEach(function (g, gi) {
-        var ax = gi === 0 ? '' : String(gi + 1), col = gi % nC, row = Math.floor(gi / nC);
-        var xd = [col / nC + 0.025, (col + 1) / nC - 0.025], yd = [1 - (row + 1) / nR + 0.1, 1 - row / nR - 0.05];
-        layout['xaxis' + ax] = { domain: xd, anchor: 'y' + ax, type: 'category', categoryorder: 'array', categoryarray: R.methods };
-        layout['yaxis' + ax] = { domain: yd, anchor: 'x' + ax, title: col === 0 ? 'RSD%' : '', rangemode: 'tozero' };
-        layout.annotations.push({ text: '<b>' + g + '</b>', x: (xd[0] + xd[1]) / 2, y: yd[1], xref: 'paper', yref: 'paper',
-                                  xanchor: 'center', yanchor: 'bottom', showarrow: false });
-        traces.push({ x: bgr[gi].x, y: bgr[gi].y, mode: 'lines', type: 'scatter', connectgaps: false, hoverinfo: 'skip',
-                      line: { color: 'rgba(110,110,110,0.18)', width: 1 }, xaxis: 'x' + ax, yaxis: 'y' + ax });
-        var r = c.r[gi]; if (!r) return;
-        var colr = R.sign_colors[c.s[gi]] || '#333';
-        traces.push({ x: R.methods, y: r.map(rsdOf), mode: 'lines+markers', type: 'scatter', xaxis: 'x' + ax, yaxis: 'y' + ax,
-                      line: { color: colr, width: 3 }, marker: { color: colr, size: 9 },
-                      text: r.map(function (v, mi) { return '<b>' + c.name + '</b> (' + g + ')<br>' + R.methods[mi] + ': ' + (v === null ? 'NA (all 0s)' : (+v).toFixed(1) + '%'); }),
-                      hovertemplate: '%{text}<extra></extra>' });
-        notes.push('<span class="chip" style="color:' + colr + ';font-weight:600">' + g + ': lowest RSD% ' + c.s[gi].replace('↓ ', '') + '</span>');
-      });
-      root.querySelector('.info').innerHTML = notes.join(' ');
-      Plotly.react(root.querySelector('.plot'), traces, layout, { responsive: true, displaylogo: false });
-    });
-  }
-
   // ---- QC samples (4.7): the figure of the app (QuantaFigs.qcConc of app/www/quanta_figs.js):
   //      a control chart or per batch with the RSD%; the compound chosen here ----
   var Q = window.QCVIEW;
@@ -1644,7 +1566,9 @@ window.addEventListener('load', function () {
           hovertemplate: '%{text}<extra></extra>' });
       });
       Plotly.react(root.querySelector('.plot'), traces, {
-        title: { text: c.name, x: 0.02 }, hovermode: 'closest', font: font,
+        // DF% / Q% in the study samples below the name, as in the app
+        title: { text: c.name + (typeof c.df !== 'number' || typeof c.q !== 'number' ? '' : '<br><sup>DF ' + c.df.toFixed(1) + '% · Q ' + c.q.toFixed(1) + '%</sup>'), x: 0.02 },
+        hovermode: 'closest', font: font,
         xaxis: { tickvals: classes.map(function (cl) { return pos[cl]; }), ticktext: classes, tickangle: -45,
                  range: [0.4, classes.length + 0.6], zeroline: false },
         yaxis: { title: 'Concentration [' + C.unit + ']', type: isLog ? 'log' : 'linear', exponentformat: 'E' },

@@ -52,8 +52,9 @@ fh |>
   mutate(across(c(Type, Status), factor)) |>
   dt() |>
   DT::formatStyle("Status", backgroundColor = DT::styleEqual(
-    c("Removed (failed IS)", "Removed (blank filter)", "Removed (QC RSD% filter)", "Not quantified"),
-    rep(FAILED_BG, 4)))
+    c("Removed (failed IS)", "Removed (blank filter)", "Removed (QC RSD% filter)", "Not quantified",
+      "Not detected (not exported)"),
+    rep(FAILED_BG, 5)))
 ```
 
 ### Sample history

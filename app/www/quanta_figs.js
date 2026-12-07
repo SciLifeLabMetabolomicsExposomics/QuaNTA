@@ -302,9 +302,8 @@
     t.cells.forEach(function (c, k) {
       var j = 1;
       c[j++].textContent = finite(v[k]) ? (+v[k]).toFixed(2) : "";
-      // "n / y": of the injections of the group
-      c[j++].textContent = nUsed[k] + " / " + r.n[k];
-      if (hasZ) {
+      c[j++].textContent = nUsed[k];
+      if (hasZ) {   // "n / y": of the injections of the group
         c[j].textContent = (z[k] ? z[k] : "0") + " / " + r.n[k];
         c[j].style.color = z[k] ? "#B42318" : "";   // Zeros in red
         c[j].style.fontWeight = z[k] ? "600" : "";
@@ -336,6 +335,22 @@
       out.push({ y: y, kind: kind, name: part.info.name[j], cls: part.info.cls[j], batch: part.info.batch[j], inj: part.info.inj[j] });
     });
     return { v: out, noValue: noValue };
+  }
+  // 4.6: the detection frequency (DF%: not "n.d.", i.e. a signal at or above the LOD signal) and
+  // the quantification frequency (Q%: measured values, not replaced by the LOD/LLOQ rules) of a
+  // compound in the samples of a part, as in the exported summary
+  function rateNote(d, part, id) {
+    var e = part.c[id];
+    if (!e || !e.y.length) return "";
+    var det = 0, q = 0;
+    e.y.forEach(function (y, j) {
+      var kind = d.kinds[e.kind[j]] || "";
+      if (!kind || /^n\.d\./.test(kind) || /^Not detected/.test(kind)) return;
+      det++;
+      if (kind === "Measured" || /^Capped/.test(kind)) q++;
+    });
+    var pct = function (k) { return (100 * k / e.y.length).toFixed(1) + "%"; };
+    return "DF " + pct(det) + " · Q " + pct(q);
   }
   function noValueNote(nv) {
     if (nv.zero) return "Not shown: " + nv.zero + " QC" + (nv.zero > 1 ? "s" : "") + " with a signal of 0 (at most the blank)";
@@ -382,7 +397,7 @@
         });
       });
       var isLog = logBarAbove(el, !!log);
-      var note = noValueNote(r.noValue);
+      var note = rateNote(d, d.samples, id);
       react(el, traces, {
         height: el._qfHeight, font: { family: "Lato" }, hovermode: "closest", title: { text: esc(nameOf(d, id)), x: 0.02 },
         xaxis: { title: { text: "" }, tickvals: levs.map(function (c, i) { return i + 1; }), ticktext: levs, tickangle: -45,
@@ -462,6 +477,16 @@
       qty.appendChild(b);
     });
     bar.appendChild(qty);
+    // [S] next to the buttons, as the app's other keys (`.q-key-hint`; only where key S works: the
+    // app, www/quanta_ui.js)
+    if (global.quantaKeyS) {
+      var hint = document.createElement("span");
+      hint.className = "q-key-hint";
+      hint.title = "Key S: signal or concentration";
+      hint.textContent = "S";
+      hint.style.marginLeft = "-6px";   // 6 px from the buttons (the bar's gap is 12 px)
+      bar.appendChild(hint);
+    }
     var grp = document.createElement("div");
     grp.className = "qf-group";
     Object.keys(QC_MODES).forEach(function (k) {
@@ -723,17 +748,19 @@
           dashKey.push({ g: g, col: col, m: mean(all) });
         }
       });
-      // The legend of the dashed lines: right of the plot, from the bottom up (under the legend of
-      // the QC groups), a line each: the line in its colour and what it is
-      dashKey.reverse().forEach(function (k, i) {
-        ann.push({ xref: "paper", yref: "paper", x: 1.02, y: 0, xanchor: "left", yanchor: "bottom", yshift: i * 18,
+      // The legend of the dashed lines: under the whole plot (below the batch labels), so that it
+      // takes no width from the plot; a line each: the line in its colour and what it is. The
+      // figure is made taller by its height, so the plot keeps its size
+      var DASH_ROW = 18, dashTop = 34, dashH = dashKey.length ? (dashKey.length + 1) * DASH_ROW + 6 : 0;
+      if (dashKey.length) {
+        ann.push({ xref: "paper", yref: "paper", x: 0, y: 0, xanchor: "left", yanchor: "top", yshift: -dashTop,
+                   align: "left", showarrow: false, font: { size: 11, color: "#344054" }, text: "<b>Dashed lines</b>" });
+      }
+      dashKey.forEach(function (k, i) {
+        ann.push({ xref: "paper", yref: "paper", x: 0, y: 0, xanchor: "left", yanchor: "top", yshift: -dashTop - (i + 1) * DASH_ROW,
                    align: "left", showarrow: false, font: { size: 11, color: "#344054" },
                    text: "<span style='color:" + k.col + "'><b>- - -</b></span> " + esc(k.g) + ": mean of all batches (" + num(k.m) + ")" });
       });
-      if (dashKey.length) {
-        ann.push({ xref: "paper", yref: "paper", x: 1.02, y: 0, xanchor: "left", yanchor: "bottom", yshift: dashKey.length * 18,
-                   align: "left", showarrow: false, font: { size: 11, color: "#344054" }, text: "<b>Dashed lines</b>" });
-      }
       // Only this view has the Linear / Log buttons (above the plot): their last choice
       var log = !!p.plot._qfLog;
       markLog(p.plot);
@@ -743,8 +770,9 @@
       layout.shapes = shapes;
       layout.annotations = ann;
       layout.margin.t = 70;
-      // Room for the legend of the dashed lines on the right
-      if (dashKey.length) layout.margin.r = Math.min(320, 40 + 7 * Math.max.apply(null, dashKey.map(function (k) { return k.g.length + 30; })));
+      // Room for the legend of the dashed lines under the plot
+      layout.margin.b += dashH;
+      layout.height += dashH;
       react(p.plot, traces, layout);
     }
   }

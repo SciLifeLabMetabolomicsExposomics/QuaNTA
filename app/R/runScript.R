@@ -17,7 +17,10 @@ runScriptUI <- function(uiId, label, download=FALSE) {
   ns <- shiny::NS(uiId)
   shiny::tagList(
     shiny::actionButton(ns("run_button"), label),
-    shiny::verbatimTextOutput(ns("script_output"), placeholder = TRUE),
+    # The export (`download`): a progress bar instead of the log (errors as a notification:
+    # `notify` of `.runScriptCore()`)
+    if (download) shiny::div(style = "margin-top: 8px;", run_progress_ui(ns("progress_bar"))) else
+      shiny::verbatimTextOutput(ns("script_output"), placeholder = TRUE),
     shiny::br(),
     if(download){
       shiny::downloadButton(ns("download_tables"), "Download exported tables (.zip)")
@@ -54,9 +57,14 @@ session_busy <- function(session) {
 }
 
 .runScriptCore <- function(serverId, script_path, what, param_ids, data_info, ws, extra_args,
-                           clear = NULL, trigger = NULL) {
+                           clear = NULL, trigger = NULL, notify = FALSE) {
   shiny::moduleServer(serverId, function(input, output, session) {
     busy <- session_busy(session)
+    # `notify`: no log in the UI (the export): its messages and errors as notifications
+    say <- function(msg, type = "warning") {
+      if (notify) shiny::showNotification(msg, type = type, duration = if (type == "error") NULL else 8)
+    }
+    recent <- character()   # The last lines of the script, for the error notification
     output_txt <- shiny::reactiveVal("")
     proc <- shiny::reactiveVal(NULL)
     done_at <- shiny::reactiveVal(NULL)   # Set every time a run has finished
@@ -79,8 +87,10 @@ session_busy <- function(session) {
       if (busy()) {
         output_txt(paste0(output_txt(), "\nAnother step (reading, processing, export or a report) is running. ",
                           "Please wait until it finishes.\n"))
+        say("Another step (reading, processing, export or a report) is running. Please wait until it finishes.")
         return()
       }
+      recent <<- character()
       tryCatch({
         # 1. Hand the current inputs over to the script
         params_file <- write_session_params(shiny::reactiveValuesToList(data_info), ws)
@@ -117,6 +127,7 @@ session_busy <- function(session) {
         output_txt(paste0(stamp(paste(what, "is running ...")), "\n"))
       }, error = function(e) {
         output_txt(paste0(stamp(paste("Error running script:", conditionMessage(e))), "\n"))
+        say(paste(what, "could not start:", conditionMessage(e)), type = "error")
         proc(NULL)
       })
     })
@@ -143,9 +154,17 @@ session_busy <- function(session) {
           progress(min(100, as.numeric(sub("^@@progress\\s+([0-9]+).*$", "\\1", utils::tail(lines[is_prog], 1)))))
           lines <- lines[!is_prog]
         }
+        recent <<- utils::tail(c(recent, lines[nzchar(trimws(lines))]), 20)
         if (!alive) {
           status <- p$get_exit_status()
-          if (identical(status, 0L)) { progress(100); run_state("done") } else run_state("failed")
+          if (identical(status, 0L)) { progress(100); run_state("done") } else {
+            run_state("failed")
+            # The last messages of the script (its error)
+            say(shiny::tagList(shiny::strong(paste(what, "failed:")),
+                               shiny::tags$pre(style = "white-space: pre-wrap; margin: 4px 0 0;",
+                                               paste(utils::tail(recent, 6), collapse = "\n"))),
+                type = "error")
+          }
           lines <- c(lines,
                      if (identical(status, 0L)) "Finished." else
                        paste0("Script ended with exit status ", status, ". See the messages above."),
@@ -287,7 +306,7 @@ runScriptServer2 <- function(serverId, script_path, what, param_ids = NULL, data
     unlink(list.files(ws$tables, full.names = TRUE), recursive = TRUE)
     c(paste0("--norm_method=", paste(m, collapse = ",")), shiny::isolate(layout_args()), serve_export_args())
   }
-  done_at <- .runScriptCore(serverId, script_path, what, param_ids, data_info, ws, extra_args)
+  done_at <- .runScriptCore(serverId, script_path, what, param_ids, data_info, ws, extra_args, notify = TRUE)
 
   # Second module server with the same ID: the outputs share the namespace of the UI
   shiny::moduleServer(serverId, function(input, output, session) {

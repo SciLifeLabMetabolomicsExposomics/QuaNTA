@@ -6,7 +6,7 @@ Authors@R:
 Description: A Shiny app, scripts and Quarto reports for targeted and non-targeted
     MS-DIAL data: normalization with internal standards, blank filtering and
     subtraction, QC RSD% filtering, calibration and quantification, with Excel
-    exports and QC/QA reports.
+    exports and QA/QC reports.
 Imports:
     box,
     bslib,

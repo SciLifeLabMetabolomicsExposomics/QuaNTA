@@ -9,25 +9,38 @@ box::use(util = projlib/msdial_utils, settings = projlib/settings)
 raw <- tut$raw
 cd <- SumExp::col_df(raw)
 ```
-The start page of QuaNTA where metadata is provided, data is uploaded, read and processed using the settings provided by the user.
-All settings and metadata can be saved as a parameters file for ease of reprocessing with new settings or same settings for new data.
+The start page of QuaNTA where the user can fill in metadata, upload their data and process using their inputed processing settings.
+All settings and metadata can be saved as a parameters file for ease of reprocessing at a later time or process new data with the same settings.
 <br>
 
 ## File structure
 
-QuaNTA reads a `.txt` file formatted according to the [MS-DIAL](https://systemsomicslab.github.io/compms/msdial/main.html) **alignment result** output format.
-Upload it as it is, or compressed as `.zip` or `.gz`. A file edited in Excel can also be uploaded:
+QuaNTA reads two input formats (chosen next to *Data file* on page 1):
 
-- **as an Excel workbook (`.xlsx`)**: with several sheets, QuaNTA asks which sheet has the data;
-- **as text separated by semicolons or commas (`.txt`, `.csv`)**, also with decimal commas
-  (e.g. `1,5`) or saved as *Unicode text*: QuaNTA converts it to tab-delimited text and says so.
+- **MS-DIAL**: the [MS-DIAL](https://systemsomicslab.github.io/compms/msdial/main.html)
+  **alignment result** format (described below).
+  
+- **Other tools** (software-agnostic): two tables, a feature table and an injection table, with
+  the same column names as an MS-DIAL file (see [Other software tools](#other-software-tools)).
 
-A file that is not in this format (e.g. without the `File type` row) is not read: QuaNTA says that
-its format is probably wrong.
+Upload the MS-DIAL file as it is, or compressed as `.zip` or `.gz`.
 
-The file has two parts: four rows of **sample information** at the top, and below them one row of headers above all
-**feature** (a compound or an unknown peak) rows with its peak area in every sample. This is the top-left
-corner of the example file:
+### File types
+
+The file types supported by QuaNTA (for the MS-DIAL file and for the tables of other tools):
+
+| File type | Content |
+|---|---|
+| `.txt` | the standard output format of MS-DIAL, as it is or edited to hold the metadata needed for quantification and more |
+| `.xlsx` | an Excel workbook with one or several sheets (QuaNTA asks which sheet has the data) |
+| `.tsv`, `.csv` | text separated by tabs, semicolons or commas, also with decimal commas (e.g. `1,5`) or saved as *Unicode text* |
+| `.zip`, `.gz` | compressed: a `.zip` must contain exactly one `.txt`, `.xlsx` or `.csv` file; a `.gz` only compressed text, with a name ending in `.txt.gz` or `.csv.gz` |
+
+### The four sample rows
+
+The MS-DIAL file has two parts: four rows of **sample information** at the top as well as one row of headers above all
+**feature** rows with its peak area in every injection.<br>
+This is the top-left corner of the example file:
 
 ```{r}
 #| label: table-file-corner
@@ -49,29 +62,25 @@ knitr::kable(corner, align = "l") |>
 
 <br>
 
-
-### The four sample rows
-
-The four sample rows (shaded above) describe each sample column:
+The four sample rows (shaded above) describe each injection column (for other tools, they are
+columns of the injection table):
 
 | Row | Content | In QuaNTA |
 |---|---|---|
 | `Class` | the group of the sample, e.g. `Healthy`, `QC1`, `C0-5` | the groups in figures and statistics |
-| `File type` | `Sample`, `QC`, `Standard` or `Blank` | study sample, QC, calibration sample or method blank |
-| `Injection order` | a number | the order along the sequence (drift, figures over the sequence) |
-| `Batch ID` | a number | blank subtraction and calibration per batch |
+| `File type` | `Sample`, `QC`, `Standard` or `Blank` | study sample, QC, calibration injection or method blank |
+| `Injection order` | a number | the order along the sequence |
+| `Batch ID` | a number | used for all batchwise processing |
 
 
 ### The feature columns
 
-QuaNTA needs these feature columns (exact names): `Alignment ID`, `Average Rt(min)`,
-`Average Mz`, `Metabolite name` and `Comment`, each exactly once; otherwise the file is not read
-and QuaNTA asks for a corrected file. Other columns are not used, but they are copied into the
-exported tables.
+The following feature metadata columns are required to use QuaNTA (exact names, also in the feature table of other tools):
+`Alignment ID`, `Average Rt(min)`, `Average Mz`, `Metabolite name` and `Comment`. Duplicates of these will cause QuaNTA to reject the file and warn the user.
+Other columns are not used, but are carried through to the exported tables.
 
 A `Comment` with a `;` is split: the part before the first `;` is the Comment (e.g. `Quant` in
-`Quant; checked by AB`), and the rest goes into a new column `Comments2` of the exported tables
-(`Comments2_auto` if the file already has a column `Comments2`).
+`Quant; checked by AR`), and the rest goes into a new column `Comments2` of the exported tables.
 
 
 ### Naming conventions
@@ -81,52 +90,47 @@ The **`Comment`** column tells QuaNTA what each feature is:
 | Comment | Meaning |
 |---|---|
 | `Quant` | a targeted compound, quantified with a calibration curve |
-| `Quant\<class>` | a targeted compound with a compound class after the backslash, e.g. `Quant\ATZ` |
+| `Quant\<class>` | a targeted compound with a compound class after the backslash, e.g. `Quant\ATZ` (exported as the column *Compound class*) |
 | `IS` | an isotope-labelled internal standard |
 | `IS\<class>` | an internal standard with a compound class, e.g. `IS\ATZ` |
 | `vIS` | the volumetric internal standard (added to check and correct the volume) |
 | `R` | removed from the data when it is read |
 | empty or anything else | a non-targeted feature |
 
-The **calibration samples** (`File type` = `Standard`) carry their concentration in the sample
-name, after `Cal`, with a dash for the decimal point: `Cal0` (the zero calibrant), `Cal0-005` (0.005),
-`Cal0-5` (0.5), `Cal10` (10). **QC samples** with the same `Class` are replicates of one QC material;
+**Calibration samples** (`File type` = `Standard`) carry their concentration in the sample
+name, after `Cal`, with a dash instead of decimal point: `Cal0` (the zero calibrant), `Cal0-005` (0.005),
+`Cal0-5` (0.5), `Cal10` (10). <br>
+**QC samples** with the same `Class` are replicates of one QC material;
 several QC materials (e.g. `QC-low`, `QC-high`) are possible.
 
-When the file is read, QuaNTA checks the names of the calibration samples. These stop the reading
-(correct the file and upload it again): two dashes in a concentration (`Cal0-5-1`), a point or a
-comma instead of the dash (`Cal0.5`), a `Standard` named with `cal` but not `Cal<number>` (`cal5`,
-`Cal_5`, `Cal 5`), no `Cal0`, and a sample name used twice. These are shown before processing:
-a `Standard` without `Cal` in its name (it is treated as a study sample), a `Cal<number>` name of
-another File type, and a concentration with a leading zero (`Cal05` is read as 5).
+When the file is read, QuaNTA checks the names of the calibration injections (see
+[Input checks](#input-checks)).
 
 ### Example dataset
 
 The example dataset provided with the QuaNTA app is completely synthetic and has `r sum(util$is_targeted_feature(raw))` targeted compounds,
 `r sum(util$is_internal_std(raw))` internal standards, `r sum(util$std_type(raw) %in% "vIS")` volumetric internal
 standard and `r sum(is.na(util$std_type(raw)) | util$std_type(raw) == "")` non-targeted features, measured in
-`r ncol(raw)` samples in `r length(unique(cd$batch_id))` batches.
+`r ncol(raw)` injections in `r length(unique(cd$batch_id))` batches. It is provided both as an
+MS-DIAL file and as the two tables of other tools (see below).
 
-### Data of other tools
+### Other software tools
 
-Data processed with another tool than MS-DIAL is uploaded as two tables: choose **Other tools**
+Software agnostic data is uploaded as two tables: choose **Other tools**
 next to *Data file* on page 1, and upload the **feature table** and the **injection table**.
-They use MS-DIAL's names, so everything on this page also applies to them. Each can be a `.csv`,
-`.tsv` or `.txt` file (separated by commas, semicolons or tabs; decimal commas are converted), an
-Excel workbook (`.xlsx`; one workbook can hold both tables, each on its own sheet), or one of
-these compressed as `.zip` or `.gz`.
+Both types of data structure use the same naming conventions, so everything on this page also applies to them.
 
 **The feature table** has one row per feature: the five feature columns above (`Alignment ID`,
 `Metabolite name`, `Average Rt(min)`, `Average Mz`, `Comment`, with the
 [naming conventions](#naming-conventions)), then one column of peak areas per injection, named
-by the injection. Other columns are kept as feature information (they are listed in the reading log).
+by the injection. Other columns are kept as feature information.
 
 **The injection table** has one row per injection, with the four sample rows of an MS-DIAL file
 as columns, and the injection name:
 
 | Column | Content |
 |---|---|
-| `File name` | the name of the injection: exactly the name of its column in the feature table |
+| `File name` | identical name as its corresponding column in the feature table |
 | `Class` | the group, e.g. `Healthy`, `QC1` (empty: its `File type` is used) |
 | `File type` | `Sample`, `QC`, `Standard` or `Blank` |
 | `Injection order` | a whole number |
@@ -136,8 +140,12 @@ as columns, and the injection name:
 A calibration standard with a `Concentration` does not need the `Cal<number>` name; without
 one, the concentration is read from its name as above.
 
+The link **Download a template** under each upload field downloads an empty template table with only the
+required columns and one made-up row (for MS-DIAL a `.txt` file, for other tools a `.csv` feature
+table and injection table).
+
 This is the top-left corner of the two tables of the example dataset
-(`example_data/generic_format/` in the QuaNTA repository):
+(`example_data/generic_format/`):
 
 ```{r}
 #| label: table-generic-example
@@ -152,29 +160,50 @@ show_corner("QuaNTA_example_features.csv", 8)
 show_corner("QuaNTA_example_injections.csv", 6)
 ```
 
-When **Read data file** is clicked, QuaNTA checks the two tables first. These stop the reading,
-with a popup that lists them (correct the tables and upload them again):
+### Input checks
 
-- a required column missing or used twice (the names must match exactly, including upper/lower case);
-- the two tables uploaded the other way round;
-- an empty or repeated `Alignment ID` or `File name`;
-- a `File type` other than `Sample`, `QC`, `Blank` or `Standard`;
-- an `Injection order` or `Batch ID` that is empty or not a whole number;
-- a `Concentration` that is not a number of 0 or more, or given for an injection that is not a `Standard`;
-- an injection of the injection table without a column in the feature table, or named like a feature column;
-- an internal standard or targeted compound (with a `Comment`) without a `Metabolite name`;
-- no internal standard (`Comment` `IS` or `IS\<class>`), or negative peak areas.
+QuaNTA checks the data in two steps. **When you click Read data file**, the problems below stop
+the reading: a popup lists all of them, and the data cannot be processed until you correct the
+file (or the tables) and upload it again. The two tables of other tools are checked first, then
+read like an MS-DIAL file, with the same checks.
 
-The tables are then read like an MS-DIAL file, with the same checks (e.g. an injection order used
-twice in a batch, or no zero calibrant).
+| Problem | Applies to |
+|---|---|
+| the file is not in the MS-DIAL format (e.g. without the `File type` row) | MS-DIAL |
+| the two tables uploaded the other way round | Agnostic |
+| a required column missing or used twice (the names must match exactly, including upper/lower case) | both |
+| an empty or repeated `Alignment ID` | both |
+| an injection name used twice (or an empty `File name`) | both |
+| a `File type` other than `Sample`, `QC`, `Blank` or `Standard` | both |
+| an `Injection order` or `Batch ID` that is empty or not a whole number | both |
+| an injection order used twice in a batch | both |
+| a class used both for QCs and for study samples | both |
+| a `Concentration` that is not a number of 0 or more, or given for an injection that is not a `Standard` | Agnostic |
+| an injection of the injection table without a column in the feature table, or named like a feature column | Agnostic |
+| no internal standard (`Comment` `IS` or `IS\<class>`) | both |
+| an internal standard or targeted compound without a `Metabolite name` | both |
+| an internal standard name used twice (also volumetric ones) | both |
+| an empty or non-numeric retention time or m/z | both |
+| negative peak areas | both |
+| a calibration name with two dashes in the concentration (`Cal0-5-1`) or a dash at its end | both |
+| a calibration name with a point or a comma instead of the dash (`Cal0.5`) | both |
+| a `Standard` named with `cal` but not `Cal<number>` (`cal5`, `Cal_5`, `Cal 5`) | both |
+| no zero calibrant (`Cal0`, or `Concentration` 0) | both |
 
-::: {.callout-warning}
-## Check before uploading
-When you click **Process data**, QuaNTA lists `Comment` values that do not follow the conventions
-(e.g. `quant`, `IS-ATZ`) and column names that look like the required ones but are not exact
-(e.g. `Comment2`). Values that look like `Quant` or `IS` are shown in red: they would be treated
-as non-targeted. Fix them in MS-DIAL or in the file and upload again.
-:::
+The checks of the calibration names apply only to data with targeted compounds, and not to
+standards with a `Concentration` in the injection table.
+
+**When you click Process data**, a popup lists what is probably, but not certainly, a mistake.
+You can proceed, or fix the file and upload it again:
+
+| Shown before processing | Applies to |
+|---|---|
+| `Comment` values that do not follow the [naming conventions](#naming-conventions) (e.g. `quant`, `IS-ATZ`); those that look like `Quant` or `IS` are in red, since they would be treated as non-targeted | both |
+| column names that look like a required one but are not exact (e.g. `Comment2`) | both |
+| empty or non-numeric peak areas (read as 0, not detected) | both |
+| a `Standard` without `Cal` in its name (treated as a study sample) | both |
+| a `Cal<number>` name of another `File type` (not used as a calibration standard) | both |
+| a concentration with a leading zero (`Cal05` is read as 5; 0.5 is `Cal0-5`) | both |
 
 ## Uploading and reading
 
@@ -184,9 +213,16 @@ The initial page has 3 sections: Input and metadata, reading and processing data
 
 
 ### Upload file, read and process
-1. If the user has previously saved a parameters file it contains metadata, processing settings and which dataset was uploaded at the time of saving it.
-2. Otherwise, fill in metadata (optional), choose a `.txt`, `.csv` or `.xlsx` file, or a `.zip` or `.gz` (containing one of them) by clicking "Browse" in lower left corner. For data of other tools, choose **Other tools** and upload the feature table and the injection table ([Data of other tools](#data-of-other-tools)).
-3. Choose whether to process batch-wise or globally and read file by clicking "Read data file".<br> Section 2 is now viewable.
+1. If the user has previously saved a parameters file it contains metadata, processing settings and which dataset was uploaded at the time of saving it as well as export preferences.
+2. Without previous parameters saved, fill in metadata (optional), choose a `.txt`, `.csv`, `.tsv` or `.xlsx` file, or a `.zip` or `.gz` (containing one of them) by clicking "Browse" in lower left corner (the link **Download a template** under it downloads a template of the file). For software agnostic format, choose **Other tools** and upload the feature table and the injection table ([Other software tools](#other-software-tools)).
+3. Choose whether to process batch-wise or globally and read file by clicking "Read data file". Global here means combining all batches present in the dataset into one large dataset and disregarding batches.<br> Page 2 (*Data overview*) is now viewable.
+   When the internal standards have groups (`IS\<class>`), a popup opens: choose which groups and
+   IS the *Closest RT* normalization may also use for features outside their group (all ticked at
+   first; later with **Select groups** in the processing settings).
+
+Uploading a new dataset (or loading a parameters file) clears all results of the previous one:
+the tables and figures of pages 2–4 and the processing log are empty until the new data is read
+and processed.
 
 ![Example parameters file and data loaded and read.](images/page1-read.png){.screenshot}
 
@@ -258,6 +294,6 @@ with "Finished.", pages 3 and 4 show the results.
 
 ::: {.callout-tip}
 ## Save your settings
-**Download settings (.yml)** saves metadata, processing settings and the name of the
-dataset.
+**Download parameters**, in the header of the *Settings* card, saves metadata, processing
+settings and the name of the dataset (a `.yml` file; **Load parameters** sets them again).
 :::

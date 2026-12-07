@@ -12,7 +12,7 @@ conc_file <- grep("\\.conc\\.xlsx$", tut$table_files, value = TRUE)[1]
 ```
 
 Page 5 of the app, **Report export**, gives you the results to keep: two reports (the box
-**Report**, left) and the tables of the data (the box **Export tabular data**, next to it). The
+**Reports**, at the top) and the tables of the data (the box **Export tables**, below it). The
 reports use one normalization method; the tables can be exported for several.
 
 ## Normalization method of the reports
@@ -40,28 +40,28 @@ you are most interested in.
 
 | Button | Report | For |
 |---|---|---|
-| **QC/QA report (html)** | the internal report: all quality-control steps, tables and interactive figures, as on pages 2–4 of the app | checking and documenting the processing |
+| **QA/QC report (html)** | the internal report: all quality-control steps, tables and interactive figures, as on pages 2–4 of the app | checking and documenting the processing |
 | **Summary report (pdf)** | the external report: the project, the methods and the results in a few pages | sharing the results |
 
-The buttons are in the box **Report**, under the normalization method. A progress bar shows how far
-the report is. When it is ready, its download button next to it (**Download HTML report**,
-**Download PDF report**) is no longer greyed out. The reports name the settings that were used, so
+The buttons are in the box **Reports**, next to the normalization method. A progress bar shows how
+far the report is. When it is ready, the **Download** button next to it is no longer greyed out. The reports name the settings that were used, so
 they document the processing.
 
-In the QC/QA report, click a figure with a compound list (e.g. 4.5 or 4.6) to use the arrow keys
+In the QA/QC report, click a figure with a compound list (e.g. 4.5 or 4.6) to use the arrow keys
 there: it gets a thin blue outline, and up / down go to the previous / next compound. Left / right
 switch the modes where a figure has two (4.5, 4.7, and the view in 3.12), otherwise they also go
 through the compounds. Only the outlined figure reacts to the keys.
 
 ## Exported tables
 
-**Export data into tables**, in the box **Export tabular data**, writes four Excel files for each
-ticked normalization method (and each of their sheets as a `.csv` file), ready to download as one
-`.zip` file:
+**Export tables**, in the box of the same name, writes three Excel files for each ticked
+normalization method (four with *Export non-blank subtracted*), ready to download as one `.zip`
+file. A progress bar shows how far the export is, and *What will be exported* next to the options
+lists the files in advance.
 
 | File | Content |
 |---|---|
-| `….norm.xlsx` | normalized peak areas of all features (also non-targeted) |
+| `….norm.xlsx` | normalized peak areas of all features (also non-targeted); only with *Export non-blank subtracted* |
 | `….norm_blk.xlsx` | the same after blank subtraction (the blanks, when included, not blank-subtracted) |
 | `….conc.xlsx` | concentrations of the targeted compounds |
 | `….history.xlsx` | what the processing did with each feature and sample (see [Processing history](#processing-history)) |
@@ -70,7 +70,8 @@ The options of the box choose the columns of the tables:
 
 - **Normalization methods**: one set of files per ticked method (`r tut$method_labels[[best]]` is ticked at first).
 - **Column order**:
-  - **Keep original** (chosen at first): the injections in the same order as in the input file.
+  - **Keep original** (chosen at first): the injections in the same order as in the input (the MS-DIAL
+    file or the feature table).
   - **Rearrange columns**: the injections in blocks, shown as columns next to the metadata; drag
     them into the order you want (the leftmost is the first block of the table). At first: QCs,
     the study sample groups, blanks, calibration points. Within a block, the injections are in
@@ -81,8 +82,13 @@ The options of the box choose the columns of the tables:
 - **Include**: the study samples, QCs, blanks and calibration points (all ticked at first). The ×
   of a block leaves it out: a whole injection type, or only that group. When some groups of a type
   are left out, its box is orange with "(✓)"; ticking the box again brings all its groups back.
+- **Export non-blank subtracted** (unticked at first): also the file `….norm.xlsx`.
+- **Keep excluded features** (unticked at first): unticked, features detected in no study sample
+  (after blank subtraction; QCs, blanks and calibration points do not count) are left out of all
+  tables. The processing history lists them with the status *Not detected (not exported)*. Ticked,
+  they stay in the tables of peak areas.
 - **File formats**: Excel (`.xlsx`), CSV (one `.csv` file per sheet, without the *Legend* sheet),
-  or both (both ticked at first).
+  or both (Excel ticked at first).
 
 With outlier removal off (processing settings), the outlier injections found by the internal
 standards (3.3) stay in the data: in the tables, their names are in red and the row *IS outlier
@@ -96,6 +102,9 @@ On SciLifeLab Serve, very large tables (more than 55 million values, e.g. 60,000
 900 injections) are written as `.csv` files only, with the same layout, since an Excel file
 of that size takes too much memory to create there. This concerns the table of peak areas, and
 the export box says so in advance. Run locally, QuaNTA always writes the Excel files as well.
+
+The tables have a column *Compound class* with the class of `Quant\<class>` in the `Comment`
+column of the input data.
 
 This is the start of a batch sheet of the concentration table of the example
 (`r basename(conc_file)`), the feature columns first and then the samples:
@@ -176,11 +185,12 @@ if (!is.na(hist_file)) {
 
 **How to read it**
 
-- **One row per feature** of the input file, also those removed on the way, with its **Status**:
-  where it ended (e.g. *Quantified*, *Kept*, *Removed (blank filter)*).
+- **One row per feature** of the input data, also those removed on the way, with its **Status**:
+  where it ended (e.g. *Quantified*, *Kept*, *Removed (blank filter)*, *Not detected (not exported)*).
 - **A column per step**, in the order of the processing: what the step did with the feature
   (*Passed*, *Removed* and why, *Not applied*). Empty: the step does not concern the feature, or
-  it was removed before.
+  it was removed before. *Detected in study samples* says whether the feature was found in any
+  study sample, and if not, why it is not exported.
 - **Calibration, batch N**: the curve used in each batch, its own or the global one, or why the
   compound was not quantified there.
 - The sheet **Sample history** does the same for the samples (outliers, vIS correction, replaced

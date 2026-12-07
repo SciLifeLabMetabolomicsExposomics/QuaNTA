@@ -808,17 +808,20 @@ export_data_with_feature_table_xlsx <- function(sumexp_lst,
   
   #' Prepare feature table for export
   prepare_feature_table <- function(sumexp) {
+    rd <- SumExp::row_df(sumexp)
     se_df <- if (is_closest_norm) {
-      SumExp::row_df(sumexp) |>
+      rd |>
         dplyr::select(`Alignment ID` = alignment_id, `Metabolite name` = feature_name,
                       "Target IS" = closest_istd, "Target IS (Rt)" = closest_istd_rt)
     } else {
-      SumExp::row_df(sumexp) |>
+      rd |>
         dplyr::select(`Alignment ID` = alignment_id, `Metabolite name` = feature_name)
     }
     feat_tbl <- dplyr::inner_join(org_feature_table, se_df, by = c("Alignment ID", "Metabolite name"))
     stopifnot(identical(feat_tbl$`Alignment ID`, as.vector(se_df$`Alignment ID`))) # as.vector() for rm label
-    return(feat_tbl)
+    # The class (quant group) of each quantified compound, after its name
+    feat_tbl[["Compound class"]] <- compound_class(rd$.std_type)
+    dplyr::relocate(feat_tbl, "Compound class", .after = "Metabolite name")
   }
 
   # The number of batches of the data (one SumExp with all batches, or one per batch)
@@ -912,6 +915,17 @@ export_data_with_feature_table_xlsx <- function(sumexp_lst,
   }
 }
 
+#' The class of quantified compounds: their quant group (Comment `Quant\<group>`, e.g. "PFAS"),
+#' empty for all other features
+#'
+#' @param std_type The `.std_type` of the features (the Comment column)
+#' @returns A character vector
+#' @export
+compound_class <- function(std_type) {
+  std_type <- as.character(std_type)
+  ifelse(!is.na(std_type) & grepl("^Quant\\\\", std_type), sub("^Quant\\\\", "", std_type), "")
+}
+
 #' Create a summary table for the chemicals
 #'
 #' @param sumexp A [`SumExp::SumExp`] object. 
@@ -931,23 +945,9 @@ tbl_chemical_summary <- function(sumexp) {
   chemicals <- SumExp::row_df(sumexp) |>
     tibble::as_tibble(rownames = "chem_id") |>
     dplyr::rename(chem_name = "feature_name")
-  # Concentration
-  mat <- sumexp[["conc"]]
-  # Measured values at or above the LLOQ, for the min/median/mean/max
+  # Measured values at or above the LLOQ, for the min/median/mean/max (the DF% and Q% counts:
+  # `detection_counts()`)
   mat_ge_lloq <- measured_conc(sumexp)
-  # Signal matrix
-  mat_signal <- sumexp[[util$src_mat_id_for_conc(sumexp)]]
-  # The detection and quantification frequencies: of the study samples that are not outliers (by
-  # the IS; removed outliers are not in the data), all of them counted (`n_samples`)
-  # The flag is a text (e.g. "3 of 12") for an outlier kept (outlier removal off), else empty / NA
-  out_flag <- SumExp::col_df(sumexp)[["is_outlier_flag"]]
-  counted <- if (is.null(out_flag)) rep(TRUE, ncol(mat)) else is.na(out_flag) | !nzchar(as.character(out_flag))
-  sig_c <- mat_signal[, counted, drop = FALSE]
-  # No need but to be safe
-  stopifnot(exprs = {
-    identical(colnames(mat), colnames(mat_signal))
-    identical(rownames(mat), rownames(mat_signal))
-  })
 
   .skip_all_na <- function(x, fun) {
     if (all(is.na(x))) {
@@ -958,12 +958,7 @@ tbl_chemical_summary <- function(sumexp) {
   }
   # Summary about the concentration ranges
   conc_summary <- chemicals |>
-    dplyr::mutate(
-      n_det = rowSums(util$is_detected(sig_c, lod_signal), na.rm = TRUE),
-      # Measured values at or above the LLOQ only (not values replaced by the LOD/LLOQ rules)
-      n_quant = rowSums(!is.na(mat_ge_lloq[, counted, drop = FALSE])),
-      n_samples = sum(counted),
-    ) |>
+    dplyr::left_join(detection_counts(sumexp), by = "chem_id") |>
     dplyr::mutate(
       median = apply(mat_ge_lloq, 1, .skip_all_na, fun = stats::median),
       mean = apply(mat_ge_lloq, 1, .skip_all_na, fun = mean),
@@ -1016,6 +1011,58 @@ tbl_chemical_summary <- function(sumexp) {
     )
 }
 
+#' The numbers of study samples in which each chemical is detected and quantified, for the DF% and
+#' Q% (the summary sheet of the export, table 4.2 of the app and the internal report)
+#'
+#' Of the study samples that are not outliers (by the IS; removed outliers are not in the data),
+#' all of them counted (`n_samples`).
+#'
+#' @param sumexp A [`SumExp::SumExp`] object with the `conc` (and `conc0`) matrices, the signal
+#'   matrix of the concentrations and the `lod_signal` and `lloq` per chemical
+#' @returns A tibble of `chem_id` (the row names), `n_det` (signal at or above the LOD signal),
+#'   `n_quant` (a measured value at or above the LLOQ, not one replaced by the LOD/LLOQ rules) and
+#'   `n_samples`
+#' @export
+detection_counts <- function(sumexp) {
+  sumexp <- util$extract_ctrl_smpl_cat(sumexp, "")
+  mat_signal <- sumexp[[util$src_mat_id_for_conc(sumexp)]]
+  # The flag is a text (e.g. "3 of 12") for an outlier kept (outlier removal off), else empty / NA
+  out_flag <- SumExp::col_df(sumexp)[["is_outlier_flag"]]
+  counted <- if (is.null(out_flag)) rep(TRUE, ncol(mat_signal)) else is.na(out_flag) | !nzchar(as.character(out_flag))
+  lod_signal <- SumExp::row_df(sumexp)$lod_signal
+  tibble::tibble(
+    chem_id = rownames(mat_signal),
+    n_det = rowSums(util$is_detected(mat_signal[, counted, drop = FALSE], lod_signal), na.rm = TRUE),
+    n_quant = rowSums(!is.na(measured_conc(sumexp)[, counted, drop = FALSE])),
+    n_samples = sum(counted)
+  )
+}
+
+#' The study samples in which each feature is detected, to find the features detected in none
+#' (left out of the exports unless "Keep excluded features"; `process.R`)
+#'
+#' Of the study samples that are not kept outliers (as [detection_counts()]): a value above 0 and,
+#' where the feature has an LOD signal, at or above it. Only the study samples count: a feature
+#' with values in QCs or blanks only is detected in none.
+#'
+#' @param sumexp A [`SumExp::SumExp`] object
+#' @param mat_id The matrix of the values (signals)
+#' @param lod_signal `NULL` (non-targeted features: a value above 0), or the LOD signal of each
+#'   feature (`NA`: a value above 0)
+#' @returns A tibble of `id` (the row names), `n_det` and `n_samples`
+#' @export
+study_detection <- function(sumexp, mat_id, lod_signal = NULL) {
+  sumexp <- util$extract_ctrl_smpl_cat(sumexp, "")
+  sig <- sumexp[[mat_id]]
+  out_flag <- SumExp::col_df(sumexp)[["is_outlier_flag"]]
+  counted <- if (is.null(out_flag)) rep(TRUE, ncol(sig)) else is.na(out_flag) | !nzchar(as.character(out_flag))
+  sig <- sig[, counted, drop = FALSE]
+  det <- sig > 0
+  # (A vector of the rows recycles down the columns: each row with its own LOD signal)
+  if (!is.null(lod_signal)) det <- det & (is.na(lod_signal) | sig >= lod_signal)
+  tibble::tibble(id = rownames(sig), n_det = unname(rowSums(det, na.rm = TRUE)), n_samples = ncol(sig))
+}
+
 #' Measured concentrations of the study samples, for the statistics (min, median, mean, max)
 #'
 #' Values at or above the LLOQ that were not replaced by the LOD/LLOQ rules (unchanged from
@@ -1054,6 +1101,7 @@ measured_conc <- function(sumexp) {
     dplyr::summarise(
       alignment_id = alignment_id[1L],
       chem_name = chem_name[1L],
+      comp_class = compound_class(.std_type[1L]),
       mz = mz[1L],
       .rt = .rt[1L],
       closest_istd = closest_istd[1L],
@@ -1089,6 +1137,7 @@ measured_conc <- function(sumexp) {
     dplyr::select(
       "Alignment ID" = alignment_id,
       "Chemical" = chem_name,
+      "Compound class" = comp_class,
       "Average Mz" = mz,
       "Average Rt(min)" = .rt,
       "DF%" = perc_detf,
@@ -1132,6 +1181,7 @@ measured_conc <- function(sumexp) {
       unit = SumExp::metadata(sumexp)$concentration_unit,  # Add the unit
     ) |>
     dplyr::mutate(      # Tidy up the table
+      comp_class = compound_class(.std_type),
       perc_detf = round(100 * n_det / n_samples, 1),
       n_d_s = paste0("(", n_det, "/", n_samples, ")"),
       n_q_s = paste0("(", n_quant, "/", n_samples, ")"),
@@ -1142,6 +1192,7 @@ measured_conc <- function(sumexp) {
     dplyr::select(
       "Alignment ID" = alignment_id,
       "Chemical" = chem_name,
+      "Compound class" = comp_class,
       "Average Mz" = mz,
       "Average Rt(min)" = .rt,
       "DF%" = perc_detf,

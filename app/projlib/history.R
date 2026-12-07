@@ -88,6 +88,8 @@ feature_history <- function(tr, lst_proc = NULL) {
     of_step <- \(s) ev[ev$step == s, ]
     blank_rm <- ids %in% of_step("Blank filter")$id
     rsd_rm <- ids %in% of_step("QC RSD% filter")$id
+    # Detected in no study sample: not exported unless "Keep excluded features"
+    nd <- ids %in% of_step("Not detected")$id
     tbl <- tibble::tibble(
       Feature = rd0$feature_name,
       `Alignment ID` = rd0$alignment_id,
@@ -109,20 +111,25 @@ feature_history <- function(tr, lst_proc = NULL) {
       ),
       `Blank filter` = dplyr::case_when(
         failed ~ "",
-        is_std ~ "Not filtered (standard)",
+        is_std ~ "Passed (standard)",
         !isTRUE(tr[["blank_filter"]]) ~ "Not applied",
         blank_rm ~ paste0("Removed: ", events_text(of_step("Blank filter"), ids, detail_only = TRUE)),
         TRUE ~ "Passed"
       ),
       `QC RSD% filter` = dplyr::case_when(
         failed | blank_rm ~ "",
-        type == "Volumetric IS" | type == "Internal standard" ~ "Not filtered (standard)",
+        type == "Volumetric IS" | type == "Internal standard" ~ "Passed (standard)",
         !isTRUE(rsd$enabled) ~ "Not applied",
         isTRUE(rsd$skipped) ~ "Not done (no QC replicates)",
         rsd_rm ~ paste0("Removed: ", events_text(of_step("QC RSD% filter"), ids, detail_only = TRUE)),
         type == "Targeted" & is.na(rsd$max_targeted) ~ "Not applied (targeted)",
         type == "Non-targeted" & is.na(rsd$max_nontargeted) ~ "Not applied (non-targeted)",
         TRUE ~ "Passed"
+      ),
+      `Detected in study samples` = dplyr::case_when(
+        failed | blank_rm | rsd_rm | is_std ~ "",
+        nd ~ paste0("No: ", events_text(of_step("Not detected"), ids, detail_only = TRUE)),
+        TRUE ~ "Yes"
       )
     )
     removed <- failed | blank_rm | rsd_rm
@@ -132,6 +139,7 @@ feature_history <- function(tr, lst_proc = NULL) {
       type == "Volumetric IS" ~ "Kept (volumetric IS)",
       blank_rm ~ "Removed (blank filter)",
       rsd_rm ~ "Removed (QC RSD% filter)",
+      nd ~ "Not detected (not exported)",
       type == "Non-targeted" ~ "Kept",
       TRUE ~ "Not calibrated"
     )
@@ -168,6 +176,7 @@ feature_history <- function(tr, lst_proc = NULL) {
       status[type == "Targeted" & !removed] <- ifelse(exported[type == "Targeted" & !removed],
                                                       "Quantified", "Not quantified")
     }
+    status[type == "Targeted" & !removed & nd] <- "Not detected (not exported)"
     tbl$Notes <- events_text(notes_ev, ids, with_batch = TRUE)
     tibble::add_column(tbl, Status = status, .after = "m/z")
   })
@@ -186,7 +195,7 @@ plotly_feature_flow <- function(fh, height = 420) {
   nodes <- c(types, statuses)
   n_node <- c(tapply(flow$n, flow$Type, sum)[types], tapply(flow$n, flow$Status, sum)[statuses])
   ok <- c("Quantified", "Kept", "Used for the normalization", "Kept (volumetric IS)")
-  node_col <- ifelse(startsWith(nodes, "Removed") | nodes == "Not quantified", "#D55E00",
+  node_col <- ifelse(startsWith(nodes, "Removed") | nodes %in% c("Not quantified", "Not detected (not exported)"), "#D55E00",
                      ifelse(nodes %in% ok, "#009E73", "#56B4E9"))
   plotly::plot_ly(
     type = "sankey", orientation = "h", arrangement = "snap",

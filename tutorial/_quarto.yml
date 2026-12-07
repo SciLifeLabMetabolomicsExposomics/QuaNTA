@@ -9,7 +9,7 @@ project:
 website:
   title: "Introduction"
   description: "How to read and use the results of QuaNTA, step by step, with interactive figures."
-  repo-url: https://github.com/Exposomics-SciLifeLab/QuaNTA
+  repo-url: https://github.com/SciLifeLabMetabolomicsExposomics/QuaNTA
   repo-subdir: tutorial
   repo-actions: [source, issue]
   sidebar:
@@ -26,6 +26,8 @@ website:
           - section: "File structure"
             href: data-and-upload.qmd#file-structure
             contents:
+              - text: "File types"
+                href: data-and-upload.qmd#file-types
               - text: "The four sample rows"
                 href: data-and-upload.qmd#the-four-sample-rows
               - text: "The feature columns"
@@ -34,8 +36,10 @@ website:
                 href: data-and-upload.qmd#naming-conventions
               - text: "Example dataset"
                 href: data-and-upload.qmd#example-dataset
-              - text: "Data of other tools"
-                href: data-and-upload.qmd#data-of-other-tools
+              - text: "Other software tools"
+                href: data-and-upload.qmd#other-software-tools
+              - text: "Input checks"
+                href: data-and-upload.qmd#input-checks
           - text: "Uploading and reading"
             href: data-and-upload.qmd#uploading-and-reading
           - text: "Processing settings"

@@ -22,7 +22,7 @@ runReadMsdialUI <- function(uiId) {
                         paste("Blank subtraction, calibration and QC rsd filter is done per batch.",
                               "Batches with failed calibration curves or no blanks fallback on global curves and blanks.",
                               "QC rsd filer in each QC group and median over batches used to exclude features.")),
-      value = FALSE,
+      value = TRUE,
     ),
     shiny::actionButton(ns("run_button"), "Read data file", icon = shiny::icon("file-import"))
   )

@@ -62,7 +62,7 @@ runProcessUI <- function(uiId) {
                                 "Non-calibration samples only: the calibration standars are always kept, but still count for the mean and",
                                 "SD of the internal standards.")),
         choices = c("All injections" = "all", "Non-calibration samples only" = "no_calib"),
-        selected = "all",
+        selected = "no_calib",
         width = "100%"
       )
     )
@@ -186,7 +186,7 @@ runProcessUI <- function(uiId) {
                         paste("The replicates of each calibration level are averaged within each batch,",
                               "giving one point per level and batch. Per batch each curve has one replicate per level,",
                               "otherwise batch average points are pooled globally.")),
-      value = FALSE,
+      value = TRUE,
       width = "100%"
     )
     ),
@@ -198,7 +198,7 @@ runProcessUI <- function(uiId) {
                         paste("Calibration points above the highest sample signal are left out of the",
                               "curve, keeping at least 3 points (or the minimum number of calibration points",
                               "below, when possible).")),
-      value = FALSE,
+      value = TRUE,
       width = "100%"
     ),
     # A sub-option of "Optimize": how many levels an optimized curve keeps, when possible
@@ -215,7 +215,7 @@ runProcessUI <- function(uiId) {
                                   "the curve is not extended above the ULOQ: it takes levels below the LLOQ instead",
                                   "(those above the LOD), as far as there are. It never makes a curve invalid and never",
                                   "moves the ULOQ. Without it: 3 levels.")),
-          value = TRUE,
+          value = FALSE,
           width = "100%"
         ),
         shiny::conditionalPanel(
@@ -223,10 +223,7 @@ runProcessUI <- function(uiId) {
           ns = ns,
           shiny::numericInput(
             inputId = ns("min_cal_points"),
-            label = shiny::tags$span(
-              "Minimum n cal points per curve",
-              style = "white-space: nowrap;"
-            ),
+            label = "Minimum n cal points per curve",
             value = 3,
             min = 3,
             step = 1
@@ -244,7 +241,7 @@ runProcessUI <- function(uiId) {
                               "threshold with factor 3; LLOQ: with factor 10.\n The 'mean + SD' method needs at least",
                               "2 Cal0 replicates (in a batch, or in all batches together when global).",
                               "A batch with fewer uses the global curve.")),
-      selected = "pt_signal_mean_plus_sd",
+      selected = "pt_signal_mean",
       choiceValues = list("pt_signal_mean", "pt_signal_mean_plus_sd"),
       choiceNames = list(
         shiny::HTML(paste0("pt. > 3 (or 10) * mean", shiny::tags$sub("Cal0"))),
@@ -261,7 +258,7 @@ runProcessUI <- function(uiId) {
                         paste("The replicates at the LLOQ level must also have an RSD% of at most 20%. This needs",
                               "at least 2 replicates of every calibration level (in a batch, or in all batches",
                               "together for the global curve). A batch with fewer uses the global curve.")),
-      value = TRUE,
+      value = FALSE,
       width = "100%"
     ),
     shiny::uiOutput(ns("hint_use_rsd20"))   # Why the option above is greyed out (see the server)
@@ -273,7 +270,7 @@ runProcessUI <- function(uiId) {
       label = label_tip("Impute values below LOD/LOQ",
                         paste("Values with a signal below the LOD signal are replaced by LLOQ/4 and those",
                               "below the mean signal of the LLOQ level by LLOQ/2. If not selected values reported as 'n.d.' and 'n.q.' in exports.")),
-      value = TRUE,
+      value = FALSE,
       width = "100%"
     )
     ),
@@ -705,7 +702,7 @@ runProcessServer <- function(serverId, data_info, ws, clear = NULL, data_caps = 
         shiny::updateNumericInput(session, "min_cal_points", value = 3)
       }
     })
-    # The minimum is a sub-option of "Optimize" (ticked by default, used only with "Optimize"; it
+    # The minimum is a sub-option of "Optimize" (used only with "Optimize"; it
     # stays as it is when "Optimize" is unticked, so that it shows again when "Optimize" is ticked)
   })
   runScriptServer(

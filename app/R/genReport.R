@@ -29,7 +29,7 @@ genReportUI <- function(uiId, downloads = NULL) {
     )
   }
   shiny::tagList(
-    group("internal", "QC/QA report (html)", downloads$internal),
+    group("internal", "QA/QC report (html)", downloads$internal),
     group("external", "Summary report (pdf)", downloads$external)
   )
 }

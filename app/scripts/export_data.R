@@ -22,6 +22,8 @@
 #                     a JSON array (default ["Samples"]), e.g. ["Samples","QC"]
 #   --drop_groups     Groups left out of the tables, as a JSON array of "<type>:<Class>" (default [])
 #   --export_norm     With blank subtraction, also the normalized peak areas without it (FALSE)
+#   --keep_excluded       Also the features detected in no study sample (FALSE: left out of all
+#                     tables; they are listed in the processing history as "Not detected")
 #
 # Output file names are based on the input file name and normalization method.
 # 1. (base name).(normalized method).norm.xlsx
@@ -124,10 +126,10 @@ if (length(not_available) > 0) {
 }
 # `--max_xlsx_cells=<number>` (given by the app on SciLifeLab Serve): larger tables as CSV only
 max_xlsx_cells <- as.numeric(arg("max_xlsx_cells", "Inf"))
-# `--formats=xlsx,csv` (default both): the .xlsx files and / or their CSV copies (one per sheet).
+# `--formats=xlsx,csv` (default xlsx only): the .xlsx files and / or their CSV copies (one per sheet).
 # A table too large for Excel is always written as CSV.
-formats <- intersect(trimws(strsplit(arg("formats", "xlsx,csv"), ",", fixed = TRUE)[[1]]), c("xlsx", "csv"))
-if (length(formats) == 0) formats <- c("xlsx", "csv")
+formats <- intersect(trimws(strsplit(arg("formats", "xlsx"), ",", fixed = TRUE)[[1]]), c("xlsx", "csv"))
+if (length(formats) == 0) formats <- "xlsx"
 cat("File formats:", paste(formats, collapse = ", "), "\n")
 # The injections of the tables and their order
 column_order <- arg("column_order", "original")
@@ -156,6 +158,27 @@ cat("Column order: ",
 
 # Internal standards (IS) and volumetric internal standards (vIS) are not exported
 not_std <- \(rd) !(util$is_internal_std(rd$.std_type) | rd$.std_type %in% "vIS")
+# The features detected in no study sample (`to_report[["not detected"]]` of process.R, per method):
+# left out of the tables unless `--keep_excluded=TRUE` ("Keep excluded features")
+keep_excluded <- arg_lgl("keep_excluded", FALSE)
+not_detected <- function(mat_id) if (keep_excluded) character() else to_report[["not detected"]][[mat_id]]
+if (!keep_excluded) {
+  cat("Features detected in no study sample are left out (see the processing history, \"Not detected\").\n")
+}
+keep_of <- function(mat_id) {
+  nd <- not_detected(mat_id)
+  \(rd) not_std(rd) & !rownames(rd) %in% nd
+}
+
+# The progress bar of the app: 5 steps per method (normalized, blank-subtracted, concentrations,
+# history, CSV copies), each counted when done or skipped
+STEPS_PER_METHOD <- 5
+steps_done <- 0
+step_done <- function() {
+  steps_done <<- steps_done + 1
+  util$progress(100 * steps_done / (STEPS_PER_METHOD * length(norm_methods)))
+}
+util$progress(0)
 
 # Export the tables of one method ----------
 export_method <- function(mat_id) {
@@ -167,7 +190,7 @@ export_method <- function(mat_id) {
   # Normalized data (without blank subtraction; with it only with `--export_norm=TRUE`)
   if (!is.null(FILE$o[["norm"]])) {
   # Per batch (a sheet each, after the "Full" sheet of all batches)
-  se <- msdial$split_by_batch(msdial$read_full_normalized(user_inputs, to_report, mat_id, keep = not_std))
+  se <- msdial$split_by_batch(msdial$read_full_normalized(user_inputs, to_report, mat_id, keep = keep_of(mat_id)))
   msdial$export_data_with_feature_table_xlsx(
     sumexp_lst = se,
     mat_id = mat_id,
@@ -181,12 +204,13 @@ export_method <- function(mat_id) {
   rm(se)
   invisible(gc(FALSE))
   }
+  step_done()
 
   # Blank subtracted normalized data; only with blank subtraction. The blanks (when kept) with their
   # normalized values, not blank-subtracted
   if (!is.null(FILE$o[["norm_blk"]])) msdial$export_data_with_feature_table_xlsx(
     sumexp_lst = msdial$split_by_batch(msdial$read_full_blank_subtracted(
-      user_inputs, to_report, blk_mat_id, keep = not_std, with_blanks = layout$keep[["Blank"]])),
+      user_inputs, to_report, blk_mat_id, keep = keep_of(mat_id), with_blanks = layout$keep[["Blank"]])),
     mat_id = blk_mat_id,
     org_feature_table = org_feature_table,
     out_file = FILE$o[["norm_blk"]][[ii]],
@@ -196,6 +220,7 @@ export_method <- function(mat_id) {
   )
   if (!is.null(FILE$o[["norm_blk"]])) cat(glue::glue("{blk_mat_id} data has been saved."), "\n")
   invisible(gc(FALSE))
+  step_done()
 
   # Concentration values
   with_conc <- IS_TARGET_MODE
@@ -206,6 +231,14 @@ export_method <- function(mat_id) {
     invisible(gc(FALSE))
     # Concentration has been computed on the blank subtracted data
     lst_proc <- lapply(proc_blk, \(ea) ea[["concn"]])
+    # Not detected: not exported (their concentrations are not exported anyway, no study sample at
+    # or above the LLOQ; to be sure, e.g. for the summary sheet)
+    nd <- not_detected(mat_id)
+    if (length(nd) > 0) lst_proc <- lapply(lst_proc, function(se) {
+      if (is.null(se)) return(se)
+      SumExp::row_df(se)$to_export <- SumExp::row_df(se)$to_export & !rownames(se) %in% nd
+      se
+    })
     # No chemical exported in any batch (e.g. no study sample above any LLOQ): no concentration table
     if (!any(unlist(lapply(lst_proc, \(se) SumExp::row_df(se)$to_export)) %in% TRUE)) {
       cat("No chemical is exported (none has a study sample above its LLOQ; see the processing history):",
@@ -228,6 +261,7 @@ export_method <- function(mat_id) {
   }
   rm(list = intersect(c("proc_blk", "lst_proc"), ls()))
   invisible(gc(FALSE))
+  step_done()
 
   # What happened to each feature and sample
   if (is.null(to_report[["feature history"]])) {   # Processed with an older version
@@ -236,6 +270,7 @@ export_method <- function(mat_id) {
     history$write_history_xlsx(to_report, mat_id, FILE$o[["history"]][[ii]])
     cat(glue::glue("The processing history has been saved to {basename(FILE$o[['history']][[ii]])}."), "\n")
   }
+  step_done()
 
   # CSV copies: one CSV per worksheet, with the same layout as the sheet:
   # "(base name).(method).(norm|norm_blk|conc|history).(sheet).csv" (not the "Legend" sheet)
@@ -264,6 +299,7 @@ export_method <- function(mat_id) {
     cat("Only CSV files are kept (option).\n")
   }
   invisible(gc(FALSE))
+  step_done()
 }
 
 # One method after the other (the memory of one at a time)

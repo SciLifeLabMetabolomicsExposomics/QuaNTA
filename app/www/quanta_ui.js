@@ -139,6 +139,7 @@
   });
 
   // ---- Key S on page 4: figure 4.6 between signal and concentration ----
+  window.quantaKeyS = true;   // Figure 4.7 shows [S] next to its buttons (www/quanta_figs.js)
   document.addEventListener("keydown", function (e) {
     if (e.key !== "s" && e.key !== "S") return;
     if (e.ctrlKey || e.altKey || e.metaKey) return;

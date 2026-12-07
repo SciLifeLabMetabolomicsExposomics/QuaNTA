@@ -141,6 +141,16 @@ a:hover { color: var(--q-blue-hover); }
 /* A row under the title and subtitle (e.g. "Download settings"), aligned with the title text */
 .q-card-below { margin: 10px 0 0 calc(1.9rem + 14px); }
 .q-card-below .btn { white-space: nowrap; }
+/* A header with such a row: the button to the right of the title while it fits, under it (aligned
+   with the title text) in a narrow card, so that it never makes the card wider (a cut-off button
+   and a horizontal scroll bar) */
+.card-header:has(> .q-card-below) { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 12px; }
+.card-header:has(> .q-card-below) > .q-card-head { flex: 1 1 13rem; width: auto; min-width: 0; }
+.card-header:has(> .q-card-below) > .q-card-below { flex: 0 1 auto; max-width: 100%; }
+.card-header:has(> .q-card-below) > .q-card-below .btn { white-space: normal; }
+/* The labels of the settings wrap (also inside a long word) rather than widen a narrow card */
+.q-group-body label { overflow-wrap: anywhere; }
+.q-group-body .radio label, .q-group-body .checkbox label { white-space: normal; }
 
 /* Section titles inside the cards of the analysis tabs */
 .q-section-title { margin: 18px 0 8px; font-size: 1.15rem; font-weight: 700; color: var(--q-navy); }
@@ -248,6 +258,8 @@ a:hover { color: var(--q-blue-hover); }
 .q-order-item::before { content: "⋮⋮"; color: #98A2B3; letter-spacing: -2px; font-size: .85em; }
 .q-order-item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .9em; }
 .q-order-item.q-dragging { opacity: .45; border-style: dashed; cursor: grabbing; }
+/* A narrow table column whose title wraps (table 4.1: "Highest cal. conc.", app.R) */
+table.dataTable th.q-col-wrap { white-space: normal; }
 /* A light tint per injection type (app.R, `export_order_ui`), with a left border in the full
    colour, so that the types stay apart also for colour-blind users (Okabe-Ito: QC blue and blank
    vermillion as in the figures, calibration points green, samples orange) */
@@ -341,6 +353,9 @@ a:hover { color: var(--q-blue-hover); }
   color: var(--q-navy) !important;
   box-shadow: 0 2px 8px rgba(245, 163, 15, .35) !important;
 }
+/* The template download under a file upload (R/msdialInfo.R): a small text link */
+.q-template-link { display: inline-block; margin-top: 3px; font-size: .85rem; }
+.q-template-link .fa { margin-right: 4px; }
 .btn-quanta-wide, #read_msdial-run_button, #proc-run_button { width: 100%; margin: 4px 0 8px; }
 .btn-sm-quanta { font-size: .88rem !important; padding: 5px 12px !important; }
 .btn:disabled, .btn.disabled, .btn:disabled:hover, .btn.disabled:hover {

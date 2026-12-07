@@ -28,6 +28,17 @@
 # The file types of the tables of other tools (projlib/generic.R)
 .table_accept <- c(".csv", ".tsv", ".txt", ".xlsx", ".zip", ".gz")
 
+# A file upload with a small link under the field that downloads an empty template of the file
+# (www/templates/: the required columns and one made-up row)
+.with_template <- function(file_input, file, what) {
+  link <- shiny::tags$a(
+    class = "q-template-link", href = paste0("templates/", file), download = file,
+    title = paste0("Download a template of ", what, ": the required columns and one made-up row"),
+    `aria-label` = paste("Download a template of", what), shiny::icon("file-arrow-down"), "Download a template"
+  )
+  htmltools::tagQuery(file_input)$find(".input-group")$after(link)$allTags()
+}
+
 #' MS-DIAL User Information UI for Shiny
 #'
 #' @param uiId The ID of the UI module. It should match the ID of [msdialInfoServer()].
@@ -63,7 +74,7 @@ msdialInfoUI <- function(uiId) {
     shiny::uiOutput(ns("upload_hint")),   # Mentions the upload limit only on SciLifeLab Serve
     shiny::conditionalPanel(
       "input.input_format == 'msdial'", ns = ns,
-      shiny::fileInput(
+      .with_template(shiny::fileInput(
         ns("input_file_upload"),
         label = NULL,
         buttonLabel = "Browse",
@@ -71,14 +82,16 @@ msdialInfoUI <- function(uiId) {
         # Only the file dialog's filter; the server checks the type too (`upload_type_problem()`)
         accept = c(".txt", ".csv", ".xlsx", ".gz", ".zip"),
         width = "100%"
-      )
+      ), "QuaNTA_template_MS-DIAL.txt", "an MS-DIAL alignment export (tab-delimited)")
     ),
     shiny::conditionalPanel(
       "input.input_format == 'generic'", ns = ns,
-      shiny::fileInput(ns("feature_table_upload"), label = "Feature table", buttonLabel = "Browse",
-                       placeholder = "No file selected", accept = .table_accept, width = "100%"),
-      shiny::fileInput(ns("injection_table_upload"), label = "Injection table", buttonLabel = "Browse",
-                       placeholder = "No file selected", accept = .table_accept, width = "100%")
+      .with_template(shiny::fileInput(ns("feature_table_upload"), label = "Feature table", buttonLabel = "Browse",
+                                      placeholder = "No file selected", accept = .table_accept, width = "100%"),
+                     "QuaNTA_template_feature_table.csv", "the feature table"),
+      .with_template(shiny::fileInput(ns("injection_table_upload"), label = "Injection table", buttonLabel = "Browse",
+                                      placeholder = "No file selected", accept = .table_accept, width = "100%"),
+                     "QuaNTA_template_injection_table.csv", "the injection table")
     ),
     .disable_steps_while_uploading(ns(c("input_file_upload", "feature_table_upload", "injection_table_upload"))),
     shiny::verbatimTextOutput(ns("input_file_out"), placeholder = TRUE)

@@ -70,6 +70,7 @@ One row per targeted compound with its limits in the chosen batch. In the app, *
   *Enforce ULOQ*), or was cut but keeps the minimum number of calibration levels. It is higher when
   *Optimize calibration curves* ended the curve below the top level (the curve only needs to reach
   the highest sample). A quadratic curve has no ULOQ.
+- **R²** of the curve used in this batch (its own or the global curve); "-" when there is none.
 - **Notes** show an icon per kind of note; **hover an icon** for the full text:
 
 ```{r}
@@ -105,14 +106,17 @@ htmltools::tagList(
     ".q-bdot-global{background:#E0F0FA;color:#0072B2;border:1px solid #0072B2}",
     ".q-bdot-failed{background:#FDECEA;color:#B42318;border:1px solid #B42318}",
     ".q-bdot-removed,.q-bdot-none{background:#D9D9D9;color:#555}"))),
-  DT::datatable(bs_tbl[, c("Chemical Name", "Calibration per batch")], rownames = FALSE, selection = "none",
-                escape = "Chemical Name",
+  DT::datatable(bs_tbl[, c("Chemical Name", "DF%", "Q%", "Calibration per batch")], rownames = FALSE, selection = "none",
+                escape = c("Chemical Name", "DF%", "Q%"),
                 options = list(dom = "ft", paging = FALSE, ordering = FALSE, scrollY = "300px", scrollCollapse = TRUE))
 )
 ```
 
 One row per targeted compound with the calibration of every batch, one dot each with the batch in it
-(hover a dot for the details). This is the same for every batch you choose.
+(hover a dot for the details). This is the same for every batch you choose. **DF%** (detection
+frequency) and **Q%** (quantified) are the percentages of the study samples of all batches in which
+the compound is detected (at or above the LOD) and at or above the LLOQ; "-" for compounds removed
+before calibration.
 
 - **Green**: the batch's own curve is used.
 - **Blue globe**: the batch's curve is not valid; the global curve is used.
@@ -136,11 +140,12 @@ curve of this batch is fitted on.
 ```{r}
 #| label: table-4-3
 tut_table(purrr::map_dfr(lst, function(x) {
+  n_all <- nrow(x$concn)
   se <- x$concn[SumExp::row_df(x$concn)$has_proper_range %in% TRUE, ]
-  tibble::tibble(Compounds =sum(rowSums(!is.na(se[["conc"]])) > 0))
+  tibble::tibble(Compounds = paste0(sum(rowSums(!is.na(se[["conc"]])) > 0), " / ", n_all))
 }, .id = "Batch"), height = "200px")
 ```
 
 The number of compounds per batch with a valid calibration curve **and** concentrations in the
-samples. Compounds without any study sample at or above the LLOQ are not quantified and not
+samples, of all targeted compounds. Compounds without any study sample at or above the LLOQ are not quantified and not
 exported.

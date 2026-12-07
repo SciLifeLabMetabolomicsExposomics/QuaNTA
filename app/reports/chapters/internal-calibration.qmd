@@ -147,7 +147,9 @@ ggplot(best, aes(n, model, fill = curve)) + geom_col(position = "dodge") +
 Per compound, the calibration of every batch, one dot each with the batch in it (hover a dot for
 the details): green, the batch's own curve; a blue globe, the global curve was used (the batch curve
 was not valid); a red globe, neither the batch curve nor the global curve was valid (no
-concentrations); grey, removed before calibration.
+concentrations); grey, removed before calibration. DF% and Q%: the study samples of all batches in
+which the compound is detected (signal at or above the LOD) and quantified (a measured value at or
+above the LLOQ), as in the summary sheet of the export.
 
 ```{r}
 #| label: calib-per-batch
@@ -159,7 +161,8 @@ htmltools::tagList(
     ".q-bdot-global{background:#E0F0FA;color:#0072B2;border:1px solid #0072B2}",
     ".q-bdot-failed{background:#FDECEA;color:#B42318;border:1px solid #B42318}",
     ".q-bdot-removed,.q-bdot-none{background:#D9D9D9;color:#555}"))),
-  dt(bs_tbl[, c("Chemical Name", "Calibration per batch")], escape = "Chemical Name")
+  dt(bs_tbl[, intersect(c("Chemical Name", "DF%", "Q%", "Calibration per batch"), names(bs_tbl))],
+     escape = intersect(c("Chemical Name", "DF%", "Q%"), names(bs_tbl)))
 )
 ```
 
@@ -250,8 +253,15 @@ Hover over a point for the sample; switch between linear and log axis.
 # One entry per compound with concentrations; samples by index in the shared sample table
 conc_q <- conc_long |> filter(!is.na(conc)) |>
   mutate(kind = as.integer(show$imputed_kind(conc, lloq, conc_cap)) - 1L)
+# Per compound, as in the app: the detection frequency (DF%: at or above the LOD) and the
+# quantification frequency (Q%: at or above the LLOQ) in the study samples
+rates <- study_long |> group_by(feature_name) |>
+  summarise(df = round(100 * mean(status %in% c("< LLOQ", "Valid", "> ULOQ, within curve", "> ULOQ, extrapolated")), 1),
+            q = round(100 * mean(status %in% c("Valid", "> ULOQ, within curve", "> ULOQ, extrapolated")), 1))
 conc_data <- conc_q |> group_by(feature_name) |> group_split() |> lapply(function(d) {
-  c(list(name = d$feature_name[1]), npts(s = unname(s_idx[d$sample_name]), y = sig(d$conc), k = d$kind))
+  r <- match(d$feature_name[1], rates$feature_name)
+  c(list(name = d$feature_name[1], df = rates$df[r], q = rates$q[r]),
+    npts(s = unname(s_idx[d$sample_name]), y = sig(d$conc), k = d$kind))
 })
 class_cols <- vapply(sort(unique(conc_q$Class)), function(cl) {
   g <- smp$group[match(cl, smp$Class)]

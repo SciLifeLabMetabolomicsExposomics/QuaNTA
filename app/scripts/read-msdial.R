@@ -15,7 +15,7 @@
 # The options are used to control the processing steps
 option_list <- rlang::list2(
   optparse::make_option(
-    c("--per_batch"), type = "logical", default = FALSE,
+    c("--per_batch"), type = "logical", default = TRUE,
     help = "Process data per batch? [default: %default]"
   ),
 )
@@ -207,7 +207,24 @@ if (nrow(comment_notes) > 0) {
 # Apply labels for plots and tables
 conv_tbl <- conv_tbl[match(colnames(features), conv_tbl$id), ]  # To make sure the order is right.
 features <- labelled::set_variable_labels(features, .labels = conv_tbl$label)
-stopifnot("`IS` features are required." = any(util$is_internal_std(features$.std_type)))
+
+# Input errors the user must fix in the file: collected here and below, and shown together (see
+# `stop_with_input_errors()` above). The tables of other tools are checked the same way in
+# projlib/generic.R before they get here.
+input_errors <- character(0)
+if (!any(util$is_internal_std(features$.std_type))) input_errors <- c(input_errors,
+  "No internal standard: at least one feature needs the Comment \"IS\" (or \"IS\\<group>\").")
+txt_empty <- function(x) is.na(x) | !nzchar(trimws(as.character(x)))
+aid <- trimws(as.character(features$alignment_id))
+no_aid <- txt_empty(aid)
+if (any(no_aid)) input_errors <- c(input_errors, paste0("\"Alignment ID\" is empty for ", sum(no_aid), " feature(s)."))
+dup_aid <- unique(aid[duplicated(aid) & !no_aid])
+if (length(dup_aid) > 0) input_errors <- c(input_errors, paste0(
+  "\"Alignment ID\" must be unique; used more than once: ", names_txt(dup_aid), "."))
+no_name <- txt_empty(features$feature_name) & nzchar(features$.std_type)
+if (any(no_name)) input_errors <- c(input_errors, paste0(
+  "\"Metabolite name\" is empty for internal standard(s) or targeted compound(s): Alignment ID ",
+  names_txt(aid[no_name]), "."))
 if (!any(util$is_targeted_feature(features$.std_type))) {
   warning("`Quant` features are missing.")
   is_non_target_mode <- TRUE
@@ -232,6 +249,27 @@ if (has_na) {
   cat(sum(na_cells), "empty or non-numeric value(s) were read as 0 (not detected), in",
       nrow(missing_values), "feature(s):", paste(utils::head(missing_values$feature, 10), collapse = ", "),
       if (nrow(missing_values) > 10) "...", "\n")
+}
+neg <- rowSums(raw_mat < 0) > 0
+if (any(neg)) input_errors <- c(input_errors, paste0(
+  "Negative peak areas in ", sum(neg), " feature(s): Alignment ID ", names_txt(aid[neg]), "."))
+
+# The four sample rows: the File types, and whole numbers of the injection order and the batch
+bad_ft <- !sample_info$sample_type %in% generic$file_types
+if (any(bad_ft)) {
+  vals <- table(ifelse(txt_empty(sample_info$sample_type[bad_ft]), "(empty)", sample_info$sample_type[bad_ft]))
+  input_errors <- c(input_errors, paste0(
+    "\"File type\" must be Sample, QC, Blank or Standard (exactly so, including upper/lower case); found: ",
+    paste0("\"", names(vals), "\" (", vals, ")", collapse = ", "), "."))
+}
+for (col in c("injection_order", "batch_id")) {
+  v <- trimws(as.character(sample_info[[col]]))
+  x <- suppressWarnings(as.numeric(v))
+  bad <- !is.finite(x) | x != round(x)
+  if (any(bad)) input_errors <- c(input_errors, paste0(
+    "\"", if (col == "batch_id") "Batch ID" else "Injection order", "\" must be a whole number for every ",
+    "injection; it is empty or not a whole number for: ",
+    names_txt(paste0(sample_info$sample_name[bad], " (", ifelse(txt_empty(v[bad]), "empty", v[bad]), ")")), "."))
 }
 
 cat("From the given file:", FILE$i, "\n",
@@ -266,12 +304,10 @@ sample_info <- sample_info |>
       labelled::copy_labels_from(batch_id),
   )
 
-batch_ids <- unique(sample_info$batch_id)
-stopifnot("`Batch ID` must not be NA." = all(!is.na(batch_ids)))
+batch_ids <- unique(sample_info$batch_id)   # An empty Batch ID is an input error (above)
 
 # Input errors the user must fix in the file ---------------------------------------------
-# Collected and saved to `input_errors.txt` (see `stop_with_input_errors()` above)
-input_errors <- character(0)
+# Added to `input_errors` (started above) and saved to `input_errors.txt`
 # Names of calibration standards that are likely mistakes (shown before processing)
 calibrant_notes <- character(0)
 # 1. The same injection number twice in a batch

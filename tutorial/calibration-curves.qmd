@@ -17,8 +17,8 @@ b <- names(lst)[1]
 x <- lst[[b]]
 ```
 
-For every targeted compound (`Quant` in the MS-DIAL comment), QuaNTA fits a calibration curve to
-the calibration samples (`Cal…` classes) and uses it to turn the signal of every sample into a
+For every targeted compound (`Quant` in the `Comment` column), QuaNTA fits a calibration curve to
+the calibration standards (`File type` `Standard`) and uses it to turn the signal of every sample into a
 concentration. Figure **4.5** of the app shows the curve of the compound selected in table **4.1**.
 Below is the same figure as in the app, with the example data (batch `r b`,
 `r tut$method_labels[[best]]` normalization); here, choose the compound in the list or search it by
@@ -71,11 +71,11 @@ In both modes:
 - **The title** names the compound, followed by the state of its curve in the colour of its row in
   table 4.1: *(not valid)* in red, *(global curve used)* in blue, *(removed before calibration)* in
   grey; nothing for a valid curve.
-- **Curve** (with several batches): the global curve, fitted on the calibration points of all
-  batches, then the curve of every batch; the chosen batch's curve is shown first. The global curve
-  is there for every compound, also when it is not used or not valid (its note says why). The key
-  **G** goes to the next curve (in the report, after a click in the figure). In the app, the key
-  **B** goes to the next batch (and *Global*), which shows that batch's curve first.
+- **The global curve** (with several batches), fitted on the calibration points of all batches, is
+  shown instead of the batch's curve, at the same zoom, while the **globe button** or the key **G**
+  is held down (in the report, after a click in the figure). It is there for every compound, also
+  when it is not used or not valid (its note says why). The batch is the one chosen above the
+  tables in the app (keys **A** / **D**), and in the *Batch* list of the internal report.
 
 **How to read it**
 
