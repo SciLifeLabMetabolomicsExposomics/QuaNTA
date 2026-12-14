@@ -64,8 +64,10 @@
     ".qcv-msg { color: #667085; padding: 40px 0; text-align: center; font-size: 1.1rem; }",
     // The globe button (global curve): blue ring when on, grey when not available
     ".qcv-gwrap { display: inline-flex; align-items: center; }",
-    ".qcv-global { border: 0; background: none; padding: 0; line-height: 0; border-radius: 50%; cursor: pointer; }",
-    ".qcv-global.on { box-shadow: 0 0 0 3px #1A0DF2; }",
+    // Pressed and held (www: pointer events): only the blue ring, never the browser's focus outline
+    ".qcv-global { border: 0; background: none; padding: 0; line-height: 0; border-radius: 50%; cursor: pointer; outline: none; touch-action: none; -webkit-tap-highlight-color: transparent; }",
+    ".qcv-global:focus, .qcv-global:focus-visible, .qcv-global:active { outline: none; box-shadow: none; }",
+    ".qcv-global.on, .qcv-global.on:focus, .qcv-global.on:focus-visible, .qcv-global:focus-visible:not(:disabled) { box-shadow: 0 0 0 3px #1A0DF2; }",
     ".qcv-global:disabled { opacity: .35; filter: grayscale(1); cursor: default; }",
     // The plot with the IS badge on it, right after the title
     ".qcv-plotwrap { position: relative; }",
@@ -220,7 +222,27 @@
     gWrap.innerHTML = '<button type="button" class="qcv-global">' + GLOBE + "</button>" +
       (opts.keys ? ' <span class="qcv-key" title="Hold the key G: the global curve while held">G</span>' : "");
     var globalBtn = gWrap.querySelector("button");
-    globalBtn.addEventListener("click", function () { api.toggleGlobal(); });
+    // Held down (mouse, touch, or Space / Enter when focused): the global curve, at the same zoom;
+    // released or left: back to the batch (as the key G)
+    globalBtn.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      if (globalBtn.setPointerCapture) globalBtn.setPointerCapture(e.pointerId);
+      api.setGlobal(true);
+    });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (t) {
+      globalBtn.addEventListener(t, function () { api.setGlobal(false); });
+    });
+    globalBtn.addEventListener("keydown", function (e) {
+      if (e.key !== " " && e.key !== "Enter") return;
+      e.preventDefault();
+      if (!e.repeat) api.setGlobal(true);
+    });
+    globalBtn.addEventListener("keyup", function (e) {
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); api.setGlobal(false); }
+    });
+    globalBtn.addEventListener("blur", function () { api.setGlobal(false); });
+    globalBtn.addEventListener("click", function (e) { e.preventDefault(); });   // No toggle
     // The batch (only without `data.default_view`, e.g. the internal report): its view
     var batchLabel = document.createElement("label");
     batchLabel.className = "qcv-view";
@@ -521,7 +543,7 @@
       globalBtn.disabled = !canGlobal;
       globalBtn.classList.toggle("on", canGlobal && state.global);
       globalBtn.title = !canGlobal ? "Global curve: not available here" :
-        state.global ? "Back to the batch's view" : "Show the global curve" + (opts.keys ? " (or hold G)" : "");
+        "Hold down: the global curve" + (opts.keys ? " (or hold G)" : "");
     }
     // The "IS" badge right after the title of the plot, with the compound's text on hover
     function placeBadge(text) {
@@ -658,6 +680,17 @@
         if (!!on === state.global) return true;
         keepZoom();
         state.global = !!on;
+        draw();
+        return true;
+      },
+      // The view of a batch by its label (e.g. table 4.1 of the report); the global view's label
+      // turns the global curve on
+      setBatch: function (name) {
+        if (name === data.global_view) return api.setGlobal(true);
+        if (!data.views.some(function (v) { return v.label === name; })) return false;
+        state.batchView = name;
+        batchSel.value = name;
+        state.global = false;
         draw();
         return true;
       },
