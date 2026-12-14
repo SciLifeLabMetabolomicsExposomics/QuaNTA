@@ -1,22 +1,47 @@
 # ============================================================================================ #
 # QuaNTA from the command line
 #
-# 1. Fill in the settings in the three sections below (or point `parameters_file` to a
-#    parameters file saved in the app: "Download settings (.yml)").
-# 2. Run from the project folder (the folder that contains `app/` and this file):
-#        Rscript run_quanta.R
+# The script runs the steps of the app one after the other: reading the data file, processing,
+# exporting the tables and generating the report(s), with the settings below.
 #
-# The script writes the parameters file `params.yml` into the output folder and runs the steps
-# of the app one after the other: reading the data file, processing, exporting the tables and
-# generating the report(s). The results are in the output folder:
-#   intermediate/  the read and processed data (.rds)
-#   tables/        the exported tables (.xlsx)
-#   reports/       the report(s)
+# Step by step:
 #
-# Requirements: R with the packages of the app (as in the Dockerfile), Quarto for the reports
-# (and a LaTeX installation for the PDF report).
-# Unlike the app, this script does not ask before processing: check the printed notes (e.g. a
-# setting that was out of range and corrected) and the log of each step.
+# 1. Get the code: clone the QuaNTA repository, or download it from GitHub (Code > Download ZIP)
+#    and unzip it. The project folder is the folder that contains `app/` and this file.
+#
+# 2. Install the software (once):
+#    - R (the version of the Dockerfile, `FROM rocker/shiny:...`, or close to it);
+#    - Quarto (https://quarto.org), for the reports;
+#    - for the PDF report only: LaTeX, e.g. `quarto install tinytex` in a terminal.
+#
+# 3. Install the R packages (once), in R with the project folder as working directory:
+#        install.packages("renv")
+#        renv::restore(exclude = "SumExp")
+#        install.packages("app/envs/SumExp_0.2.1.tar.gz", repos = NULL, type = "source")
+#    (the same versions as the app; SumExp is QuaNTA's own package, installed from its file).
+#
+# 4. Fill in the settings in the three sections below: the data file, the output folder and the
+#    project information (1), the processing options (2), and the steps and outputs (3).
+#    Instead of section 2, `parameters_file` can point to a parameters file saved in the app
+#    ("Download parameters"); its settings replace those of this script.
+#
+# 5. Run the script from the project folder:
+#    - in a terminal:    Rscript run_quanta.R
+#      (on Windows, if `Rscript` is not found, use its full path, e.g.
+#      "C:\Program Files\R\R-4.6.1\bin\Rscript.exe" run_quanta.R)
+#    - or in R / RStudio, with the project folder as working directory:  source("run_quanta.R")
+#
+# 6. Follow the messages: each step prints its log ("==== Processing ====", ...). The script
+#    stops at the first step that fails, with its messages above. Unlike the app, it does not ask
+#    before processing: check the printed notes (e.g. a setting that was out of range and
+#    corrected). At the end it prints "Done. The results are in <output folder>".
+#
+# 7. The results, in the output folder:
+#      params.yml     the settings used (can be loaded in the app with "Load parameters")
+#      input/         the data file as read
+#      intermediate/  the read and processed data (.rds)
+#      tables/        the exported tables (.xlsx)
+#      reports/       the report(s)
 # ============================================================================================ #
 
 ## ---- 1. Data file and project information ---------------------------------------------------
@@ -24,7 +49,7 @@ input_file         <- "example_data/QuaNTA_example_ESIpos.zip"   # .txt / .csv /
 sheet              <- NULL     # For an .xlsx file with several sheets: the sheet name with the data
 # Data of other tools than MS-DIAL: a feature table and an injection table (.csv / .tsv / .txt /
 # .xlsx, or .zip / .gz of one), used instead of `input_file` when both are set; see the tutorial
-# page "Data of other tools", e.g. "example_data/generic_format/QuaNTA_example_features.csv"
+# section "Other software tools", e.g. "example_data/generic_format/QuaNTA_example_features.csv"
 feature_table      <- NULL
 injection_table    <- NULL
 output_dir         <- "quanta_output"                              # Created if missing

@@ -35,6 +35,7 @@ test_*
 # Accidentally created output files under `code` directory.
 # These files are supposed to be created somewhere else, e.g. `output` directory.
 *.html
+!tutorial/_sidebar-links.html
 *.pdf
 *.rds
 app/.Rprofile
@@ -56,6 +57,7 @@ app/CLAUDE.md
 CLAUDE.md
 HANDOFF.md
 /_claude_history
+CLAUDE.md
 CLAUDE.md
 CLAUDE.md
 CLAUDE.md

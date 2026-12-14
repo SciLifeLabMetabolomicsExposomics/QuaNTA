@@ -447,7 +447,7 @@ cat("Internal standards check done (N = ", sum(is_failed), " failed have been re
 
 ##  OUTLIER SAMPLE REMOVAL  --------------------------------
 
-# Outliers are always found and listed (app and report 3.3); they are removed only with
+# Outliers are always found and listed (app and report 3.4); they are removed only with
 # `--rm_outlier`. Otherwise they stay in the data and are marked in the exported tables. The mean
 # and SD of each IS are always of all injections (all batches), also when processed per batch.
 {
@@ -1050,6 +1050,19 @@ mark_completed_and_save_to_report <- function(lst_proc = NULL) {
   to_report[["sample history"]] <- history$sample_history(to_report)
   cat("Events logged: ", nrow(to_report[["events"]]), " (",
       sum(to_report[["events"]]$kind == "fallback"), " fallbacks).\n", sep = "")
+  # Figure 3.10: the relative log abundance (RLA) of the study samples and QCs in each data
+  # version, over all features but the IS (one version in memory at a time)
+  to_report[["rla"]] <- tryCatch(local({
+    norm <- to_report[["normalized"]]
+    cols <- which(SumExp::col_df(norm)$.ctrl_cat %in% c("", "QC"))
+    rows <- which(!util$is_internal_std(to_report[["full data"]]$norm_rows$.std_type))
+    if (length(cols) == 0 || length(rows) == 0) return(NULL)
+    methods <- intersect(c("raw", "closest_norm", "loess_norm", "mvis_norm"), names(norm))
+    list(sample_id = colnames(norm)[cols],
+         values = lapply(stats::setNames(methods, methods), function(mm) {
+           show$rla_per_sample(readRDS(msdial$full_matrix_file(user_inputs, "norm", mm)), rows, cols)
+         }))
+  }), error = function(e) { cat("No relative log abundance (3.10):", conditionMessage(e), "\n"); NULL })
   cat("Saving intermediate data during the processing...\n")
   to_report[["Completed"]] <- TRUE
   saveRDS(to_report, file = FILE$to_rep)

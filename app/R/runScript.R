@@ -171,7 +171,7 @@ session_busy <- function(session) {
                      paste("Elapsed time:", format_elapsed(started_at())))
           proc(NULL)
           busy(FALSE)
-          done_at(Sys.time())
+          done_at(structure(Sys.time(), ok = identical(status, 0L)))   # `ok`: the script succeeded
         }
         if (length(lines) > 0) output_txt(add_log_lines(output_txt(), stamp(lines), lines))
       })

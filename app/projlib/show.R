@@ -1281,7 +1281,7 @@ calib_viewer_html <- function(id, data, script = NULL, script_src = NULL, height
     js,
     htmltools::div(id = id),
     htmltools::tags$script(htmltools::HTML(sprintf(
-      "(function () { var d = %s; function go() { QuantaCalViewer(document.getElementById('%s'), d, { nav: true, keys: true, height: %d }); }
+      "(function () { var d = %s; function go() { var el = document.getElementById('%s'); el._qViewer = QuantaCalViewer(el, d, { nav: true, keys: true, height: %d }); }
        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); })();",
       calib_viewer_json(data), id, as.integer(height))))
   ), plotly_js_dependency())
@@ -1955,37 +1955,7 @@ qc_rsd_of_batch <- function(long, batch, labs) {
   list(df = df, labs = labs)
 }
 
-#' The data of figure 3.9 of the app for all batches at once, for `QuantaFigs.rsdCompare()` (the
-#' browser draws the batch chosen, without asking the server)
-#'
-#' @param views A named list ("Global", batch IDs) of [qc_rsd_of_batch()] (or [qc_rsd_by_method()])
-#'   results
-#' @param names A named character vector: feature ID -> name
-#' @returns A list, for [calib_viewer_json()]
-#' @export
-rsd_compare_data <- function(views, names) {
-  labs <- views[[1]]$labs
-  list(
-    methods = I(names(labs)), sign_colors = as.list(norm_sign_colors),
-    batches = lapply(views, function(v) {
-      df <- v$df
-      groups <- sort(unique(as.character(df$QC)))
-      ids <- unique(df$feature_id)
-      ids <- ids[order(names[ids])]
-      key <- paste(df$QC, df$feature_id)
-      list(groups = I(groups), comps = lapply(ids, function(id) {
-        i <- match(paste(groups, id), key)
-        list(name = unname(names[id]),
-             r = lapply(i, function(k) if (is.na(k)) NULL else I(unname(round(unlist(df[k, unname(labs)]), 1)))),
-             s = I(ifelse(is.na(i), "", as.character(df$sign[i]))),
-             z = I(if ("zeros" %in% names(df)) ifelse(is.na(i), "", df$zeros[i]) else rep("", length(i))),
-             n = I(if ("n" %in% names(df)) ifelse(is.na(i), NA, df$n[i]) else rep(NA, length(i))))
-      }))
-    })
-  )
-}
-
-#' The batches of the RSD% of 3.9 and 3.10: "Global" and, when processed per batch, the batches
+#' The batches of the RSD% of 3.9: "Global" and, when processed per batch, the batches
 #' @param long `to_report[["qc rsd per group"]]`
 #' @export
 qc_rsd_batches <- function(long) {
@@ -2244,8 +2214,13 @@ plotly_binned_hist <- function(x, binwidth, x_title, y_title = "Number of featur
 #' positive values (bins of log10), counted once (e.g. when the file is read), not when drawn
 #'
 #' @inheritParams plotly_value_distribution
+#' The linear histogram ends at the 99th percentile of the values (from a fine histogram of the
+#' log values, so without sorting all of them), so that a few very high values do not put all
+#' others into the first bin; the values above it are counted in `lin$over` (`lin$cap`: the limit).
+#'
+#' @inheritParams plotly_value_distribution
 #' @returns A list (class `quanta_value_bins`) of `n`, `n_pos`, `n_na`, and `lin` / `log` (each
-#'   `NULL` without values, or a list of `breaks`, `counts`, `mids`)
+#'   `NULL` without values, or a list of `breaks`, `counts`, `mids`; `lin` also `over` and `cap`)
 #' @export
 value_distribution_bins <- function(values, bins = 50) {
   # Part by part (a matrix in blocks of columns), so that large data is not copied as a whole; the
@@ -2265,20 +2240,36 @@ value_distribution_bins <- function(values, bins = 50) {
     if (length(p$v) > 0) r_lin <- range(c(r_lin, p$v))
     if (length(p$pos) > 0) r_log <- range(c(r_log, p$pos))
   }
-  count <- function(r, what) {
+  count <- function(r, what, bins, cap = NULL) {
     if (is.null(r)) return(NULL)
-    br <- seq(r[1], r[2], length.out = bins + 1)
+    br <- seq(r[1], if (is.null(cap)) r[2] else cap, length.out = bins + 1)
     if (diff(range(br)) == 0) br <- c(br[1] - 0.5, br[1] + 0.5)
     out <- NULL
+    over <- 0
     for (b in blocks) {
       x <- part(b)[[what]]
+      if (!is.null(cap)) { over <- over + sum(x > cap); x <- x[x <= cap] }
       if (length(x) == 0) next
       h <- graphics::hist(x, breaks = br, plot = FALSE, include.lowest = TRUE)
       if (is.null(out)) out <- list(breaks = h$breaks, counts = h$counts, mids = h$mids) else out$counts <- out$counts + h$counts
     }
+    if (!is.null(cap) && !is.null(out)) { out$over <- over; out$cap <- cap }
     out
   }
-  structure(list(n = n, n_pos = n_pos, n_na = n_na, lin = count(r_lin, "v"), log = count(r_log, "pos")),
+  # The 99th percentile of all values: values <= 0 are below it; otherwise the upper end of the
+  # bin of a fine log10 histogram where 99% of the values are reached
+  cap <- NULL
+  fine <- count(r_log, "pos", 2000)
+  if (!is.null(fine)) {
+    reached <- (n - n_pos) + cumsum(fine$counts) >= 0.99 * n
+    if ((n - n_pos) < 0.99 * n && any(reached)) {
+      cap <- 10^fine$breaks[which(reached)[1] + 1]
+      # Only for very high values (the full range is then more than twice the percentile)
+      if (r_lin[2] <= 2 * cap || cap <= r_lin[1]) cap <- NULL
+    }
+  }
+  structure(list(n = n, n_pos = n_pos, n_na = n_na, lin = count(r_lin, "v", bins, cap),
+                 log = count(r_log, "pos", bins)),
             class = "quanta_value_bins")
 }
 
@@ -2296,14 +2287,22 @@ plotly_value_distribution <- function(values, bins = 50, x_title = "Intensities"
   # Counted here, or before (`values` from [value_distribution_bins()], e.g. when the file was read)
   d <- if (inherits(values, "quanta_value_bins")) values else value_distribution_bins(values, bins)
   n_na <- d$n_na
+  max_lin <- if (!is.null(d$log)) 10^max(d$log$breaks) else NA   # The highest value
   bars <- function(h, log) {
     if (is.null(h)) return(plotly::plotly_empty(type = "scatter", mode = "markers"))   # No warning when empty
     lab <- function(b) sci_txt(if (log) 10^b else b)
     txt <- paste0(lab(h$breaks[-length(h$breaks)]), " – ", lab(h$breaks[-1]), "<br>", h$counts, " intensities")
+    w <- diff(h$breaks)[1]
     p <- plotly::plot_ly() |>
-      plotly::add_bars(x = h$mids, y = h$counts, width = diff(h$breaks)[1], text = txt,
+      plotly::add_bars(x = h$mids, y = h$counts, width = w, text = txt,
                        textposition = "none", hoverinfo = "text", showlegend = FALSE,
                        marker = list(color = "#6FAAF7", line = list(color = "#3F7BD0", width = 0.5)))
+    # Linear panel: the values above its end (the 99th percentile) in one grey bar after the last bin
+    if (!log && isTRUE(h$over > 0)) {
+      p <- plotly::add_bars(p, x = h$cap + w, y = h$over, width = w, textposition = "none", hoverinfo = "text",
+                            text = paste0("> ", lab(h$cap), " (up to ", lab(max_lin), ")<br>", h$over, " intensities"),
+                            showlegend = FALSE, marker = list(color = "#B0B7C3", line = list(color = "#7D8594", width = 0.5)))
+    }
     # Log panel: bins of log10(value), labelled with the values (e.g. 1E+4)
     ax <- if (log) {
       k <- seq(floor(min(h$breaks)), ceiling(max(h$breaks)))
@@ -2311,11 +2310,15 @@ plotly_value_distribution <- function(values, bins = 50, x_title = "Intensities"
     } else {
       list(title = x_title, exponentformat = "E")
     }
-    plotly::layout(p, xaxis = ax, yaxis = list(title = "N intensities"))
+    # Linear panel: counts in log scale, so the small bars stay visible next to the first one
+    ay <- if (log) list(title = "N intensities") else list(title = "N intensities (log scale)", type = "log", dtick = 1)
+    plotly::layout(p, xaxis = ax, yaxis = ay)
   }
   note <- paste0(format(d$n, big.mark = ","), " intensities",
                  if (d$n_pos < d$n) paste0(" · ", format(d$n - d$n_pos, big.mark = ","), " ≤ 0 (not in log scale)"),
-                 if (n_na > 0) paste0(" · ", format(n_na, big.mark = ","), " missing"))
+                 if (n_na > 0) paste0(" · ", format(n_na, big.mark = ","), " missing"),
+                 if (isTRUE(d$lin$over > 0)) paste0(" · ", format(d$lin$over, big.mark = ","), " > ", sci_txt(d$lin$cap),
+                                                    " (the top ≤ 1%: grey bar in linear scale)"))
   panel_title <- function(txt, x) list(text = paste0("<b>", txt, "</b>"), x = x, y = 1.02, xref = "paper",
                                        yref = "paper", xanchor = "center", yanchor = "bottom", showarrow = FALSE)
   p <- plotly::subplot(bars(d$lin, FALSE), bars(d$log, TRUE), nrows = 1, margin = 0.06, titleX = TRUE, titleY = TRUE)
@@ -2358,4 +2361,179 @@ calib_samples_per_batch <- function(se, unit = "") {
     dplyr::mutate(Total = rowSums(dplyr::across(-conc)),
                   conc = format(conc, scientific = FALSE, drop0trailing = TRUE, trim = TRUE)) |>
     dplyr::rename(!!conc_col := conc)
+}
+
+#' Copy and CSV buttons for the data of a figure (the app and the internal report), at its top
+#' left: Copy puts the table on the clipboard (tab-separated, for a spreadsheet), CSV saves it
+#' @param df A data frame
+#' @param filename The name of the CSV file, without `.csv`
+#' @returns HTML tags (the data inside as JSON)
+#' @export
+data_buttons <- function(df, filename = "data") {
+  as_text <- function(sep) {
+    tc <- textConnection("out", "w", local = TRUE)
+    utils::write.table(df, tc, sep = sep, row.names = FALSE, na = "", qmethod = "double")
+    close(tc)
+    paste(out, collapse = "\n")
+  }
+  .data_btn_n$n <- .data_btn_n$n + 1L
+  id <- paste0("q-data-", .data_btn_n$n)
+  json <- jsonlite::toJSON(list(csv = as_text(","), tsv = as_text("\t"), file = filename), auto_unbox = TRUE)
+  htmltools::tagList(
+    htmltools::tags$script(type = "application/json", id = id, htmltools::HTML(gsub("</", "<\\/", json, fixed = TRUE))),
+    htmltools::tags$script(htmltools::HTML(DATA_BTN_JS)),
+    htmltools::div(class = "q-data-btns", `data-src` = id,
+                   htmltools::tags$button(type = "button", class = "q-data-btn", onclick = "qDataBtn(this, 'copy')", "Copy"),
+                   htmltools::tags$button(type = "button", class = "q-data-btn", onclick = "qDataBtn(this, 'csv')", "CSV"))
+  )
+}
+.data_btn_n <- new.env()
+.data_btn_n$n <- 0L
+DATA_BTN_JS <- "window.qDataBtn = window.qDataBtn || function (b, kind) {
+  var d = JSON.parse(document.getElementById(b.parentNode.getAttribute('data-src')).textContent);
+  if (kind === 'csv') {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([d.csv], { type: 'text/csv' }));
+    a.download = d.file + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+    return;
+  }
+  var done = function () { var t = b.textContent; b.textContent = 'Copied'; setTimeout(function () { b.textContent = t; }, 1200); };
+  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(d.tsv).then(done); return; }
+  var ta = document.createElement('textarea'); ta.value = d.tsv; document.body.appendChild(ta);
+  ta.select(); document.execCommand('copy'); ta.remove(); done();
+};"
+
+#' Table 2.1: the number and % of injections per category and class (the calibration samples as one
+#' row; their levels are in 2.2), as in the app and the internal report
+#' @param se The raw data ([`SumExp::SumExp`])
+#' @export
+injections_by_category <- function(se) {
+  catg <- util$ctrl_smpl_cat(se)
+  catg[catg == ""] <- "Sample"
+  catg_cl <- tibble::tibble(Category = catg, Class = SumExp::col_df(se)$Class) |>
+    dplyr::mutate(Class = ifelse(Category == "CalCurve", "All levels", Class)) |>
+    tidyr::unite("catg_cl", c(Category, Class), sep = ":", remove = FALSE)
+  tb <- janitor::tabyl(catg_cl, catg_cl) |>
+    janitor::adorn_pct_formatting() |>
+    dplyr::right_join(dplyr::distinct(catg_cl), y = _, by = "catg_cl") |>
+    dplyr::arrange(Category, Class)
+  stopifnot(anyDuplicated(tb$catg_cl) == 0)   # No duplicated category-class combinations
+  tb <- as.data.frame(dplyr::select(tb, -catg_cl), check.names = FALSE)
+  colnames(tb) <- c("Category", "Class", "Number of Injections", "Percent")
+  tb
+}
+
+#' Table 2.3: the number and % of features per type (Comment column), as in the app and the
+#' internal report
+#' @param se The raw data ([`SumExp::SumExp`])
+#' @export
+features_by_type <- function(se) {
+  v <- util$std_type(se)
+  v <- replace(v, v == "", "Not targeted")
+  tb <- janitor::tabyl(v) |> janitor::adorn_pct_formatting() |> as.data.frame()
+  colnames(tb) <- c("Standard Type", "Number of Features", "Percent")
+  tb
+}
+
+#' The colour of each data version in the figures comparing them (3.9), by matrix ID
+#' @export
+method_colors <- c(raw = "#9E9E9E", loess_norm = okabe_ito[["skyblue"]], closest_norm = okabe_ito[["orange"]],
+                   mvis_norm = okabe_ito[["green"]])
+
+#' The QC RSD% of each targeted compound per method for the violins of 3.9 (app and internal
+#' report): the median over the QC groups; processed per batch, the median over the QC groups of
+#' each batch, then the median over the batches
+#'
+#' @param long `to_report[["qc rsd per group"]]`
+#' @param by_batch Processed per batch (`to_report[["qc rsd by batch"]]`)
+#' @param labels The methods to show: labels named by matrix ID, in their order
+#' @returns A tibble of `feature_id`, `method` (a factor of the labels) and `rsd`
+#' @export
+qc_rsd_violin_df <- function(long, by_batch, labels) {
+  med <- function(x) if (all(is.na(x))) NA_real_ else stats::median(x, na.rm = TRUE)
+  d <- long[(if (by_batch) long$batch != "Global" else long$batch == "Global") & long$mat_id %in% names(labels), ]
+  d |>
+    dplyr::group_by(mat_id, batch, feature_id) |> dplyr::summarise(rsd = med(rsd), .groups = "drop") |>
+    dplyr::group_by(mat_id, feature_id) |> dplyr::summarise(rsd = med(rsd), .groups = "drop") |>
+    dplyr::transmute(feature_id, method = factor(unname(labels[mat_id]), levels = unname(labels)), rsd)
+}
+
+#' Figure 3.9 (app and internal report): a violin with a box per method of the QC RSD% of the
+#' targeted compounds, the compounds as points (hover: the name), lines at 20% and 30%
+#'
+#' @param df As [qc_rsd_violin_df()], with `feature_name`
+#' @param colors Colours named by the labels of `df$method`
+#' @param height The height in pixels
+#' @export
+plotly_rsd_violins <- function(df, colors, height = 440) {
+  p <- plotly::plot_ly(height = height)
+  for (m in levels(df$method)) {
+    d <- df[df$method == m & is.finite(df$rsd), ]
+    if (nrow(d) == 0) next
+    p <- plotly::add_trace(p, type = "violin", x = rep(m, nrow(d)), y = d$rsd, name = m, showlegend = FALSE,
+                           fillcolor = unname(colors[[m]]), opacity = 0.65, line = list(color = "#4d4d4d", width = 1),
+                           box = list(visible = TRUE, width = 0.15), meanline = list(visible = FALSE),
+                           points = "all", jitter = 0.35, pointpos = 0, spanmode = "hard",
+                           marker = list(size = 3, opacity = 0.45, color = "#333333"),
+                           text = d$feature_name, hovertemplate = "%{text}<br>QC RSD% %{y:.1f}<extra></extra>")
+  }
+  hline <- function(y, dash) list(type = "line", xref = "paper", x0 = 0, x1 = 1, y0 = y, y1 = y,
+                                  line = list(color = "#666666", dash = dash, width = 1))
+  plotly::layout(p, xaxis = list(title = "", categoryorder = "array", categoryarray = levels(df$method)), yaxis = list(title = "QC RSD% (targeted compounds)", rangemode = "tozero", nticks = 12),
+                 shapes = list(hline(20, "dash"), hline(30, "dot")), margin = list(t = 20)) |>
+    plotly::config(displaylogo = FALSE)
+}
+
+#' The QC RSD% of each targeted compound under each method, per QC group, for all batches pooled
+#' ("Global") and, when processed per batch, for each batch: the data of figure 3.9 as a table (its
+#' Copy / CSV buttons)
+#'
+#' @param long `to_report[["qc rsd per group"]]`
+#' @param labs The methods: matrix IDs named by their labels (the first word)
+#' @param feature_names A named character vector: feature ID -> name
+#' @export
+qc_rsd_table <- function(long, labs, feature_names) {
+  d <- dplyr::bind_rows(lapply(qc_rsd_batches(long), function(b) {
+    dplyr::mutate(qc_rsd_of_batch(long, b, labs)$df, Batch = if (b == "Global") "Global" else paste("Batch", b))
+  }))
+  labs <- labs[labs %in% names(d)]
+  d |>
+    dplyr::transmute(Compound = unname(feature_names[feature_id]), Batch, `QC group` = QC,
+                     dplyr::across(dplyr::all_of(unname(labs)), \(x) round(x, 1)), n, Zeros = zeros) |>
+    dplyr::rename(dplyr::all_of(labs))
+}
+
+#' The relative log abundance (RLA) of each sample: the median, over the features `rows`, of the
+#' log2 of its value / the feature's median in the samples `cols` (values of 0 left out); one block
+#' of features at a time, so that no copy of the whole matrix is made
+#'
+#' @param m A matrix (features in rows)
+#' @param rows,cols The features and the samples (study samples and QCs) as indices
+#' @returns The RLA of each sample of `cols`
+#' @export
+rla_per_sample <- function(m, rows, cols) {
+  lg <- function(v) { v[!is.finite(v) | v <= 0] <- NA; log2(v) }
+  med <- numeric(length(rows))
+  for (r in split(seq_along(rows), ceiling(seq_along(rows) / 5000))) {
+    med[r] <- apply(lg(m[rows[r], cols, drop = FALSE]), 1, stats::median, na.rm = TRUE)
+  }
+  vapply(cols, function(j) stats::median(lg(m[rows, j]) - med, na.rm = TRUE), numeric(1))
+}
+
+#' The data of figure 3.10 (app and internal report): the RLA of the study samples and QCs along
+#' the injection order, per method, for `QuantaFigs.rlaPair()`
+#'
+#' @param rla `to_report[["rla"]]`: `sample_id` and `values` (per matrix ID, the RLA of the samples)
+#' @param col_df The samples (`SumExp::col_df()` of the normalized data, row names the sample IDs)
+#' @param labels Labels named by matrix ID
+#' @returns A list, for [calib_viewer_json()]
+#' @export
+rla_data <- function(rla, col_df, labels) {
+  cd <- col_df[match(rla$sample_id, rownames(col_df)), , drop = FALSE]
+  grp <- sample_group(cd)
+  keys <- intersect(names(labels), names(rla$values))
+  list(keys = I(keys), labels = as.list(labels[keys]),
+       v = lapply(rla$values[keys], \(x) I(.r6(x))),
+       smp = list(name = I(cd$sample_name), grp = I(grp), batch = I(measured_batch(cd)), inj = I(cd$injection_order)),
+       colors = .hex_colors(sample_group_colors(grp)))
 }

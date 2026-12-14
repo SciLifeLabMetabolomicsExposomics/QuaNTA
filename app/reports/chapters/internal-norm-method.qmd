@@ -1,4 +1,4 @@
-### 3.9.`r NORM_K` `r method_label[[NORM_M]]` normalization
+### `r method_label[[NORM_M]]` normalization [(3.9.`r NORM_K`)]{.q-num}
 
 `r norm_desc[[NORM_M]]`
 
@@ -10,14 +10,6 @@
 
 ```{r}
 plot_rsd(NORM_M)
-```
-
-#### Along the injection order
-
-`r rla_text`
-
-```{r}
-plot_rla(NORM_M)
 ```
 
 #### PCA by batch

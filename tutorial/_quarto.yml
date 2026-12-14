@@ -28,6 +28,9 @@ website:
             contents:
               - text: "File types"
                 href: data-and-upload.qmd#file-types
+          - section: "MS-DIAL"
+            href: data-and-upload.qmd#ms-dial
+            contents:
               - text: "The four sample rows"
                 href: data-and-upload.qmd#the-four-sample-rows
               - text: "The feature columns"
@@ -36,10 +39,10 @@ website:
                 href: data-and-upload.qmd#naming-conventions
               - text: "Example dataset"
                 href: data-and-upload.qmd#example-dataset
-              - text: "Other software tools"
-                href: data-and-upload.qmd#other-software-tools
-              - text: "Input checks"
-                href: data-and-upload.qmd#input-checks
+          - text: "Other software tools"
+            href: data-and-upload.qmd#other-software-tools
+          - text: "Input checks"
+            href: data-and-upload.qmd#input-checks
           - text: "Uploading and reading"
             href: data-and-upload.qmd#uploading-and-reading
           - text: "Processing settings"
@@ -96,13 +99,13 @@ website:
           - section: "Calibration limits (4.1–4.4)"
             href: calibration-limits.qmd
             contents:
-              - text: "4.1 Calibration curve limits"
+              - text: "4.1 Quantified analytes"
                 href: calibration-limits.qmd#calibration-curve-limits
               - text: "4.2 Calibration per batch"
                 href: calibration-limits.qmd#calibration-per-batch
               - text: "4.3 Calibration curve samples"
                 href: calibration-limits.qmd#calibration-curve-samples
-              - text: "4.4 Quantified compounds per batch"
+              - text: "4.4 Quantified analytes per batch"
                 href: calibration-limits.qmd#quantified-compounds-per-batch
           - text: "4.5 Calibration curves per chemical"
             href: calibration-curves.qmd

@@ -105,8 +105,8 @@ SECTION_TIPS <- list(
   "2.6" = "Raw peak areas of all features and samples, in linear scale (left) and log scale (right).",
   "3.1" = "All internal standards (IS) with retention time, m/z, the RSD% of the raw peak areas in selected batch and N zero values in all injections; failed IS are coloured.",
   "3.2" = "RSD% of the raw peak areas of the IS selected in 3.1 and the selected batch, within each QC group and each sample class (0s included).\nn: total injections of group. Non-blank-filtered or blank-subtracted.",
-  "3.3" = "Outlier injection when >20% of the IS deviate by >3 SD from their mean (log scale) or are missing (zero). Mean and SD determined over all batches.",
-  "3.4" = "Failed IS when >10% of the samples = 0.",
+  "3.3" = "Failed IS when >10% of the samples = 0.",
+  "3.4" = "Outlier injection when >20% of the IS deviate by >3 SD from their mean (log scale) or are missing (zero). Mean and SD determined over all batches.",
   "3.5" = "Raw peak areas of the IS selected in 3.1, by sample group (left) and along the injection order (right).",
   "3.6" = "Raw peak area of each volumetric IS per sample along the injection order (also outliers).",
   "3.7" = "RSD% of the raw peak areas of each volumetric IS within groups of samples (all samples, also outliers and cal injections).",
@@ -119,9 +119,9 @@ SECTION_TIPS <- list(
   "4.1" = "Per chemical in selected batch. Highest cal. conck., if ULOQ not enforced.\nRed: no valid curve.\nBlue: global curve.\nGrey: removed before calibration. Sample and QC conc. from curve used only.",
   "4.2" = "Status of calibration in each batch, per chemical.\nGreen: Batch curve used.\nBlue: Non-valid batch curve, global curve used.\nRed globe: No valid calibration.\nGrey: Filtered out before calibration.",
   "4.4" = "N chemicals per batch with valid calibration curve and concentrations in the samples.",
-  "4.5" = "Calibration curve of chemical selected in 4.1. Change batch with A/D-buttons.\nCalibration inspection: cal. points coloured by role.\nFinal calibration model: the fitted curve, cal. points, QCs and study samples at their concentration.\nLOD/LLOQ imputed values are open circles. Colored areas below LOD & LLOQ and above ULOQ. Globe shows the global curve (for comparison). IS used for Closest RT, where in or outside IS range for LOESS.",
-  "4.6" = "Concentrations of selected chemical in 4.1. Class wise boxes, samples as points.",
-  "4.7" = paste("The selected chemical in the QC samples of all batches.",
+  "4.1.1" = "Calibration curve of chemical selected in 4.1. Change batch with A/D-buttons.\nCalibration inspection: cal. points coloured by role.\nFinal calibration model: the fitted curve, cal. points, QCs and study samples at their concentration.\nLOD/LLOQ imputed values are open circles. Colored areas below LOD & LLOQ and above ULOQ. Globe shows the global curve (for comparison). IS used for Closest RT, where in or outside IS range for LOESS.",
+  "4.1.2" = "Concentrations of selected chemical in 4.1. Class wise boxes, samples as points.",
+  "4.5" = paste("The selected chemical in the QC samples of all batches.",
                 "Signal (first; key S): the signal the concentrations are calculated from (normalized with the method above and blank-subtracted, per the settings), without the calibration of each batch: it shows the measurement and the normalization; QCs with a signal of 0 are left out and counted.",
                 "Concentration: each batch with its own calibration; values replaced by the LOD/LLOQ rules are open points.",
                 "Control chart: the % deviation of each QC from the median of its QC group along the injection order,",
@@ -134,7 +134,17 @@ SECTION_TIPS <- list(
                 "Click in the figure to switch the view with ← / →.")
 )
 #' A title with its number and the info icon of `SECTION_TIPS`, e.g. tip_title("Features", "2.3")
-tip_title <- function(title, num) tagList(paste0(title, " (", num, ")"), title_icons(SECTION_TIPS[[num]]))
+tip_title <- function(title, num) tagList(title, sec_num(num), title_icons(SECTION_TIPS[[num]]))
+#' The number of a section after its title, light grey (www/quanta.css: .q-num), e.g. "(3.2)"
+sec_num <- function(num) tags$span(class = "q-num", paste0("(", num, ")"))
+#' `DT::datatable()` with the Copy and CSV buttons at the top left (as the tables of the internal
+#' report). Server-side tables copy / save the rows the browser has, so these use `server = FALSE`
+#' or show all rows.
+q_datatable <- function(..., extensions = character(), options = list()) {
+  options$dom <- paste0("B", options$dom %||% "lfrtip")
+  options$buttons <- options$buttons %||% c("copy", "csv")
+  DT::datatable(..., extensions = c("Buttons", extensions), options = options)
+}
 #' The info icon and the eye button of a title, centred on each other (www/quanta.css)
 title_icons <- function(tip) tags$span(class = "q-title-icons", info_tip(tip), eye_button())
 #' A batch choice: a box with the batch, an arrow on each side for the previous / next batch, and
@@ -361,7 +371,7 @@ ui <-
             if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.key) < 0) return;
             if (e.ctrlKey || e.altKey || e.metaKey) return;
             // The batch of page 4 (dropdown or arrows clicked, outlined): left / right the batch (4.1
-            // and 4.5); up / down stay with table 4.1
+            // and 4.1.1); up / down stay with table 4.1
             if (keyArea.id === 'calib_batch_area') {
               if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
               var cb = document.getElementById('calib_batch');
@@ -371,7 +381,7 @@ ui <-
               quantaStepSelect(cb, e.key === 'ArrowRight' ? 1 : -1);
               return;
             }
-            // Figure 4.7 (clicked, outlined): left / right its mode; up / down stay with table 4.1
+            // Figure 4.5 (QC samples; clicked, outlined): left / right its mode; up / down stay with table 4.1
             if (keyArea.id === 'qc_section') {
               if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
               if ($(e.target).is('input, textarea, select, [contenteditable]')) return;
@@ -518,14 +528,14 @@ ui <-
                             ),
                             # Drawn in the browser (www/quanta_figs.js) with the data of 3.5
                             div(id = "is_rsd_table")),
-                    section(tip_title("Outlier samples", "3.3"),
-                            spinner(uiOutput("wrap_outlier"))),
-                    section(tip_title("Failed internal standards", "3.4"),
-                            spinner(htmlOutput("text_3_1_1")))),
+                    section(tip_title("Failed internal standards", "3.3"),
+                            spinner(htmlOutput("text_3_1_1"))),
+                    section(tip_title("Outlier samples", "3.4"),
+                            spinner(uiOutput("wrap_outlier")))),
         #Card
         quanta_card_resize("Figures", "qc-right",
                     # Title with the IS selected in 3.1 (server: title_3_5)
-                    section(tagList(textOutput("title_3_5", inline = TRUE), " (3.5)",
+                    section(tagList(textOutput("title_3_5", inline = TRUE), sec_num("3.5"),
                                     title_icons(SECTION_TIPS[["3.5"]])),
                             # Drawn in the browser (www/quanta_figs.js) from the data of all IS, sent
                             # once (the message "is_dist_data"): the IS of the row selected in 3.1
@@ -551,7 +561,7 @@ ui <-
                       spinner(uiOutput("vis_rsd_ui"))
                     ),
                     div(
-                      h3(tip_title("Internal standards over the sequence", "3.8"), style = "margin: 16px 0 4px 0;"),
+                      h3(tip_title("Effect of normalization of internal standards", "3.8"), style = "margin: 16px 0 4px 0;"),
                       p("Two independent views: choose the colouring and the values of each, e.g. raw and",
                         "normalized, or the same data in two colourings. Failed IS and outlier samples are",
                         "left out."),
@@ -578,22 +588,23 @@ ui <-
                         })
                       ),
                       h3(
-                        tip_title("Comparison of normalization methods", "3.9"),
-                        uiOutput("qc_batch_label_38", inline = TRUE),   # The batch shown in 3.9
+                        tip_title("Effect of normalization on targeted compounds", "3.9"),
                         style = "margin: 0;"
                       ),
-                      # Drawn in the browser (www/quanta_figs.js) from the data of all batches (the
-                      # message "rsd_cmp_data"): the batch chosen above 3.1
-                      div(id = "rsd_cmp_plot", style = "width: 100%; min-height: 550px;"),
+                      # The violins of the internal report; the buttons copy / save the RSD% of each
+                      # compound per method, QC group and batch
+                      uiOutput("rsd_violin_buttons"),
+                      spinner(plotlyOutput("rsd_violins", height = "440px")),
                       h3(
-                        tip_title("RSD% values", "3.10"),
-                        uiOutput("qc_batch_label_39", inline = TRUE),   # The batch shown in 3.10
+                        tip_title("Effect of normalization on all features", "3.10"),
                         style = "margin: 0;"
                       ),
-                      spinner(DT::DTOutput("tb_3_2_3")),
+                      # Drawn in the browser (www/quanta_figs.js, `QuantaFigs.rlaPair()`) from the data
+                      # sent once (the message "rla_data"); a method chosen in each panel
+                      div(id = "rla_plot", style = "width: 100%; min-height: 440px;"),
                       # Features removed by blank filtering or the QC RSD% filter
                       h3(
-                        tip_title("Removed targeted compounds", "3.11"),
+                        tip_title("Targeted compounds removed by filters", "3.11"),
                         style = "margin: 0;"
                       ),
                       shiny::selectInput(
@@ -688,7 +699,7 @@ ui <-
                         ),
                         # Batch shown in the tables and figures of this panel (choices set in the server)
                         # A click on it (outlined then) gives it the keys ← / →: the batch (header
-                        # script, "Arrow keys of 3.12"); a click elsewhere gives them back to 4.5
+                        # script, "Arrow keys of 3.12"); a click elsewhere gives them back to 4.1.1
                         div(id = "calib_batch_area", class = "q-key-area", style = "display: inline-block;",
                             batch_stepper("calib_batch", prev_key = "A", next_key = "D"))
                       )
@@ -696,7 +707,7 @@ ui <-
                     div(
                       style = "padding: 0;",
                       h3(
-                        tip_title("Calibration curve limits", "4.1"),
+                        tip_title("Quantified analytes", "4.1"),
                         style = "margin: 0;"
                       ),
                       spinner(DT::DTOutput("tb_4_2"), once = TRUE),
@@ -704,7 +715,7 @@ ui <-
                     div(
                       style = "padding: 0;",
                       h3(
-                        tip_title("Calibration per batch", "4.2"),
+                        tip_title("Calibration summary", "4.2"),
                         style = "margin: 0;"
                       ),
                       spinner(DT::DTOutput("tb_4_batches"), once = TRUE),
@@ -715,7 +726,7 @@ ui <-
                       div(
                         style = "padding: 0;",
                         h3(
-                          tip_title("Calibration curve samples", "4.3"),
+                          tip_title("Calibration curve injections", "4.3"),
                           style = "margin: 0;"
                         ),
                         spinner(DT::DTOutput("tb_4_1"), once = TRUE),
@@ -723,7 +734,7 @@ ui <-
                       div(
                         style = "padding: 0;",
                         h3(
-                          tip_title("Quantified compounds per batch", "4.4"),
+                          tip_title("Quantified analytes per batch", "4.4"),
                           style = "margin: 0;"
                         ),
                         spinner(DT::DTOutput("tb_4_5"), once = TRUE),
@@ -736,7 +747,7 @@ ui <-
                     # as in the internal report and the tutorial
                     div(
                       h3(
-                        tip_title("Calibration curves per chemical", "4.5"),
+                        tip_title("Calibration curves per chemical", "4.1.1"),
                         style = "margin: 0 0 6px 0;"
                       ),
                       htmltools::attachDependencies(
@@ -747,7 +758,7 @@ ui <-
                     ),
                     div(
                       h3(
-                        tip_title("Concentration", "4.6"),
+                        tip_title("Concentration", "4.1.2"),
                         style = "margin: 0;"
                       ),
                       # Drawn in the browser (www/quanta_figs.js) from the data sent with the
@@ -755,11 +766,11 @@ ui <-
                       div(id = "conc_class_plot", style = "width: 100%; min-height: 470px;")
                     ),
                     # A click in it (outlined then) gives it the arrow keys ← / → (the two views);
-                    # ↑ / ↓ still step through table 4.1. A click elsewhere gives ← / → back to 4.5
+                    # ↑ / ↓ still step through table 4.1. A click elsewhere gives ← / → back to 4.1.1
                     div(
                       id = "qc_section", class = "q-key-area",
                       h3(
-                        tip_title("QC samples", "4.7"),
+                        tip_title("QC samples", "4.5"),
                         style = "margin: 0;"
                       ),
                       p("Selected chemical in 4.1 in QC samples of all batches, as signal or concentration.",
@@ -779,7 +790,7 @@ ui <-
           });
         });
       ")),
-      # The calibration curve viewer (4.5): the data of all chemicals of the batch from the server,
+      # The calibration curve viewer (4.1.1): the data of all chemicals of the batch from the server,
       # the chemical of the row selected in table 4.1 (by click or arrow keys up / down) shown at
       # once; left / right switch between the two modes
       # "?v=" (the file's modification time): browsers load a changed file, not their cached copy
@@ -809,7 +820,7 @@ ui <-
           };
           // The row selected in table 4.1 (the order of the viewer's chemicals)
           function selectedRow() { return quantaSelectedRow('tb_4_2'); }
-          // Figures 4.6 and 4.7 (www/quanta_figs.js) of the chemical shown in 4.5
+          // Figures 4.1.2 and 4.5 (www/quanta_figs.js) of the chemical shown in 4.1.1
           // 'Global' chosen (a comparison view): no figures, a note instead
           var COMPARE = 'Comparison view: choose a batch';
           function drawFigs(i) {
@@ -819,7 +830,17 @@ ui <-
             QuantaFigs.concByClass(e1, D && D.figs, c, D && D.log_scale);
             QuantaFigs.qcConc(e2, D && D.figs, c);
           }
-          function show(i) { shown = i; V.show(i); drawFigs(i); }
+          // The chemical shown marked in table 4.2 (Calibration summary), also after it is drawn again
+          function mark42() {
+            var t42 = dtOf('tb_4_batches'), c = D && shown !== null && D.compounds[shown];
+            if (!t42) return;
+            t42.rows().every(function () {
+              var n = this.node();
+              if (n) n.classList.toggle('q-picked', !!c && this.data()[0] === c.name);
+            });
+          }
+          $(document).on('draw.dt', '#tb_4_batches table', function () { mark42(); });
+          function show(i) { shown = i; V.show(i); drawFigs(i); mark42(); }
           function sync() {
             if (!V) return;
             var r = selectedRow();
@@ -868,7 +889,7 @@ ui <-
             if (t) obs.observe(t, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
           });
           // Drawn while the page was hidden: fit the plots to their width when the page is shown
-          var figIds = ['conc_class_plot', 'qc_conc_plot', 'is_dist_plot', 'rsd_cmp_plot', 'blank_plot'];
+          var figIds = ['conc_class_plot', 'qc_conc_plot', 'is_dist_plot', 'blank_plot'];
           function redrawAll() {
             if (V) V.redraw();
             figIds.forEach(function (id) { QuantaFigs.redraw(document.getElementById(id)); });
@@ -895,16 +916,14 @@ ui <-
             isShown = r;
             isBatch = b;
           }
-          // Figure 3.9 and table 3.10 of the batch chosen: from the data of all batches, sent once
-          var RC = null;
-          function drawRsdCmp() {
-            var el = document.getElementById('rsd_cmp_plot');
-            if (!RC || !el) return;
-            if (RC.msg) { quantaNoData(el, RC.msg); return; }
+          // Figure 3.10: the RLA of the samples in two panels, a method each (sent once)
+          Shiny.addCustomMessageHandler('rla_data', function (json) {
+            var d = JSON.parse(json), el = document.getElementById('rla_plot');
+            if (!el) return;
+            if (d.msg) { quantaNoData(el, d.msg); return; }
             quantaHasData(el);
-            QuantaFigs.rsdCompare(el, RC, RC.batches[qcBatch()] || RC.batches.Global);
-          }
-          Shiny.addCustomMessageHandler('rsd_cmp_data', function (json) { RC = JSON.parse(json); drawRsdCmp(); });
+            QuantaFigs.rlaPair(el, d, d.start);
+          });
           // Figure 3.12: the samples and the features of the chosen method, as sent; the feature,
           // view and calibrants are read from their inputs, so that switching them draws at once
           var BD = null;
@@ -938,7 +957,6 @@ ui <-
             var b = qcBatch().replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');
             t.column(0).search('^' + b + '$', true, false).draw();
           };
-          window.quantaFilterBatch39 = function () { quantaFilterBatch('tb_3_2_3'); };
           // Page 4: the search box of table 4.1 also filters table 4.2 (which has none), after
           // each drawing of 4.1 (typing, new batch or method) and when 4.2 is drawn
           window.quantaSync42 = function () {
@@ -955,8 +973,6 @@ ui <-
           });
           $(document).on('change', '#qc_batch', function () {
             isSync(false);
-            drawRsdCmp();
-            quantaFilterBatch('tb_3_2_3');
           });
           // Batch of page 3: the arrow keys ← / → anywhere on the page switch the batch (not while
           // figure 3.12 has the keys: its handler stops the event first; not while typing)
@@ -1170,6 +1186,10 @@ server <- function(input, output, session) {
   }, ignoreInit = TRUE)
   shiny::observeEvent(input[["proc-run_button"]], {
     bslib::nav_select("log_tabs", "Processing log")
+  }, ignoreInit = TRUE)
+  # After a successful processing: its history (a failed one keeps the log with the error)
+  shiny::observeEvent(proc_done(), {
+    if (isTRUE(attr(proc_done(), "ok"))) bslib::nav_select("log_tabs", "Processing history")
   }, ignoreInit = TRUE)
   runScriptServer2(
     "export_data",
@@ -1804,33 +1824,10 @@ server <- function(input, output, session) {
 
     shiny::req(raw_se_r())
 
-    catg <- util$ctrl_smpl_cat(raw_se_r())
-
-    catg[catg == ""] <- "Sample"
-
-    catg_cl <- tibble::tibble(
-      Category = catg,
-      Class = SumExp::col_df(raw_se_r())$Class,
-    ) |>
-      # Every class of every category; the calibration samples as one total (their levels are in 2.2)
-      dplyr::mutate(Class = ifelse(Category == "CalCurve", "All levels", Class)) |>
-      tidyr::unite("catg_cl", c(Category, Class), sep = ":", remove = FALSE)
-    tb <- janitor::tabyl(catg_cl, catg_cl) |>
-      janitor::adorn_pct_formatting() |>
-      dplyr::right_join(dplyr::distinct(catg_cl), y = _, by = "catg_cl") |>
-      dplyr::arrange(Category, Class)
-    stopifnot(anyDuplicated(tb$catg_cl) == 0) # Ensure no duplicated category-class combinations
-
-    tb <- tb |>
-      dplyr::select(-catg_cl)
+    tb <- show$injections_by_category(raw_se_r())   # The same table in the internal report
 
 
-    tb <- as.data.frame(tb,
-      check.names = FALSE
-    )
-    colnames(tb) <- c("Category", "Class", "Number of Injections", "Percent")
-
-    DT::datatable(
+    q_datatable(
       tb,
       selection = "none",   # Clicking a row has no effect
       rownames = FALSE,
@@ -1883,7 +1880,7 @@ server <- function(input, output, session) {
       }
     ))
 
-    DT::datatable(
+    q_datatable(
       df_conc_summary,
       selection = "none",   # Clicking a row has no effect
       rownames = FALSE,
@@ -1925,11 +1922,9 @@ server <- function(input, output, session) {
 
   # A DataTable in the same format as 2.1 and 2.2
   output$tb_2_2 <- DT::renderDataTable({
-    v <- util$std_type(raw_se_r())
-    v <- replace(v, v == "", "Not targeted")
-    tb <- janitor::tabyl(v) |> janitor::adorn_pct_formatting() |> as.data.frame()
-    colnames(tb) <- c("Standard Type", "Number of Features", "Percent")
-    DT::datatable(
+    tb <- show$features_by_type(raw_se_r())   # The same table in the internal report
+
+    q_datatable(
       tb,
       selection = "none",   # Clicking a row has no effect
       rownames = FALSE,
@@ -2016,18 +2011,11 @@ server <- function(input, output, session) {
     shiny::div(
       class = "q-sticky-head",
       batch_stepper("qc_batch", choices = stats::setNames(b, c("Global (all batches)", paste("Batch", b[-1]))),
-                    selected = shiny::isolate(qc_batch_r()), label = "Batch selected (3.1, 3.2, 3.9, 3.10)"),
+                    selected = shiny::isolate(qc_batch_r()), label = "Batch selected (3.1, 3.2)"),
       shiny::div(class = "q-stepper-hint", "← / → anywhere on this page")
     )
   })
-  qc_batch_label <- function() {
-    b <- qc_batch_r()
-    multi <- length(qc_batches_r()) > 1
-    txt <- if (b != "Global") paste("Batch", b) else if (multi) "Global: all batches pooled" else "All injections"
-    shiny::span(class = "q-batch-label", txt)
-  }
-  output$qc_batch_label_38 <- shiny::renderUI(qc_batch_label())
-  output$qc_batch_label_39 <- shiny::renderUI(qc_batch_label())
+
 
   # Table 3.1 for a batch ("Global": all injections). The RSD% follows the batch; the zeros are
   # those of all injections (the rule of failed IS)
@@ -2062,7 +2050,7 @@ server <- function(input, output, session) {
   output$tb_3_1 <- DT::renderDataTable({
     shiny::req(pre_norm_se_r())
     df <- tb_3_1_df(shiny::isolate(qc_batch_r()))
-    DT::datatable(
+    q_datatable(
       df,
       # The first IS is shown at once; a click on the selected row keeps it (see the header script)
       selection = list(mode = "single", selected = 1L),
@@ -2138,7 +2126,7 @@ server <- function(input, output, session) {
 
 
   ################################################################################################################
-  ### This is text 3.4 (failed internal standards)
+  ### This is text 3.3 (failed internal standards)
 
   ## the matrix internal_std_se_r() is changed after this with failed internal standards removed
 
@@ -2161,20 +2149,27 @@ server <- function(input, output, session) {
       check.names = FALSE
     )[is_failed_istd, , drop = FALSE]
     shiny::tagList(
-      shiny::div(class = "q-note-line", sprintf("%d failed internal standard(s), removed before normalization:", nrow(failed))),
-      DT::datatable(failed, rownames = FALSE, selection = "none",
+      shiny::div(class = "q-note-line", sprintf("%d failed internal standard(s), removed before normalization. Click one to show it in 3.5:", nrow(failed))),
+      q_datatable(failed, rownames = FALSE, selection = "none", class = "display q-click",
+                    # A click on a row: that IS selected in table 3.1, so shown in 3.2 and 3.5
+                    callback = JS("table.on('click', 'tbody tr', function () { var d = table.row(this).data();",
+                                  "if (d) Shiny.setInputValue('failed_is_click', d[0], { priority: 'event' }); });"),
                     options = list(dom = "t", paging = FALSE, scrollX = TRUE, scrollY = "300px",
                                    scrollCollapse = TRUE, searching = FALSE, info = FALSE))
     )
   })
+  shiny::observeEvent(input$failed_is_click, {
+    i <- match(input$failed_is_click, SumExp::row_df(internal_std_se_r())$feature_name)
+    if (!is.na(i)) DT::selectRows(DT::dataTableProxy("tb_3_1"), i)
+  })
 
 
   ################################################################################################################
-  ### something for 3.3 outlier removal
+  ### This is table 3.4 (outlier injections)
 
 
-  # Table 3.3: the outlier injections, with a sentence above it (as 3.4) saying how many there are
-  # and whether they were removed
+  # Table 3.4: the outlier injections, with a sentence above it (as 3.3) saying how many there are
+  # and whether they were removed; filters on the columns (e.g. the group or batch)
   output$wrap_outlier <- renderUI({
     tr <- to_report_r()
     is_outlier <- tr[["is outlier sample"]]
@@ -2206,22 +2201,23 @@ server <- function(input, output, session) {
       dplyr::left_join(tb, by = "sample_id") |>
       dplyr::filter(is_outlier) |>
       dplyr::transmute(
-        Injection = sample_name, `Group (Class)` = Class, `Injection type` = sample_type,
-        Batch = show$measured_batch(dplyr::pick(dplyr::everything())), `Injection order` = injection_order,
+        Injection = sample_name, `Group (Class)` = factor(Class), `Injection type` = factor(sample_type),
+        Batch = factor(show$measured_batch(dplyr::pick(dplyr::everything()))), `Injection order` = injection_order,
         `n outlier IS` = paste(n_out, "of", n_is),
         Removed = if (removed) "Yes" else "No"
       ) |>
       as.data.frame(check.names = FALSE)
     shiny::tagList(
       note,
-      DT::datatable(
+      q_datatable(
         show_tb,
         selection = "none",   # Clicking a row has no effect
         rownames = FALSE,
+        filter = "top",   # A filter per column (dropdowns of the group, type and batch)
         options = list(
           scrollX = TRUE,
           lengthChange = FALSE,
-          searching = FALSE,
+          searching = TRUE,   # For the column filters (no search box: `dom`)
           paging = FALSE, # remove Previous/Next
           scrollY = "400px", scrollCollapse = TRUE,   # Scrolls (shorter when it fits)
           info = FALSE, # remove "Showing X to Y of Z entries"
@@ -2317,7 +2313,7 @@ server <- function(input, output, session) {
     vis_raw <- SumExp::metadata(se)$vis_raw %||% se[["raw"]][vis, , drop = FALSE]
     rsd <- show$vis_rsd_table(vis_raw, SumExp::row_df(se)$feature_name[vis], cd) |>
       dplyr::mutate(Grouping = factor(Grouping), Group = factor(Group))
-    DT::datatable(rsd, rownames = FALSE, filter = "top", selection = "none",
+    q_datatable(rsd, rownames = FALSE, filter = "top", selection = "none",
                   options = list(paging = FALSE, scrollY = "400px", scrollCollapse = TRUE, scrollX = TRUE,
                                  dom = "rt"))   # Column filters only; scrolls; no summary line
   })
@@ -2341,11 +2337,14 @@ server <- function(input, output, session) {
       selectInput("history_version", "Data version", choices = choices,
                   # selected = intersect(tr[["best normalization"]], versions)[1], width = "100%"),
                   selected = intersect(best_norm_r(), versions)[1], width = "100%"),   # LOESS for now
+      h5("Feature flow", class = "q-sub-title"),
       helpText("Where the features ended: from their type (left) to their status (right). Hover over",
                "a band for the number of features."),
       plotly::plotlyOutput("history_flow", height = "340px"),
-      helpText("Fallbacks (the data did not allow the usual way) and removals, per step. The full tables",
-               "are also exported with the tables (….history.xlsx)."),
+      h5("Feature fallbacks and removals", class = "q-sub-title"),
+      helpText("Fallbacks (the data did not allow the usual way) and removals of features, per step (the",
+               "samples and batches: All events). The full tables are also exported with the tables",
+               "(….history.xlsx)."),
       DT::dataTableOutput("history_summary"),
       div(class = "d-flex gap-2 mt-2",
           actionButton("history_features", "Feature history", icon = icon("table"), class = "btn-sm-quanta"),
@@ -2363,7 +2362,7 @@ server <- function(input, output, session) {
   })
 
   history_dt <- function(df, status_col = NULL, bad = character()) {
-    out <- DT::datatable(df, rownames = FALSE, filter = "top", selection = "none",
+    out <- q_datatable(df, rownames = FALSE, filter = "top", selection = "none",
                          options = list(paging = FALSE, scrollX = TRUE, scrollY = "60vh", scrollCollapse = TRUE,
                                         dom = "rti"))
     if (!is.null(status_col)) {
@@ -2390,12 +2389,13 @@ server <- function(input, output, session) {
 
   output$history_summary <- DT::renderDataTable({
     ev <- history_events()
-    ev <- ev[ev$kind %in% c("removed", "fallback"), ]
+    # The features only (the samples and batches: "All events")
+    ev <- ev[ev$kind %in% c("removed", "fallback") & ev$scope %in% "feature", ]
     df <- ev |>
-      dplyr::count(Step = step, Kind = kind, Event = event, name = "Count")
-    DT::datatable(df, rownames = FALSE, selection = "none",
+      dplyr::count(Step = step, Kind = kind, Event = event, name = "n Features")
+    q_datatable(df, rownames = FALSE, selection = "none",
                   options = list(paging = FALSE, dom = "t", scrollY = "300px", scrollCollapse = TRUE,
-                                 language = list(emptyTable = "Nothing removed, no fallback needed."))) |>
+                                 language = list(emptyTable = "No feature removed, no fallback needed."))) |>
       DT::formatStyle("Kind", backgroundColor = DT::styleEqual(c("removed", "fallback"), c("#F8D0D0", "#FFE3B3")))
   })
 
@@ -2619,115 +2619,62 @@ server <- function(input, output, session) {
     session$sendCustomMessage("blank_feature", show$calib_viewer_json(list(method = input$blank_values, features = one)))
   })
   ################################################################################################################
-  ### This is for figure 3.9
+  ### This is for figures 3.9 and 3.10 (the same as in the internal report)
 
-  # RSD% of the targeted compounds per QC group and method (3.9, 3.10), for "Global" and each batch:
-  # after the blank filter and blank subtraction, without zeros (prepared by process.R). Data
-  # processed by older versions: "Global" only, before blank filtering, with zeros
-  qc_rsd_views_r <- shiny::reactive({
-    tr <- to_report_r()
-    long <- tr[["qc rsd per group"]]
-    labs <- SumExp::name_labs(tr[["normalized"]])
-    names(labs) <- gsub(" .*", "", names(labs))   # First word only
-    if (!is.null(long)) {
-      return(lapply(stats::setNames(nm = show$qc_rsd_batches(long)), function(b) show$qc_rsd_of_batch(long, b, labs)))
-    }
-    list(Global = app_data_r()[["qc rsd"]] %||% show$qc_rsd_by_method(tr[["normalized"]]))
-  })
-  # Why 3.9 and 3.10 have nothing to show (NULL: they have)
+  # The methods in the order and with the labels of the internal report
+  METHOD_LABELS_3 <- c(raw = "Raw", loess_norm = "LOESS", closest_norm = "Closest RT", mvis_norm = "Multivariate (PCA)")
+  # Why 3.9 has nothing to show (NULL: it has)
   qc_rsd_msg_r <- shiny::reactive({
-    norm_se <- to_report_r()[["normalized"]]
+    tr <- to_report_r()
+    norm_se <- tr[["normalized"]]
     if (!show$has_enough_qc(norm_se)) return(show$not_enough_qc_msg)
     if (!any(util$is_targeted_feature(norm_se))) {
       return("No targeted (Quant) compounds in this dataset: this comparison uses the targeted compounds.")
     }
+    if (is.null(tr[["qc rsd per group"]])) return("Process the data again with this version of QuaNTA to see this figure.")
     NULL
   })
 
-  # Figure 3.9, drawn in the browser (www/quanta_figs.js, `QuantaFigs.rsdCompare()`) from the data
-  # of all batches, sent once: switching the batch (above 3.1) draws at once, without the server.
-  # One line per targeted chemical and QC group (panels): its RSD% under each method, coloured by
-  # the method with the lowest RSD%; hover for all its values, the legend filters, drag to zoom.
-  shiny::observe({
+  # Figure 3.9: a violin per method of the QC RSD% of the targeted compounds, after the blank filter
+  # and blank subtraction, without zeros (prepared by process.R); processed per batch, the median
+  # over the QC groups of each batch, then over the batches
+  output$rsd_violins <- plotly::renderPlotly({
     msg <- no_data_msg(to_report_r()) %||% qc_rsd_msg_r()
+    shiny::validate(shiny::need(is.null(msg), msg))
+    tr <- to_report_r()
+    labels <- METHOD_LABELS_3[names(METHOD_LABELS_3) %in% names(tr[["normalized"]])]
+    nm <- feature_id_name_tbl()
+    df <- show$qc_rsd_violin_df(tr[["qc rsd per group"]], isTRUE(tr[["qc rsd by batch"]]), labels)
+    df$feature_name <- nm$feature_name[match(df$feature_id, nm$feature_id)]
+    show$plotly_rsd_violins(df, stats::setNames(show$method_colors[names(labels)], labels))
+  })
+  # Its data as a table (per compound, method, QC group and batch): the Copy / CSV buttons
+  output$rsd_violin_buttons <- shiny::renderUI({
+    if (!is.null(no_data_msg(to_report_r()) %||% qc_rsd_msg_r())) return(NULL)
+    tr <- to_report_r()
+    labs <- SumExp::name_labs(tr[["normalized"]])
+    names(labs) <- gsub(" .*", "", names(labs))   # First word only
+    nm <- feature_id_name_tbl()
+    show$data_buttons(show$qc_rsd_table(tr[["qc rsd per group"]], labs, stats::setNames(nm$feature_name, nm$feature_id)),
+                      "qc_rsd_per_compound")
+  })
+
+  # Figure 3.10, drawn in the browser (www/quanta_figs.js, `QuantaFigs.rlaPair()`): the relative log
+  # abundance of the study samples and QCs (computed by process.R), raw on the left and LOESS on the
+  # right at first; the method of each panel is chosen there
+  shiny::observe({
+    tr <- to_report_r()
+    msg <- no_data_msg(tr) %||%
+      (if (is.null(tr[["rla"]])) "Process the data again with this version of QuaNTA to see this figure.")
     json <- if (!is.null(msg)) {
       as.character(jsonlite::toJSON(list(msg = msg), auto_unbox = TRUE))
     } else {
-      nm <- feature_id_name_tbl()
-      show$calib_viewer_json(show$rsd_compare_data(qc_rsd_views_r(), stats::setNames(nm$feature_name, nm$feature_id)))
+      d <- show$rla_data(tr[["rla"]], SumExp::col_df(tr[["normalized"]]), METHOD_LABELS_3)
+      d$start <- I(c("raw", best_norm_r()))
+      show$calib_viewer_json(d)
     }
-    session$sendCustomMessage("rsd_cmp_data", json)
+    session$sendCustomMessage("rla_data", json)
   })
-
-  ################################################################################################################
-  ### This is for table 3.10
-
-
-  # All batches in one table, sent once (`server = FALSE`); the browser shows the rows of the batch
-  # chosen above 3.1 (a hidden first column, filtered by `quantaFilterBatch39()`): no server round
-  # trip when switching the batch
-  output$tb_3_2_3 <- DT::renderDataTable({
-    msg <- qc_rsd_msg_r()
-    shiny::validate(shiny::need(is.null(msg), msg))
-    views <- qc_rsd_views_r()
-    labs <- views[[1]]$labs
-    df_to_show <- dplyr::bind_rows(lapply(names(views), function(b) dplyr::mutate(views[[b]]$df, Batch = b, .before = 1)))
-    shiny::validate(shiny::need(nrow(df_to_show) > 0, "No QC group with at least 2 injections."))
-    df_to_show <- df_to_show |>
-      dplyr::left_join(feature_id_name_tbl(), by = "feature_id") |> # Add feature names
-      dplyr::select(Batch, QC, feature_name, dplyr::all_of(unname(labs)), dplyr::any_of(c("n", "zeros"))) |>
-      dplyr::rename(all_of(labs), `Feature` = feature_name, dplyr::any_of(c(Zeros = "zeros")))
-
-    df_to_show <- data.frame(df_to_show,
-      check.names = FALSE
-    )
-    df_to_show$QC <- factor(df_to_show$QC)   # A dropdown filter of the QC groups
-    # Scrolls within a box; filters on the QC group and the feature (search) columns only
-    DT::datatable(
-      df_to_show,
-      selection = "none",   # Clicking a row has no effect
-      rownames = FALSE,
-      filter = "top",
-      extensions = "Scroller",   # Only the rows in view are fetched and drawn (many rows)
-      callback = JS("setTimeout(function () { if (window.quantaFilterBatch39) quantaFilterBatch39(); }, 0);"),
-      options = list(
-        scrollX = TRUE,
-        scrollY = "400px",
-        scrollCollapse = TRUE,
-        deferRender = TRUE,
-        scroller = TRUE,
-        lengthChange = FALSE,
-        info = FALSE, # remove "Showing X to Y of Z entries"
-        dom = "t",
-        headerCallback = JS(
-          "function(thead){",
-          "$(thead).find('th').css({'color': 'green',
-                                            'font-weight': 'bold'});", "}"
-        ),
-        columnDefs = list(
-          list(className = "dt-center", targets = "_all"), # <--- centers all text
-          list(visible = FALSE, targets = 0),   # Batch: filtered by the choice above 3.1
-          list(searchable = FALSE, targets = seq(3, ncol(df_to_show) - 1))   # Values: no filter
-        )
-      )
-    ) |>
-      # ✅ Round numeric columns to 2 decimals
-      DT::formatRound(
-        columns = which(sapply(df_to_show, is.numeric) & names(df_to_show) != "n"),
-        digits = 2
-      ) |>
-      DT::formatStyle(
-        columns = names(df_to_show),
-        color = "#000000",
-        backgroundColor = "#FFFFFF",
-        target = "cell"
-      ) |>
-      DT::formatStyle(
-        names(df_to_show),
-        backgroundColor = "#F8FAFF",
-        target = "row"
-      )
-  }, server = FALSE)   # All rows in the browser: the batch is filtered there
 
   ################################################################################################################
   ### This is for table 3.11
@@ -2809,16 +2756,15 @@ server <- function(input, output, session) {
     to_report_r()
     shiny::req(removed_ready())
     show_df <- shiny::isolate(removed_r())$df
-    DT::datatable(
+    q_datatable(
       show_df,
       selection = "none",   # Clicking a row has no effect
       rownames = FALSE,
       filter = "top",   # Searchable: a search box, and a filter per column (a dropdown of the reason)
-      # At most 300 px high; shorter with few removed features. Only the rows in view are fetched
-      # and drawn (Scroller): with many features, thousands of rows would block the browser
-      extensions = "Scroller",
-      options = list(scrollX = TRUE, scrollY = "300px", scrollCollapse = TRUE, deferRender = TRUE,
-                     scroller = TRUE, info = FALSE, dom = "ft",
+      # At most 300 px high; shorter with few removed features. All rows (targeted compounds only),
+      # so that the Copy / CSV buttons have them all
+      options = list(scrollX = TRUE, scrollY = "300px", scrollCollapse = TRUE, paging = FALSE,
+                     info = FALSE, dom = "ft",
                      language = list(emptyTable = "No targeted compounds were removed for this normalization method."))
     )
   })
@@ -2877,7 +2823,7 @@ server <- function(input, output, session) {
     id
   })
 
-  # ---- Calibration curve viewer (4.5) ----
+  # ---- Calibration curve viewer (4.1.1) ----
   # The data of all chemicals of the selected batch for the viewer in the browser
   # (www/calcurve_viewer.js; the same as in the internal report and the tutorial), in the order of
   # the rows of table 4.1: the calibrated chemicals (`rownames(calcurve)`), then those removed before
@@ -2926,7 +2872,7 @@ server <- function(input, output, session) {
     }
     b <- input$calib_batch
     shiny::req(b %in% calib_batches_r())
-    # Figures 4.5–4.7 of the batch (www/calcurve_viewer.js, www/quanta_figs.js)
+    # Figures 4.1.1, 4.1.2 and 4.5 of the batch (www/calcurve_viewer.js, www/quanta_figs.js)
     session$sendCustomMessage("calcurve_data", page4_r(input$norm_method, b)$json)
   })
 
@@ -2957,7 +2903,7 @@ server <- function(input, output, session) {
     proc_r()   # Drawn again with new processed data
     if (is_target_mode()) {
       v <- shiny::isolate(tb43_df())
-      DT::datatable(
+      q_datatable(
         v,
         selection = "none",   # Clicking a row has no effect
         rownames = FALSE,
@@ -3034,7 +2980,7 @@ server <- function(input, output, session) {
       # All chemicals in a scrolling box (the selected one is scrolled into view, see the header
       # script), searchable by the chemical name only. The figures use the row index of the
       # selection in the full table (not affected by searching).
-      DT::datatable(
+      q_datatable(
         show_df,
         rownames = FALSE,
         escape = setdiff(names(show_df), "Notes"),   # The note icons are HTML
@@ -3109,7 +3055,7 @@ server <- function(input, output, session) {
       '<span class="q-bdot q-bdot-global">', show$batch_globe_svg("#0072B2"), '1</span> global curve used &nbsp; ',
       '<span class="q-bdot q-bdot-failed">', show$batch_globe_svg("#B42318"), '1</span> batch and global curve not valid &nbsp; ',
       '<span class="q-bdot q-bdot-removed">1</span> removed before calibration (hover a dot for details)</div>')
-    DT::datatable(
+    q_datatable(
       df,
       rownames = FALSE,
       escape = setdiff(names(df), "Calibration per batch"),   # The dots are HTML
@@ -3131,8 +3077,8 @@ server <- function(input, output, session) {
     )
   })
 
-  # Figures 4.6 and 4.7 are drawn in the browser (www/quanta_figs.js) from the data sent with the
-  # calibration curves (see "Calibration curve viewer (4.5)" above)
+  # Figures 4.1.2 and 4.5 are drawn in the browser (www/quanta_figs.js) from the data sent with the
+  # calibration curves (see "Calibration curve viewer (4.1.1)" above)
 
   ################################################################################################################
   ### This is for table 4.4
@@ -3164,7 +3110,7 @@ server <- function(input, output, session) {
     if (shiny::req(is_target_mode())) {
       df_nchem <- shiny::isolate(tb44_df())
 
-      DT::datatable(
+      q_datatable(
         df_nchem,
         selection = "none",   # Clicking a row has no effect
         rownames = FALSE,

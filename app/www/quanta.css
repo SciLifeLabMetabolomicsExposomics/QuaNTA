@@ -156,6 +156,22 @@ a:hover { color: var(--q-blue-hover); }
 .q-section-title { margin: 18px 0 8px; font-size: 1.15rem; font-weight: 700; color: var(--q-navy); }
 .q-section-title:first-child { margin-top: 4px; }
 .card-body h3 { font-size: 1.15rem !important; font-weight: 700; color: var(--q-navy); margin: 18px 0 8px !important; }
+/* The number of a section after its title, e.g. "(3.2)": light, so the name is what the eye reads */
+.q-num { color: #C3C7CF; font-weight: 400; margin-left: 0.3em; }
+/* Titles inside a card that are not numbered sections (e.g. the processing history) */
+.q-sub-title { font-size: 1rem; font-weight: 700; color: var(--q-navy); margin: 14px 0 4px; }
+/* Tables whose rows drive a figure (e.g. 3.3 -> 3.5) */
+table.dataTable.q-click tbody tr { cursor: pointer; }
+/* The chemical selected in 4.1, marked in 4.2 */
+/* !important: the striping rules of Bootstrap / DataTables are more specific */
+table.dataTable tbody tr.q-picked > td { box-shadow: inset 0 0 0 9999px rgba(26, 13, 242, .16) !important; font-weight: 600; }
+/* Copy / CSV buttons of the tables (DataTables Buttons), small, top left */
+div.dt-buttons { margin-bottom: 4px; }
+div.dt-buttons .dt-button, div.dt-buttons .btn, .q-data-btn {
+  font-size: 0.75rem; padding: 1px 8px; margin: 0 4px 0 0; border-radius: 4px;
+  border: 1px solid #C9CEDA; background: #fff; color: var(--q-navy); line-height: 1.5; cursor: pointer;
+}
+div.dt-buttons .dt-button:hover, .q-data-btn:hover { background: var(--q-blue-light); }
 
 /* Settings groups (Processing / Quality control / Calibration) */
 .q-group-head {

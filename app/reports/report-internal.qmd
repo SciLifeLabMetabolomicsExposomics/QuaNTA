@@ -92,6 +92,23 @@ chapters_dir <- file.path(app_root, "reports", "chapters")
   .report-logos .quanta { height: 38px; }
   .report-logos .scilifelab { height: 23px; }
   .report-logos .sep { width: 1px; height: 28px; background: #D5DAE3; }
+  /* The number of a section after its title, e.g. "(3.2)", light so the name stands out (as in the app) */
+  .q-num { color: #C3C7CF; font-weight: 400; }
+  /* The normalization of this report, under the table of contents */
+  .q-method-badge { margin: 14px 0 0; padding: 8px 12px; border-left: 4px solid var(--q-orange);
+                    background: #FFF6EC; border-radius: 4px; font-size: .9em; line-height: 1.35; }
+  .q-method-badge b { display: block; font-size: 1.15em; color: var(--q-dark); }
+  /* Copy / CSV buttons above a figure (its data) */
+  .q-data-btns { margin: 0 0 4px; }
+  .q-data-btn { font-size: .8em; padding: 1px 8px; margin-right: 4px; border: 1px solid #C9CEDA;
+                background: #fff; border-radius: 4px; cursor: pointer; }
+  .q-data-btn:hover { background: #EEF0FE; }
+  /* Batch / curve choice above a table (filters it) */
+  .q-tbl-filter { margin: 0 0 6px; }
+  .q-tbl-filter select { padding: 3px 6px; margin-left: 6px; min-width: 160px; }
+  table.dataTable.q-click tbody tr { cursor: pointer; }
+  /* The row selected in a table that drives other figures */
+  table.dataTable tbody tr.q-picked > td { box-shadow: inset 0 0 0 9999px rgba(26, 13, 242, .10); }
   /* Plots: a light grey plot area with grey grid lines, as in the app */
   .js-plotly-plot .plotly .gridlayer path { stroke: #C8CDD5 !important; }
 </style>
@@ -147,7 +164,7 @@ chapters_dir <- file.path(app_root, "reports", "chapters")
       if (Object.keys(upd).length) Plotly.relayout(el, upd);
     });
   }, 1000);
-  // The arrow keys of the viewers (3.5, 3.9, 3.12, 4.5, 4.6, 4.7): only the viewer clicked last
+  // The arrow keys of the viewers (3.2, 3.5, 3.8, 3.12, 4.1.1, 4.1.2, 4.5): only the viewer clicked last
   // answers them (outlined, `.q-keys.q-active`), each with its own keys (registered by the viewer:
   // `QuantaActive.register(element, function (key) { ...; return handled; })`). A click outside
   // all viewers makes none active. Left / right in a text field move its cursor.
@@ -166,13 +183,13 @@ chapters_dir <- file.path(app_root, "reports", "chapters")
       if (!active || !active._qKeys || active.offsetParent === null) return;
       if (e.ctrlKey || e.altKey || e.metaKey) return;
       var t = e.target, text = t && t.matches && t.matches('input[type=search], input[type=text], textarea');
-      // G: the global curve in 4.5 while the key is held down (only that viewer has `_qG`)
+      // G: the global curve in 4.1.1 while the key is held down (only that viewer has `_qG`)
       if ((e.key === 'g' || e.key === 'G') && !text) {
         if (e.repeat) { if (gHeld) e.preventDefault(); return; }
         if (active._qG && active._qG(true)) { gHeld = active; e.preventDefault(); }
         return;
       }
-      // S: signal or concentration in 4.7 (only that viewer has `_qS`)
+      // S: signal or concentration in 4.5 (only that viewer has `_qS`)
       if ((e.key === 's' || e.key === 'S') && !text) { if (active._qS && active._qS()) e.preventDefault(); return; }
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.key) < 0) return;
       if (text && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
@@ -198,7 +215,7 @@ chapters_dir <- file.path(app_root, "reports", "chapters")
     var EYE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     var EYE_OFF = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 19c-7 0-11-7-11-7a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A9.1 9.1 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.2 3.2"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
     document.querySelectorAll('section.level2 > h2, section.level3 > h3').forEach(function (h) {
-      if (!/^\s*\d+\.\d+/.test(h.textContent)) return;
+      if (!h.querySelector('.q-num')) return;
       var b = document.createElement('span');
       b.className = 'q-eye'; b.title = 'Hide'; b.innerHTML = EYE;
       b.addEventListener('click', function (e) {
@@ -409,17 +426,19 @@ kpi <- function(value, label, warn = FALSE, href = NULL) {
                  if (warn) " warn" else "", value, label)
   if (is.null(href)) box else sprintf('<a class="kpi-link" href="%s" title="Go to the section">%s</a>', href, box)
 }
-# All rows in a scrolling box, no pages (as in the app); `search = FALSE`: no table-wide search
-# box (the column filters remain). Tables with many rows draw only the visible rows (Scroller),
-# so that the report stays fast. `scroll` is not used any more (kept for the callers).
-dt <- function(df, ..., search = TRUE, scroll = TRUE) {
+# All rows in a scrolling box, no pages (as in the app), with the Copy and CSV buttons. Tables with
+# many rows draw only the visible rows (Scroller), so that the report stays fast. `search = FALSE`:
+# no table-wide search box; `filter = FALSE`: no column filters; `scroll = FALSE`: all rows
+# without a scroll bar; `opts`: more DataTables options
+dt <- function(df, ..., search = TRUE, scroll = TRUE, filter = TRUE, opts = list()) {
   big <- nrow(df) > 1000
-  opts <- list(scrollX = TRUE, scrollY = "400px", scrollCollapse = TRUE,
-               dom = if (search) "Bfrti" else "Brti", buttons = c("copy", "csv"))
-  opts <- if (big) c(opts, list(deferRender = TRUE, scroller = TRUE)) else c(opts, list(paging = FALSE))
-  # No row selection: clicking a row has no effect in the report
-  DT::datatable(df, rownames = FALSE, filter = "top", selection = "none",
-                extensions = c("Buttons", if (big) "Scroller"), options = opts, ...)
+  o <- list(scrollX = TRUE, dom = if (search) "Bfrti" else "Brti", buttons = c("copy", "csv"))
+  if (scroll || big) o <- c(o, list(scrollY = "400px", scrollCollapse = TRUE))   # Scroller needs it
+  o <- if (big) c(o, list(deferRender = TRUE, scroller = TRUE)) else c(o, list(paging = FALSE))
+  o[names(opts)] <- opts
+  # No row selection by DataTables (tables that drive figures handle clicks themselves)
+  DT::datatable(df, rownames = FALSE, filter = if (filter) "top" else "none", selection = "none",
+                extensions = c("Buttons", if (big) "Scroller"), options = o, ...)
 }
 sig <- function(v) signif(v, 4)
 FAILED_BG <- "#F8D0D0"   # Background of table rows with a failed IS or calibration
@@ -478,6 +497,14 @@ pca_2 <- function(x, cols, rows = seq_len(nrow(x))) {
 }
 ```
 
+```{r}
+#| results: asis
+# The figures of the app drawn in the browser (app/www/quanta_figs.js): 3.2, 3.10 and 4.5 (QC
+# samples), the same code as in the app; as raw HTML (the script has blank lines and `*`)
+cat('\n```{=html}\n<script>', readLines(file.path(app_root, "www", "quanta_figs.js"), warn = FALSE, encoding = "UTF-8"),
+    '</script>\n```\n', sep = "\n")
+```
+
 # 1 Overview
 
 ```{r}
@@ -513,15 +540,30 @@ cat('<div class="callout-q">',
     "Normalization used in this report: <b>", method_label[MAT], "</b>",
     if (!HAS_CALIB) ". No calibration (no calibration curve samples, or none with a valid range): the sections about concentrations are left out.",
     '</div>', sep = "")
+# The normalization also under the table of contents (left), always in view
+cat(sprintf("<script>document.addEventListener('DOMContentLoaded', function () {
+  var toc = document.getElementById('TOC'); if (!toc) return;
+  var d = document.createElement('div'); d.className = 'q-method-badge';
+  d.innerHTML = 'Normalization of this report<b>%s</b>';
+  toc.parentNode.insertBefore(d, toc.nextSibling);
+});</script>", htmltools::htmlEscape(method_label[MAT])))
 ```
 
 Sections with *tabs* show alternative views of the same data. Study samples are summarised **over the
 whole experiment** (by group); batches appear where they matter for quality control. Large sets of plots
 (one per compound or internal standard) are shown as one interactive plot with a dropdown.
 
-## 1.1 Processing summary
+## Processing summary [(1.1)]{.q-num}
 
 ::: {.panel-tabset}
+
+### Settings
+
+```{r}
+p <- tr$params
+val <- function(x) if (is.null(x) || length(x) == 0 || all(is.na(x))) "–" else paste(x, collapse = ", ")
+history$settings_table(tr, MAT) |> dt(search = FALSE, scroll = FALSE, filter = FALSE)
+```
 
 ```{r}
 #| results: asis
@@ -543,16 +585,8 @@ per_batch_tbl <- function() {
   ) |> dt()
 }
 if (length(batch_ids) > 1) {
-  cat(knitr::knit_child(text = c("### Per batch", "", "```{r}", "per_batch_tbl()", "```", ""), quiet = TRUE))
+  cat(knitr::knit_child(text = c("### Batch overview", "", "```{r}", "per_batch_tbl()", "```", ""), quiet = TRUE))
 }
-```
-
-### Settings
-
-```{r}
-p <- tr$params
-val <- function(x) if (is.null(x) || length(x) == 0 || all(is.na(x))) "–" else paste(x, collapse = ", ")
-history$settings_table(tr, MAT) |> knitr::kable()
 ```
 
 ```{r}
@@ -565,15 +599,9 @@ if (HAS_HISTORY) cat(knitr::knit_child(file.path(chapters_dir, "internal-history
 
 :::
 
-```{r}
-#| results: asis
-# Status profiles (only with calibration)
-if (HAS_CALIB) cat(knitr::knit_child(file.path(chapters_dir, "internal-status.qmd"), quiet = TRUE))
-```
-
 # 2 Data overview
 
-## 2.1 Samples by category
+## Samples by category [(2.1)]{.q-num}
 
 ::: {.panel-tabset}
 
@@ -591,29 +619,30 @@ smp |>
   labs(x = "Number of samples", y = NULL, fill = NULL)
 ```
 
-### Samples per batch (table)
+### Table
 
 ```{r}
-smp |>
-  count(Batch = ms_batch, group) |>
-  tidyr::pivot_wider(names_from = group, values_from = n, values_fill = 0) |>
-  dt()
+# The table of the app (2.1)
+show$injections_by_category(raw) |> dt(search = FALSE, scroll = FALSE, filter = FALSE)
 ```
 
 :::
 
-## 2.2 Calibration levels
+## Calibration levels [(2.2)]{.q-num}
 
 The number of calibration curve samples per concentration, per batch and in total.
 
 ```{r}
-#| results: asis
 cal_tbl <- show$calib_samples_per_batch(raw, unit)
 if (nrow(cal_tbl) == 0) note("No calibration curve samples in this dataset.") else
-  cal_tbl |> knitr::kable(align = "l") |> kableExtra::kable_styling(full_width = FALSE, position = "left")
+  cal_tbl |> dt(search = FALSE, scroll = FALSE, filter = FALSE)
 ```
 
-## 2.3 Classes of analytes
+## Classes of analytes [(2.3)]{.q-num}
+
+::: {.panel-tabset}
+
+### Figure
 
 ```{r}
 #| fig-height: 3
@@ -625,7 +654,16 @@ feat |> count(type) |>
   labs(x = "Number of features", y = NULL)
 ```
 
-## 2.4 The distribution of analytes across m/z and retention time
+### Table
+
+```{r}
+# The table of the app (2.3)
+show$features_by_type(raw) |> dt(search = FALSE, scroll = FALSE, filter = FALSE)
+```
+
+:::
+
+## The distribution of analytes across m/z and retention time [(2.4)]{.q-num}
 
 All targeted compounds (TComps) and internal standards by retention time and m/z, coloured by their
 outcome. Non-targeted features can be switched on in the legend.
@@ -634,7 +672,7 @@ outcome. Non-targeted features can be switched on in the legend.
 show$plotly_mz_rt_map(show$mz_rt_outcome(SumExp::row_df(raw), if (HAS_CALIB) calib_rows, removed_tgt))
 ```
 
-## 2.5 Distribution of m/z
+## Distribution of m/z [(2.5)]{.q-num}
 
 The number of features (all types) per m/z, in bins of 0.5. Hover over a bar for its range; drag to
 zoom, double-click to reset.
@@ -643,7 +681,7 @@ zoom, double-click to reset.
 show$plotly_binned_hist(feat$mz, binwidth = 0.5, x_title = "m/z")
 ```
 
-## 2.6 Distribution of intensities
+## Distribution of intensities [(2.6)]{.q-num}
 
 All raw peak areas of all features and samples, in linear scale (left) and in log scale (right, the
 positive values only). Hover over a bar for its range; drag to zoom, double-click to reset.
@@ -685,141 +723,94 @@ is_cols <- function(d) {
 is_clean <- is0[!is_failed, if (is.null(is_out) || !OUT_REMOVED) TRUE else !is_out]
 ```
 
-## 3.1 Internal standards
+## Internal standards [(3.1)]{.q-num}
 
 There are `r nrow(is0)` internal standards (IS) in the data, measured in `r ncol(is0)` samples.
 `r if (BY_BATCH) "Processed per batch: the RSD% of the raw peak areas also in each batch, without the zero values."`
 
+Click a row to show the IS in 3.2 and 3.5 (as in the app).
+
 ```{r}
-is_cols(is_tbl) |> mutate(Status = ifelse(is_tbl$failed, "Failed (removed)", "OK")) |> dt() |>
+is_cols(is_tbl) |> mutate(Status = ifelse(is_tbl$failed, "Failed (removed)", "OK")) |>
+  dt(class = "display q-click",
+     callback = DT::JS("table.on('click', 'tbody tr', function () { var d = table.row(this).data(); if (d && window.qPickIS) qPickIS(d[0], this, false); });")) |>
   DT::formatStyle("Status", target = "row", backgroundColor = DT::styleEqual("Failed (removed)", FAILED_BG))
 ```
 
-## 3.2 Raw RSD%
+## Raw RSD% [(3.2)]{.q-num}
 
-RSD% of the raw IS peak areas within groups of samples, after removing failed IS and outlier samples.
-A group with a single sample has no RSD% (it needs at least two); the *Note* column says so.
-`r if (BY_BATCH) "Processed per batch: for all batches pooled (*All*) and within each batch (filter the *Batch* column)."`
-Internal standards are not blank-filtered or blank-subtracted. Filter the table by grouping or group;
-the matrix tab shows all groups side by side.
-
-```{r}
-cd_clean <- SumExp::col_df(is_clean)
-clean_batch <- as.character(cd_clean$batch_id)
-grp_rsd <- function(grouping, key, keep = TRUE, batch = "All") {
-  in_b <- if (batch == "All") TRUE else clean_batch == batch
-  keys <- unique(key[keep & in_b])
-  purrr::map_dfr(keys, function(k) {
-    cols <- keep & in_b & key == k
-    # A group with a single sample stays in the table, with the reason why it has no RSD%
-    # The zero values always count (also processed per batch), as in the app
-    rsd <- if (sum(cols) < 2) NA_real_ else round(apply(is_clean[["raw"]][, cols, drop = FALSE], 1, show$rsd_perc), 1)
-    # The zeros of each IS in the group ("n / y": of the injections of the group, as in the app)
-    vals <- is_clean[["raw"]][, cols, drop = FALSE]
-    n_zero <- unname(rowSums(is.na(vals) | vals <= 0))
-    tibble(`Internal standard` = SumExp::row_df(is_clean)$feature_name, Batch = batch, Grouping = grouping,
-           Group = k, n = sum(cols), `n zeros` = paste0(n_zero, " / ", sum(cols)), `RSD%` = rsd,
-           Note = dplyr::case_when(
-             sum(cols) < 2 ~ paste0("Too few samples (n = ", sum(cols), "): RSD% needs at least 2"),
-             !is.finite(rsd) ~ "Not computable: all values 0 or missing",
-             TRUE ~ ""
-           ))
-  })
-}
-is_rsd <- purrr::map_dfr(c("All", if (BY_BATCH) unique(clean_batch)), function(b) bind_rows(
-  grp_rsd("Sample type", cd_clean$sample_type, batch = b),
-  grp_rsd("Class", cd_clean$Class, cd_clean$sample_type != "QC", batch = b),
-  if (has_qc) grp_rsd("QC group", cd_clean$Class, cd_clean$sample_type == "QC", batch = b)
-))
-if (!BY_BATCH) is_rsd$Batch <- NULL
-```
-
-::: {.panel-tabset}
-
-### Table
+RSD% of the raw peak areas of one internal standard within each QC group and each sample class (as in
+the app): *n* is the number of injections of the group, *n zeros* those where the IS is 0 (zeros
+included in the RSD%). Choose the IS in the dropdown or click it in table 3.1`r if (BY_BATCH) ", and the batch (*Global*: all batches pooled)"`.
+Internal standards are not blank-filtered or blank-subtracted.
 
 ```{r}
-dt(mutate(is_rsd, Grouping = factor(Grouping), Group = factor(Group), across(any_of("Batch"), factor)))
+#| results: asis
+# The table of the app (QuantaFigs.isRsdTable of app/www/quanta_figs.js) with its data: the IS
+# names and the RSD% per batch ("Global" and, processed per batch, each batch)
+rsd_data <- show$is_distribution_data(is0, failed = is_failed, rsd = show$is_rsd_by_batch(is0, by_batch = BY_BATCH))
+rsd_data$y <- NULL
+rsd_data$smp <- NULL
+rsd_batches <- names(rsd_data$rsd)
+cat('<div class="viewer" id="rsdv">',
+    '<div class="controls"><input type="search" class="search" placeholder="Search…" size="14"><button type="button" class="prev">&#9664;</button><select class="sel"></select>',
+    '<button type="button" class="next">&#9654;</button>',
+    if (length(rsd_batches) > 1) paste0('<label>Batch <select class="batch">',
+      paste0('<option value="', htmltools::htmlEscape(rsd_batches), '">',
+             htmltools::htmlEscape(ifelse(rsd_batches == "Global", "Global", batch_label(rsd_batches))), '</option>', collapse = ""),
+      '</select></label>'),
+    '</div><div class="plot"></div></div>',
+    '<script>window.RSDVIEW = ', show$calib_viewer_json(rsd_data), ';</script>', sep = "")
 ```
-
-### Matrix
-
-```{r}
-is_rsd |> mutate(col = paste0(Group, " (", Grouping, if (BY_BATCH) paste0(", ", Batch), ")")) |>
-  select(`Internal standard`, col, `RSD%`) |>
-  tidyr::pivot_wider(names_from = col, values_from = `RSD%`) |> dt()
-```
-
-:::
 
 ```{r}
 #| results: asis
 if (!has_qc) note(paste(NO_QC, "The RSD% per QC group is not available."))
 ```
 
-## 3.3 Outlier samples {#outlier-samples}
+## Failed internal standards [(3.3)]{.q-num} {#failed-is}
+
+An IS fails when more than 10% of the samples have a zero value. Failed IS are removed before
+normalization. Click a row to show the IS in 3.5.
+
+```{r}
+if (!any(is_failed)) note("No failed internal standards.") else
+  is_tbl |> filter(failed) |> is_cols() |> dt(search = FALSE, filter = FALSE, class = "display q-click",
+    callback = DT::JS("table.on('click', 'tbody tr', function () { var d = table.row(this).data(); if (d && window.qPickIS) qPickIS(d[0], this, true); });"))
+```
+
+## Outlier samples [(3.4)]{.q-num} {#outlier-samples}
 
 An injection is an outlier when more than 20% of the IS deviate by more than 3 standard deviations from
 the IS mean (log scale; the mean and SD of the non-zero values`r if (isTRUE(tr[["outliers per batch"]])) ", within the batch of the injection"`)
 or are missing (zero) in it. `r if (OUT_REMOVED) "Outlier injections are removed before normalization." else "**Outlier removal is off:** the outliers below are only listed, NOT removed; they are in the data and the results, and marked in the exported tables (row \"IS outlier (not removed)\", injection name in red)."`
 The remaining zeros of the IS are then replaced, for the
 normalization only, by the mean of the IS in the same sample type (in all samples when it has no
-value in that type).
+value in that type). Filter the columns (e.g. the injection type, group or batch) to narrow the list.
 
 ```{r}
-#| results: asis
 if (is.null(is_out)) {
   note("Outlier removal was not selected.")
 } else if (!any(is_out)) {
   note("No outlier injections were found.")
 } else {
-  # How many, and whether they were removed (as the app's 3.3)
+  # How many, and whether they were removed (as the app's 3.4)
   n_o <- sum(is_out)
-  cat("**", if (n_o == 1) "1 outlier was" else paste(n_o, "outliers were"), if (OUT_REMOVED) " removed" else " not removed",
-      "**", if (OUT_REMOVED) "." else " (outlier removal is off).", "\n\n", sep = "")
-  smp |> filter(sample_id %in% names(which(is_out))) |>
-    transmute(Injection = sample_name, `Injection type` = sample_type, `Group (Class)` = Class,
-              Batch = ms_batch, `Injection order` = injection_order,
-              `n outlier IS` = paste(n_out[sample_id], "of", tr[["number of internal std. for outliers"]] %||% nrow(is0)),
-              Removed = if (OUT_REMOVED) "Yes" else "No") |>
-    knitr::kable()
+  htmltools::tagList(
+    htmltools::p(htmltools::strong(if (n_o == 1) "1 outlier was" else paste(n_o, "outliers were"),
+                                   if (OUT_REMOVED) "removed" else "not removed"),
+                 if (OUT_REMOVED) "." else " (outlier removal is off)."),
+    smp |> filter(sample_id %in% names(which(is_out))) |>
+      transmute(Injection = sample_name, `Injection type` = factor(sample_type), `Group (Class)` = factor(Class),
+                Batch = factor(ms_batch), `Injection order` = injection_order,
+                `n outlier IS` = paste(n_out[sample_id], "of", tr[["number of internal std. for outliers"]] %||% nrow(is0)),
+                Removed = if (OUT_REMOVED) "Yes" else "No") |>
+      dt()
+  )
 }
 ```
 
-## 3.4 Failed internal standards {#failed-is}
-
-An IS fails when more than 10% of the samples have a zero value. Failed IS are removed before
-normalization.
-
-```{r}
-#| results: asis
-if (!any(is_failed)) note("No failed internal standards.") else is_tbl |> filter(failed) |> is_cols() |> knitr::kable(format = "html", escape = TRUE, table.attr = 'class="table"')   # Names escaped
-```
-
-```{r}
-#| fig-height: 3.8
-#| fig-width: 13
-is_long <- function(se, ii) {
-  tibble::as_tibble(SumExp::col_df(se), rownames = "sample_id") |>
-    mutate(value = se[["raw"]][ii, ]) |>
-    left_join(select(smp, sample_id, group), by = "sample_id")
-}
-if (any(is_failed)) {
-  for (ii in which(is_failed)) {
-    d <- is_long(is0, ii)
-    p1 <- ggplot(d, aes(group, value, fill = group)) + geom_boxplot(outlier.size = .7) +
-      scale_fill_manual(values = group_colors, guide = "none") + scale_y_log10() +
-      labs(title = SumExp::row_df(is0)$feature_name[ii], x = NULL, y = "Peak area (log10)") +
-      theme(axis.text.x = element_text(angle = 45, hjust = 1))
-    p2 <- ggplot(d, aes(injection_order, value, color = group)) + geom_point(size = 1.3) +
-      scale_color_manual(values = group_colors) + scale_y_log10() +
-      labs(title = "", x = "Injection order", y = NULL, color = NULL)
-    print(patchwork::wrap_plots(p1, p2, widths = c(.3, .7)))
-  }
-}
-```
-
-## 3.5 Distribution of intensities of the internal standards
+## Distribution of intensities of the internal standards [(3.5)]{.q-num}
 
 Each IS by sample group (left) and along the injection order (right), raw peak areas. Choose the IS in
 the dropdown; click legend entries to hide or show groups.
@@ -841,7 +832,7 @@ cat('<div class="viewer" id="isv">',
     '<script>window.ISVIEW = ', to_json(is_view), ';</script>', sep = "")
 ```
 
-## 3.6 Volumetric internal standards
+## Volumetric internal standards [(3.6)]{.q-num}
 
 ```{r}
 #| results: asis
@@ -864,7 +855,7 @@ if (length(vis_rows) == 0) {
 }
 ```
 
-## 3.7 RSD% of the volumetric internal standards
+## RSD% of the volumetric internal standards [(3.7)]{.q-num}
 
 ```{r}
 #| results: asis
@@ -876,10 +867,11 @@ if (length(vis_rows) == 0) {
 }
 ```
 
-## 3.8 Internal standards over the sequence
+## Effect of normalization of internal standards [(3.8)]{.q-num}
 
-The internal standards (IS) of each sample in injection order, stacked: switch the colours between
-sample group, batch and the contribution of each IS, and the values between raw and normalized. The
+The internal standards (IS) of each sample in injection order, stacked, in two independent views (as
+in the app), e.g. raw above and normalized below: in each, switch the colours between sample group,
+batch and the contribution of each IS, and the values between raw and a normalization. The
 line is a LOESS trend of the total. Drag to zoom, double-click to reset; hover over a bar for details.
 Failed IS and outlier samples are left out. An IS normalized by itself (Closest RT) is 1 in every
 sample, so the normalized totals are flat for that method.
@@ -906,13 +898,15 @@ isbar <- list(
     list(x = is_io[o], y = sig(stats::predict(fit)[o]))
   })
 )
-cat('<div class="viewer" id="isbar">',
+# Two views: raw, and the normalization of this report (each can be switched)
+isbar$start <- unname(method_label[c("raw", if (MAT %in% is_methods) MAT else is_methods[length(is_methods)])])
+for (k in 1:2) cat('<div class="viewer isbar" id="isbar-', k, '">',
     '<div class="controls"><label>Colour <select class="colour">',
     '<option value="group">Sample group</option><option value="batch">Batch</option>',
     '<option value="is">Internal standard</option></select></label>',
     '<label>Values <select class="values"></select></label></div>',
-    '<div class="plot" style="height:520px;"></div></div>',
-    '<script>window.ISBAR = ', to_json(isbar), ';</script>', sep = "")
+    '<div class="plot" style="height:480px;"></div></div>', sep = "")
+cat('<script>window.ISBAR = ', to_json(isbar), ';</script>', sep = "")
 ```
 
 ```{r}
@@ -950,31 +944,6 @@ plot_rsd <- function(m) {
 # sample from the feature medians of the study samples and QCs; normalization should bring it
 # close to 0 everywhere. Blanks and calibrants (no sample matrix) are not shown.
 in_matrix <- norm_cd$group %in% c(study_classes, "QC")
-plot_rla <- function(m) {
-  if (!any(in_matrix)) return(note("No study samples or QCs: no relative log abundance."))
-  # The feature medians a block of features at a time, then one sample at a time (no copies of the
-  # whole matrix)
-  rla <- function(fx) {
-    cols <- which(in_matrix)
-    rows <- fx$rows
-    lg <- function(v) { v[v <= 0] <- NA; log2(v) }
-    med <- numeric(length(rows))
-    for (r in row_blocks(length(rows))) med[r] <- apply(lg(fx$m[rows[r], cols, drop = FALSE]), 1, median, na.rm = TRUE)
-    vapply(cols, function(j) median(lg(fx$m[rows, j]) - med, na.rm = TRUE), numeric(1))
-  }
-  d <- bind_rows(lapply(c("raw", m), function(mm) {
-    mutate(norm_cd[in_matrix, ], method = method_label[mm], rla = rla(full_not_is(mm)))
-  })) |>
-    mutate(method = factor(method, levels = method_label[c("raw", m)]))
-  d$ms_batch <- show$measured_batch(d)
-  p <- ggplot(d, aes(injection_order, rla, color = group, text = paste0(sample_name, " (batch ", ms_batch, ")"))) +
-    geom_hline(yintercept = 0, color = "grey60") +
-    geom_point(size = 1.4, alpha = .8) +
-    facet_wrap(~method, ncol = 1) +
-    scale_color_manual(values = group_colors) +
-    labs(x = "Injection order", y = "Median relative log2 abundance", color = NULL)
-  plotly::ggplotly(p, tooltip = "text", height = 520)
-}
 # PCA of the study samples (and QCs), raw vs normalized, coloured by batch or by sample group
 # The PCA of each matrix is computed once and reused (both colourings, and "raw" in every method)
 pca_cache <- new.env()
@@ -1049,7 +1018,7 @@ pca_group_text <- paste(
 )
 ```
 
-## 3.9 Comparison of normalization methods
+## Effect of normalization on targeted compounds [(3.9)]{.q-num}
 
 ```{r}
 NO_TCOMP <- "No targeted compounds in this dataset."
@@ -1078,12 +1047,9 @@ if (!is.null(rsd_df)) {
   rsd_df <- rsd_df |> left_join(select(feat, feature_id, feature_name), by = "feature_id") |>
     mutate(method = factor(method, levels = method_label))
 }
-# Per compound, QC group (and batch): the table of 3.10 and the viewer of 3.9
+# Per compound, QC group and batch: the data of the violins as a table (their Copy / CSV buttons)
 rsd_cmp_all <- if (!is.null(qc_long) && has_qc_rep && nrow(norm_se) > 0) {
-  purrr::map_dfr(qc_batches, function(b) {
-    show$qc_rsd_of_batch(qc_long, b, labs_m)$df |>
-      mutate(Batch = if (b == "Global") "All (pooled)" else paste("Batch", b), sign = as.character(sign))
-  }) |> left_join(select(feat, feature_id, feature_name), by = "feature_id")
+  show$qc_rsd_table(qc_long, labs_m, stats::setNames(feat$feature_name, feat$feature_id))
 }
 ```
 
@@ -1106,18 +1072,14 @@ if (length(med) > 0) {
 }
 ```
 
-The QC RSD% of the targeted compounds under each method (the median over the QC groups`r if (BY_BATCH) "; processed per batch: the median over the QC groups of each batch, then the median over the batches"`), after the blank filter and blank subtraction, without zero values:
+The QC RSD% of the targeted compounds under each method (the median over the QC groups`r if (BY_BATCH) "; processed per batch: the median over the QC groups of each batch, then the median over the batches"`), after the blank filter and blank subtraction, without zero values (as in the app). Each point is a compound (hover for its name); the lines are at 20% and 30%. The buttons copy or save the RSD% of each compound per method, QC group`r if (BY_BATCH) " and batch (*Global*: all batches pooled)"`, with *n* (the QC injections) and *Zeros* (the values left out).
 
 ```{r}
-#| fig-height: 4.5
 if (!has_qc_rep) note(NO_QC) else if (is.null(rsd_df)) note(NO_TCOMP) else
-  ggplot(rsd_df, aes(x = method, y = rsd, fill = method)) +
-  geom_violin(alpha = .5, color = NA) +
-  geom_boxplot(width = .15, outlier.size = .6) +
-  geom_hline(yintercept = c(20, 30), linetype = c("dashed", "dotted"), color = "grey40") +
-  scale_fill_manual(values = c("#9E9E9E", show$okabe_ito[["skyblue"]], show$okabe_ito[["orange"]], show$okabe_ito[["green"]]), guide = "none") +
-  scale_y_continuous(n.breaks = 10) +   # About every 10%
-  labs(x = NULL, y = "QC RSD% (targeted compounds)")
+  htmltools::tagList(
+    if (!is.null(rsd_cmp_all)) show$data_buttons(rsd_cmp_all, "qc_rsd_per_compound"),
+    show$plotly_rsd_violins(rsd_df, stats::setNames(show$method_colors[names(method_label)], method_label))
+  )
 ```
 
 ```{r}
@@ -1130,28 +1092,33 @@ for (NORM_K in seq_along(norm_methods)) {
 }
 ```
 
-## 3.10 RSD% values
+## Effect of normalization on all features [(3.10)]{.q-num}
 
-The QC RSD% of each targeted compound under each method in each QC group`r if (BY_BATCH) ", for all batches pooled and for each batch (filter the *Batch* column)"`,
-after the blank filter and blank subtraction, without zero values. *n*: the QC injections; *Zeros*:
-the values left out (per method when they differ).
+`r rla_text` Blanks and calibrants (no sample matrix) are not shown. Two panels side by side, as in the
+app: choose the values (raw or a normalization) of each; both have the same y axis. Hover over a
+point for the sample; click legend entries to hide or show groups.
 
 ```{r}
-if (!has_qc_rep) note(NO_QC) else if (is.null(rsd_df)) note(NO_TCOMP) else if (!is.null(rsd_cmp_all)) {
-  rsd_cmp_all |>
-    transmute(Compound = feature_name, Batch = factor(Batch, unique(Batch)), `QC group` = factor(QC),
-              across(all_of(unname(labs_m)), \(x) round(x, 1)), n, Zeros = zeros) |>
-    rename(all_of(labs_m)) |>
-    (\(d) if (BY_BATCH) d else select(d, -Batch))() |>
-    dt(scroll = TRUE)
-} else {
-  rsd_df |> select(Compound = feature_name, method, rsd) |>
-    mutate(rsd = round(rsd, 1)) |>
-    tidyr::pivot_wider(names_from = method, values_from = rsd) |> dt(scroll = TRUE)
+#| results: asis
+# The RLA of each data version: computed by process.R; for data processed by older versions here,
+# from the files of the data versions
+rla <- tr[["rla"]]
+if (is.null(rla) && any(in_matrix)) {
+  rla_rows <- which(!util$is_internal_std(tr[["full data"]]$norm_rows$.std_type))
+  rla_keys <- intersect(c("raw", "closest_norm", "loess_norm", "mvis_norm"), names(method_label))
+  rla <- list(sample_id = norm_cd$sample_id[in_matrix],
+              values = lapply(stats::setNames(rla_keys, rla_keys), function(mm) {
+                show$rla_per_sample(full_not_is(mm)$m, rla_rows, which(in_matrix))
+              }))
+}
+if (is.null(rla)) note("No study samples or QCs: no relative log abundance.") else {
+  rla_d <- show$rla_data(rla, as.data.frame(tibble::column_to_rownames(norm_cd, "sample_id")), method_label)
+  rla_d$start <- I(c("raw", MAT))
+  cat('<div id="rlav"></div><script>window.RLAVIEW = ', show$calib_viewer_json(rla_d), ';</script>', sep = "")
 }
 ```
 
-## 3.11 Removed targeted compounds
+## Targeted compounds removed by filters [(3.11)]{.q-num}
 
 Targeted compounds removed by the blank filter and, when selected, by the QC RSD% filter
 (thresholds as discussed by @broadhurst2018). The non-targeted features removed are only counted.
@@ -1163,18 +1130,20 @@ other_txt <- if (n_other > 0) paste0(" ", n_other, " non-targeted features were 
 if (is.null(rem_m) || !any(rem_m$targeted)) {
   note(paste0("No targeted compounds were removed for this normalization method.", other_txt))
 } else {
-  # The count line of the app (3.11)
-  note(paste0(sum(rem_m$targeted), " targeted compound(s) removed",
-              if (n_other > 0) paste0("; also ", n_other, " non-targeted features (not listed)"), "."))
-  rem_m |> filter(targeted) |>
-    left_join(select(feat, feature_id, label), by = "feature_id") |>
-    transmute(Compound = coalesce(label, feature_name), `Removed by` = reason, `QC RSD%` = round(qc_rsd, 1)) |>
-    arrange(Compound) |>
-    mutate(`Removed by` = factor(`Removed by`)) |> dt()   # Searchable, a filter per column
+  # The count line of the app (3.11), then the table
+  htmltools::tagList(
+    htmltools::p(class = "note-line", paste0(sum(rem_m$targeted), " targeted compound(s) removed",
+                 if (n_other > 0) paste0("; also ", n_other, " non-targeted features (not listed)"), ".")),
+    rem_m |> filter(targeted) |>
+      left_join(select(feat, feature_id, label), by = "feature_id") |>
+      transmute(Compound = coalesce(label, feature_name), `Removed by` = reason, `QC RSD%` = round(qc_rsd, 1)) |>
+      arrange(Compound) |>
+      mutate(`Removed by` = factor(`Removed by`)) |> dt()   # Searchable, a filter per column
+  )
 }
 ```
 
-## 3.12 Blanks compared to samples
+## Blanks compared to samples [(3.12)]{.q-num}
 
 One targeted compound at a time in the (method) blanks, in red, next to the QCs, study samples and
 calibrants, `r method_label[MAT]` values before blank filtering and blank subtraction. The dashed line is the threshold of the
@@ -1237,10 +1206,16 @@ if (HAS_CALIB) cat(knitr::knit_child(file.path(chapters_dir, "internal-calibrati
 
 The study samples **as one experiment**: groups compared over all batches.
 
-## 5.1 PCA
+```{r}
+#| results: asis
+# Compound summary: the status of the targeted compounds (only with calibration)
+if (HAS_CALIB) cat(knitr::knit_child(file.path(chapters_dir, "internal-status.qmd"), quiet = TRUE))
+```
+
+## PCA [(5.2)]{.q-num}
 
 ```{r}
-blk_se <- msdial$read_full_blank_subtracted(user_inputs, tr, BLK)   # Also used in 5.2
+blk_se <- msdial$read_full_blank_subtracted(user_inputs, tr, BLK)   # Also used in 5.3
 cd <- tibble::as_tibble(SumExp::col_df(blk_se), rownames = "sample_id")
 keep_s <- cd$.ctrl_cat %in% c("", "QC")
 cd <- cd[keep_s, ]
@@ -1292,7 +1267,7 @@ plotly::ggplotly(p_pcab, tooltip = "text", height = 520)
 if (length(study_classes) >= 2) {
   cat(knitr::knit_child(file.path(chapters_dir, "internal-group-comparison.qmd"), quiet = TRUE))
 } else {
-  cat("## 5.2 Group comparison\n\n", '<p class="note-line">Only one group of study samples: no group comparison.</p>\n\n', sep = "")
+  cat("## Group comparison [(5.3)]{.q-num}\n\n", '<p class="note-line">Only one group of study samples: no group comparison.</p>\n\n', sep = "")
 }
 ```
 # Appendix {.unnumbered}
@@ -1351,7 +1326,7 @@ window.addEventListener('load', function () {
 
   // A viewer: dropdown of items, previous / next buttons and redraw on any control change. The
   // arrow keys (when the viewer was clicked last): up / down the previous / next item; left / right
-  // `modes(root, -1 | 1)` if the viewer has modes (e.g. the two of 4.7), otherwise also the item
+  // `modes(root, -1 | 1)` if the viewer has modes (e.g. the two of 4.5), otherwise also the item
   function viewer(id, items, label, draw, modes) {
     var root = document.getElementById(id); if (!root) return;
     var sel = root.querySelector('.sel'), search = root.querySelector('.search'), labels = items.map(label);
@@ -1381,9 +1356,50 @@ window.addEventListener('load', function () {
       if ((key === 'ArrowLeft' || key === 'ArrowRight') && modes) modes(root, d); else step(d);
       return true;
     });
+    // Item i from outside (a click in a table): the search is cleared if it hides the item
+    root._qShow = function (i) {
+      if (!Array.prototype.some.call(sel.options, function (o) { return o.value === String(i); })) { search.value = ''; fill(''); }
+      sel.value = String(i); draw(root);
+    };
     draw(root);
   }
+  // A row clicked in a table that drives figures: marked (the row of the last click only)
+  var pickRow = function (tr) {
+    if (!tr) return;
+    var tb = tr.closest('tbody');
+    if (tb) tb.querySelectorAll('tr.q-picked').forEach(function (r) { r.classList.remove('q-picked'); });
+    tr.classList.add('q-picked');
+  };
 
+  // ---- Raw RSD% (3.2): the table of the app (QuantaFigs.isRsdTable), one IS and batch ----
+  var RV = window.RSDVIEW;
+  if (RV && window.QuantaFigs) {
+    viewer('rsdv', RV.names.map(function (n, i) { return i; }), function (i) { return RV.names[i] + (RV.failed[i] ? '  (failed)' : ''); }, function (root) {
+      var b = root.querySelector('.batch');
+      QuantaFigs.isRsdTable(root.querySelector('.plot'), RV, +root.querySelector('.sel').value, b ? b.value : 'Global');
+    });
+  }
+
+  // An IS clicked in table 3.1 or 3.3: shown in 3.2 and 3.5 (`scroll`: go to 3.5)
+  window.qPickIS = function (name, tr, scroll) {
+    var i = window.ISVIEW ? window.ISVIEW.is.map(function (it) { return it.name; }).indexOf(name) : -1;
+    if (i < 0) return;
+    pickRow(tr);
+    ['rsdv', 'isv'].forEach(function (id) { var el = document.getElementById(id); if (el && el._qShow) el._qShow(i); });
+    if (scroll) { var v = document.getElementById('isv'); if (v) v.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  };
+
+  // A compound clicked in table 4.1: shown in 4.1.1 (viewer) and 4.1.2, its row marked in 4.2
+  window.qPickCompound = function (name, tr) {
+    pickRow(tr);
+    var v = document.getElementById('calcurve-viewer'), i = (window.CALNAMES || []).indexOf(name);
+    if (v && v._qViewer && i >= 0) v._qViewer.show(i);
+    var c = document.getElementById('concv'), j = window.CONCVIEW ? CONCVIEW.comps.map(function (x) { return x.name; }).indexOf(name) : -1;
+    if (c && c._qShow && j >= 0) c._qShow(j);
+    document.querySelectorAll('table.q-c42 tbody tr').forEach(function (r) {
+      r.classList.toggle('q-picked', !!r.cells[0] && r.cells[0].textContent === name);
+    });
+  };
   // ---- Internal standards: box plot per group and scatter along the injection order ----
   var IV = window.ISVIEW;
   viewer('isv', IV.is, function (it) { return it.name + (it.failed ? '  (failed)' : ''); }, function (root) {
@@ -1406,11 +1422,15 @@ window.addEventListener('load', function () {
     }, { responsive: true, displaylogo: false });
   });
 
+  // ---- Effect of normalization on all features (3.10): the figure of the app (QuantaFigs.rlaPair) ----
+  if (window.RLAVIEW && window.QuantaFigs) QuantaFigs.rlaPair(document.getElementById('rlav'), window.RLAVIEW, window.RLAVIEW.start);
+
   // ---- Internal standards over the sequence: stacked bars, coloured by group / batch / IS ----
-  var B = window.ISBAR, bar = document.getElementById('isbar');
-  if (B && bar) {
+  var B = window.ISBAR;
+  if (B) document.querySelectorAll('.viewer.isbar').forEach(function (bar, bk) {
     var vals = bar.querySelector('.values'), colour = bar.querySelector('.colour');
     B.methods.forEach(function (m) { var o = document.createElement('option'); o.value = m; o.textContent = m; vals.appendChild(o); });
+    if (B.start && B.methods.indexOf(B.start[bk]) >= 0) vals.value = B.start[bk];
     var drawBars = function () {
       var m = vals.value, V = B.v[m], mode = colour.value, n = B.s.length, traces = [];
       var x = B.s.map(function (s) { return S.i[s]; });
@@ -1445,7 +1465,7 @@ window.addEventListener('load', function () {
     };
     vals.addEventListener('change', drawBars); colour.addEventListener('change', drawBars);
     drawBars();
-  }
+  });
 
   // ---- Blanks compared to the sample groups (QA/QC): one feature, threshold of the blank filter ----
   var BV = window.BLANKVIEW, bv = document.getElementById('blankv');
@@ -1526,7 +1546,7 @@ window.addEventListener('load', function () {
     fillB(); drawB();
   }
 
-  // ---- QC samples (4.7): the figure of the app (QuantaFigs.qcConc of app/www/quanta_figs.js):
+  // ---- QC samples (4.5): the figure of the app (QuantaFigs.qcConc of app/www/quanta_figs.js):
   //      a control chart or per batch with the RSD%; the compound chosen here ----
   var Q = window.QCVIEW;
   if (Q && document.getElementById('qcv') && window.QuantaFigs) {

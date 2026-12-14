@@ -9,7 +9,7 @@ box::use(util = projlib/msdial_utils, settings = projlib/settings)
 raw <- tut$raw
 cd <- SumExp::col_df(raw)
 ```
-The start page of QuaNTA where the user can fill in metadata, upload their data and process using their inputed processing settings.
+The start page of QuaNTA where the user can fill in metadata, upload their data and process using their inputted processing settings.
 All settings and metadata can be saved as a parameters file for ease of reprocessing at a later time or process new data with the same settings.
 <br>
 
@@ -17,11 +17,11 @@ All settings and metadata can be saved as a parameters file for ease of reproces
 
 QuaNTA reads two input formats (chosen next to *Data file* on page 1):
 
-- **MS-DIAL**: the [MS-DIAL](https://systemsomicslab.github.io/compms/msdial/main.html)
+- [**MS-DIAL**](#ms-dial-format): the [MS-DIAL](https://systemsomicslab.github.io/compms/msdial/main.html)
   **alignment result** format (described below).
   
-- **Other tools** (software-agnostic): two tables, a feature table and an injection table, with
-  the same column names as an MS-DIAL file (see [Other software tools](#other-software-tools)).
+- [**Other tools**](#other-software-tools) (software-agnostic): two tables, a feature table and an injection table, with
+  the same column names as an MS-DIAL file.
 
 Upload the MS-DIAL file as it is, or compressed as `.zip` or `.gz`.
 
@@ -35,6 +35,9 @@ The file types supported by QuaNTA (for the MS-DIAL file and for the tables of o
 | `.xlsx` | an Excel workbook with one or several sheets (QuaNTA asks which sheet has the data) |
 | `.tsv`, `.csv` | text separated by tabs, semicolons or commas, also with decimal commas (e.g. `1,5`) or saved as *Unicode text* |
 | `.zip`, `.gz` | compressed: a `.zip` must contain exactly one `.txt`, `.xlsx` or `.csv` file; a `.gz` only compressed text, with a name ending in `.txt.gz` or `.csv.gz` |
+
+## MS-DIAL format
+The legacy MS-DIAL output format of a single `.txt` file containing feature metadata, sample columns and peak areas / heights in every intesected cell between rows and columns.
 
 ### The four sample rows
 
@@ -114,7 +117,7 @@ standard and `r sum(is.na(util$std_type(raw)) | util$std_type(raw) == "")` non-t
 `r ncol(raw)` injections in `r length(unique(cd$batch_id))` batches. It is provided both as an
 MS-DIAL file and as the two tables of other tools (see below).
 
-### Other software tools
+## Other software tools
 
 Software agnostic data is uploaded as two tables: choose **Other tools**
 next to *Data file* on page 1, and upload the **feature table** and the **injection table**.
@@ -160,10 +163,12 @@ show_corner("QuaNTA_example_features.csv", 8)
 show_corner("QuaNTA_example_injections.csv", 6)
 ```
 
-### Input checks
+## Input checks
 
-QuaNTA checks the data in two steps. **When you click Read data file**, the problems below stop
-the reading: a popup lists all of them, and the data cannot be processed until you correct the
+QuaNTA checks the data in two steps. 
+
+**When you click Read data file**, the problems below stop
+the reading, a popup lists all of them, and the data cannot be processed until you correct the
 file (or the tables) and upload it again. The two tables of other tools are checked first, then
 read like an MS-DIAL file, with the same checks.
 
@@ -228,8 +233,7 @@ and processed.
 
 ## Processing settings
 
-The settings are grouped as in the app. Hover the ⓘ next to each in the app for the full
-explanation; options that the data cannot support (e.g. a volumetric IS option without a vIS) are
+The settings are grouped as in the app. Hover the ⓘ next to each in the app for a brief summary and the supporting information of the publication for a  full description. options that the data cannot support (e.g. a volumetric IS option without a vIS) are
 greyed out.
 
 ```{r}

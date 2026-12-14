@@ -9,6 +9,7 @@
 //
 //   QuantaFigs.isDistribution(element, data, i);    // i: the row of table 3.1 (null: none)
 //   QuantaFigs.isRsdTable(element, data, i, batch); // table 3.2 of the same IS, in a batch
+//   QuantaFigs.rlaPair(element, data, [m1, m2]);    // 3.10: two panels, a method each
 //   QuantaFigs.concByClass(element, data, id, log); // id: the compound (null: none)
 //   QuantaFigs.qcConc(element, data, id);
 //   QuantaFigs.message(element, text);
@@ -208,51 +209,48 @@
     });
   }
 
-  // 3.9: the RSD% of the targeted compounds among the QC replicates under each method, a panel per
-  // QC group, each compound a line coloured by its method with the lowest RSD%. `d`: `methods`
-  // (labels), `sign_colors`; `b`: the batch (`groups`, `comps`: name, `r` per group the RSD% per
-  // method or null, `s` per group the lowest method, `z` per group the zeros left out, `n` per group)
-  function rsdCompare(el, d, b, height) {
-    el._qfHeight = height || 550;
-    if (!d || !b || !b.comps || !b.comps.length) { message(el, "No QC group with at least 2 injections in this batch."); return; }
-    whenPlotly(function () {
-      var nG = b.groups.length, nC = Math.min(nG, 3), nR = Math.ceil(nG / nC);
-      var traces = [], layout = { height: Math.max(el._qfHeight, 300 * nR), font: { family: "Lato" }, hovermode: "closest",
-                                  margin: { t: 40, r: 20, b: 40, l: 70 }, annotations: [],
-                                  legend: { title: { text: "Lowest RSD%<br>(click to filter)" } } };
-      var signs = Object.keys(d.sign_colors), shown = {};
-      b.groups.forEach(function (g, gi) {
-        var ax = gi === 0 ? "" : String(gi + 1), col = gi % nC, row = Math.floor(gi / nC);
-        var xd = [col / nC + 0.03, (col + 1) / nC - 0.02], yd = [1 - (row + 1) / nR + 0.08, 1 - row / nR - 0.06];
-        layout["xaxis" + ax] = { domain: xd, anchor: "y" + ax, type: "category", categoryorder: "array", categoryarray: d.methods };
-        layout["yaxis" + ax] = { domain: yd, anchor: "x" + ax, title: { text: col === 0 ? "RSD%" : "" }, rangemode: "tozero" };
-        layout.annotations.push({ text: "<b>" + esc(g) + "</b>", x: (xd[0] + xd[1]) / 2, y: yd[1], xref: "paper", yref: "paper",
-                                  xanchor: "center", yanchor: "bottom", showarrow: false });
-        // One trace per lowest method (the legend filters them), the compounds separated by gaps
-        signs.forEach(function (sg) {
-          var x = [], y = [], t = [];
-          b.comps.forEach(function (c) {
-            var r = c.r[gi];
-            if (!r || c.s[gi] !== sg) return;
-            var txt = "<b>" + esc(c.name) + "</b> (" + esc(g) + ")<br>" + d.methods.map(function (m, mi) {
-              return esc(m) + ": " + (r[mi] === null ? "no RSD%" : r[mi].toFixed(1) + "%");
-            }).join("<br>") + (c.z && c.z[gi] ? "<br>Zeros left out: " + esc(c.z[gi]) + " / " + c.n[gi] : "") +
-              "<br>Lowest: " + esc(sg.replace(/^\S+ /, ""));
-            d.methods.forEach(function (m, mi) { if (r[mi] !== null) { x.push(m); y.push(r[mi]); t.push(txt); } });
-            x.push(null); y.push(null); t.push(null);
+  // 3.10: the relative log abundance (RLA) of the study samples and QCs along the injection order,
+  // in two panels side by side (one under the other when narrow), each with its own method, on the
+  // same y axis. `d`: `keys` and `labels` (the methods), `v` (method -> RLA per sample), `smp` (name,
+  // grp, batch, inj), `colors` (group -> colour); `start`: the methods of the two panels at first
+  function rlaPair(el, d, start) {
+    if (!d || !d.keys || !d.keys.length) { el.innerHTML = '<div style="color:#667085;padding:12px 0;">No relative log abundance (process the data again with this version).</div>'; return; }
+    var lim = 0;   // The same y range in both panels and all methods
+    d.keys.forEach(function (k) { d.v[k].forEach(function (y) { if (finite(y)) lim = Math.max(lim, Math.abs(y)); }); });
+    lim = Math.max(0.5, Math.ceil(lim * 10) / 10 + 0.1);
+    var groups = [];
+    d.smp.grp.forEach(function (g) { if (groups.indexOf(g) < 0) groups.push(g); });
+    el.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:16px;">' + [0, 1].map(function () {
+      return '<div style="flex:1 1 280px;min-width:0;"><label style="font-size:.9em;">Values <select class="qf-rla-m" style="margin-left:4px;padding:2px 4px;"></select></label><div class="qf-rla-plot"></div></div>';
+    }).join("") + "</div>";
+    Array.prototype.forEach.call(el.querySelectorAll(".qf-rla-m"), function (sel, p) {
+      d.keys.forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = d.labels[k]; sel.appendChild(o); });
+      var s = start && start[p];
+      sel.value = s && d.keys.indexOf(s) >= 0 ? s : d.keys[Math.min(p, d.keys.length - 1)];
+      var plot = sel.parentNode.parentNode.querySelector(".qf-rla-plot");
+      var draw = function () {
+        whenPlotly(function () {
+          var y = d.v[sel.value], s = d.smp;
+          var traces = groups.map(function (g) {
+            var k = idx(y.length).filter(function (j) { return s.grp[j] === g && finite(y[j]); });
+            return { type: "scatter", mode: "markers", name: g, x: k.map(function (j) { return s.inj[j]; }),
+                     y: k.map(function (j) { return y[j]; }), marker: { color: d.colors[g] || "#999999", size: 6, opacity: 0.85 },
+                     text: k.map(function (j) { return "<b>" + esc(s.name[j]) + "</b><br>" + esc(g) + " · batch " + esc(s.batch[j]) + " · inj. " + s.inj[j] + "<br>RLA " + (+y[j]).toFixed(3); }),
+                     hovertemplate: "%{text}<extra></extra>", showlegend: p === 1 };
           });
-          if (!x.length) return;
-          traces.push({ type: "scatter", mode: "lines+markers", x: x, y: y, text: t, hovertemplate: "%{text}<extra></extra>",
-                        connectgaps: false, name: sg, legendgroup: sg, showlegend: !shown[sg],
-                        line: { color: d.sign_colors[sg], width: 1 }, marker: { color: d.sign_colors[sg], size: 4 }, opacity: 0.6,
-                        xaxis: "x" + ax, yaxis: "y" + ax });
-          shown[sg] = true;
+          react(plot, traces, {
+            height: 420, font: { family: "Lato" }, hovermode: "closest",
+            title: { text: esc(d.labels[sel.value]), x: 0.02 },
+            xaxis: { title: { text: "Injection order" } },
+            yaxis: { title: { text: "Median relative log2 abundance" }, range: [-lim, lim], zeroline: true, zerolinecolor: "#888", zerolinewidth: 1.5 },
+            legend: { orientation: "h", x: 0, y: -0.2 }, margin: { t: 40, r: 10, b: 50, l: 60 }
+          });
         });
-      });
-      react(el, traces, layout);
+      };
+      sel.addEventListener("change", draw);
+      draw();
     });
   }
-
   // Table 3.2: the RSD% of the IS of row `i` of table 3.1 in each QC group and sample class, with
   // the number of samples and why an RSD% is missing. The table is made once; another IS only
   // changes its caption and cells (no redraw of the whole table, so it does not jump)
@@ -782,7 +780,7 @@
 
   global.QuantaFigs = {
     isDistribution: isDistribution, isRsdTable: isRsdTable, concByClass: concByClass, qcConc: qcConc, message: message, qcMessage: qcMessage,
-    qcStepMode: qcStepMode, qcToggleQty: qcToggleQty, blankFigure: blankFigure, rsdCompare: rsdCompare,
+    qcStepMode: qcStepMode, qcToggleQty: qcToggleQty, blankFigure: blankFigure, rlaPair: rlaPair,
     // Fit a plot to its width (4.6 has its plot inside)
     redraw: function (el) {
       var p = el && (el.querySelector(".qf-plot") || el);

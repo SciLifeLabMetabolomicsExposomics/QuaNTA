@@ -15,26 +15,26 @@ b1 <- names(lst)[1]
 batch <- lst[[b1]]
 ```
 
-Page 4 of the app, **Calibration and quantification**, turns the signals of the targeted compounds
-into concentrations. At the top you choose the **normalization method** (`r tut$method_labels[[best]]`
-is preselected) and the **batch**; the tables and figures follow. The
-examples below show batch `r b1`. With several batches, the batch choice also has **Global**: the
-global curve of every compound (fitted on the calibration points of all batches) in table 4.1 and
-figure 4.5, for comparison only; the concentrations are calculated per batch, so figures 4.6 and 4.7
-are empty then.
+Page 4 of the app, **Calibration and quantification**, is where signals of targeted analytes have been turned into concentrations.
+In top left corner you choose the **normalization method** (`r tut$method_labels[[best]]`
+is preselected) and the **batch**, the tables and figures show the current selections.
+The examples below show batch `r b1`. With several batches, the batch choice also has **Global**: the
+global curve of every analyte (fitted on the calibration points of all batches) in table 4.1 and
+figure 4.5, for comparison to batch calibration. When batch calibration has failed, the global calibration is used as a fallback.
+The concentrations are calculated per batch, so figures 4.6 and 4.7 are always empty in global mode (even though the global curve was used for a batch).
 
 How a calibration curve is made, in short:
 
 1. The **zero calibrant** (`Cal0`) gives two signal thresholds: 3× and 10× its mean signal (or its
    mean plus 3 and 10 standard deviations).
-2. The **LOD** is the lowest calibration level whose mean signal is above the first threshold, the
-   **LLOQ** the lowest above the second (and, with the RSD% option, with an RSD% of at most 20%).
+2. The **LOD** is the lowest calibration level whose mean signal is above the 3x threshold, the
+   **LLOQ** the lowest above the 10x threshold (and, with the RSD% option, with an RSD% of at most 20%).
 3. The curve is fitted from the LLOQ upwards: linear or quadratic, weighted 1, 1/x or 1/x², the
    combination with the highest R².
 4. The **ULOQ** is the top of the linear range of the calibration levels, looked for from the
    highest level down (see 4.1 and the next chapter).
 
-## 4.1 Calibration curve limits
+## 4.1 Quantified analytes
 
 ```{r}
 #| label: table-4-2
@@ -54,35 +54,36 @@ DT::datatable(t41, rownames = FALSE, selection = "none", escape = setdiff(names(
                                                    c("lightcoral", "lightblue", "#D9D9D9")))
 ```
 
-One row per targeted compound with its limits in the chosen batch. In the app, **select a row**
-(or step with the arrow keys ↑ / ↓) to show that compound in figures 4.5–4.7.
+One row per targeted analyte with its limits in the chosen batch. In the app, **select a row**
+(or step with the arrow keys ↑ / ↓) to show that analyte in figures 4.5–4.7.
 
 **How to read it**
 
-- **The row colour** tells the curve used for the compound in this batch: the batch's own (white),
-  the curve of all batches together (*global curve*, blue rows, also the globe icon in *Notes*), or
-  none (red rows).
+- **The row colour** <br>
+-- `White`the batch's own curve. <br>
+-- `Blue` global curve was used instead of batch calibration.<br>
+-- `Grey` filtered out prior to calibration.<br>
+-- `Red` the curve failed, both in batch and the global curve.<br>
 - **LOD and LLOQ** are calibration levels; values below them are replaced or reported as
   *n.d.* / *n.q.* (see 4.6).
-- **Highest cal. conc.** is the highest level the curve is fitted on; the **ULOQ** is the top of the
-  linear range, looked for among all calibration levels from the LLOQ up, whatever the settings. The
-  ULOQ is lower when the top levels bend away from the line and the curve was not cut there (option
-  *Enforce ULOQ*), or was cut but keeps the minimum number of calibration levels. It is higher when
+- **Highest cal. conc.** is the highest level the curve is fitted on. The **ULOQ** is the top of the
+  linear range, which is always calculated. ULOQ is lower than highest calibration level when the option
+  *Enforce ULOQ* is not checked and calibration levels above it are included in curve. ULOQ is higher when
   *Optimize calibration curves* ended the curve below the top level (the curve only needs to reach
   the highest sample). A quadratic curve has no ULOQ.
-- **R²** of the curve used in this batch (its own or the global curve); "-" when there is none.
-- **Notes** show an icon per kind of note; **hover an icon** for the full text:
+- **R²** of the curve used for the analyte in this batch (global curve if batch failed).
+- **Notes** show an icon for various categories of notes on an analyte. **Hover an icon** for the full text:
 
 ```{r}
 #| label: table-note-icons
 #| results: asis
 cats <- util$calib_note_categories
 meaning <- c(
-  notvalid = "No valid curve: e.g. too few levels above the LLOQ, no signal, or R² below the minimum. The row is red.",
-  global = "The batch's own curve is not valid, or the batch has too few replicates: the global curve is used.",
-  uloq = "Linear range: levels above the ULOQ, which were cut off or are above the linear range.",
-  detection = "Detection in the samples: not detected in any study sample, or detected but below the LLOQ (not exported).",
-  rtrange = "Elutes more than 1 min outside the retention time range of the internal standards: no internal standard nearby, so the RT-based normalizations (LOESS, Closest RT) are extrapolated.",
+  notvalid = "E.g. too few levels above the LLOQ, no signal, or R² below the minimum. The row is red.",
+  global = "The batch's own curve is not valid, or the batch has too few replicates: the global curve was used.",
+  uloq = "Levels above the ULOQ in the calibration curve.",
+  detection = "Not detected in any study sample, or detected but below the LLOQ (not exported).",
+  rtrange = "Elutes more than 1 min outside the retention time range of the internal standards. RT-based normalizations (LOESS, Closest RT) are extrapolated.",
   removed = "Removed before calibration by the blank filter or the QC RSD% filter. The row is grey."
 )
 # The app's icon of each category (without the hidden text the tables carry for searching)
@@ -112,16 +113,16 @@ htmltools::tagList(
 )
 ```
 
-One row per targeted compound with the calibration of every batch, one dot each with the batch in it
-(hover a dot for the details). This is the same for every batch you choose. **DF%** (detection
-frequency) and **Q%** (quantified) are the percentages of the study samples of all batches in which
-the compound is detected (at or above the LOD) and at or above the LLOQ; "-" for compounds removed
-before calibration.
+One row per targeted analyte with the calibration of every batch represented as colored dots (hover a dot for the details).
+**DF%** (detection frequency) and **Q%** (quantified) are the percentages of the study samples of all batches in which
+the analyte is detected ≥ LOD and > LLOQ.
 
-- **Green**: the batch's own curve is used.
-- **Blue globe**: the batch's curve is not valid; the global curve is used.
-- **Red globe**: neither the batch's curve nor the global curve is valid: no concentrations.
-- **Grey**: removed before calibration (blank filter or QC RSD% filter), at the end.
+**How to read it**
+
+- **Green**: The batch's own curve is used.
+- **Blue globe**: The batch's curve is not valid, global curve is used.
+- **Red globe**: Neither the batch's curve nor the global curve is valid, no concentrations.
+- **Grey**: removed before calibration (blank filter or QC RSD% filter).
 
 ## 4.3 Calibration curve samples
 
@@ -132,10 +133,9 @@ tut_table(as.data.frame(table(v[!is.na(v)]), check.names = FALSE) |>
             stats::setNames(c("Concentration", "Samples")), height = "300px")
 ```
 
-The number of calibration samples per concentration level in the chosen batch: the replicates the
-curve of this batch is fitted on.
+The number of calibration samples per concentration level in the chosen batch.
 
-## 4.4 Quantified compounds per batch
+## 4.4 Quantified analytes per batch
 
 ```{r}
 #| label: table-4-3
@@ -147,5 +147,5 @@ tut_table(purrr::map_dfr(lst, function(x) {
 ```
 
 The number of compounds per batch with a valid calibration curve **and** concentrations in the
-samples, of all targeted compounds. Compounds without any study sample at or above the LLOQ are not quantified and not
+samples, of all targeted compounds. Compounds without any study sample ≥ LLOQ are not quantified and not
 exported.

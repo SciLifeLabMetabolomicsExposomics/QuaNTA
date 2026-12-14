@@ -12,14 +12,11 @@ cd <- SumExp::col_df(raw)
 rd <- SumExp::row_df(raw)
 ```
 
-**Data overview** is available as soon as the data is read (an MS-DIAL file or the two tables of
-other tools) and gives an overview of what is in the data.
-Can be used to double check that the data was formatted by the app according to your wishes.
+**Data overview** is available as soon as the data is read and gives an overview of what is in the data.
 
 ## 2.1 Samples by category
-Every injection by its category (from `File type`: a row of the MS-DIAL file, or a column of the
-injection table) and class. The calibration samples are
-counted together here; their levels are in 2.2.
+A table of every injection by its category (from `File type`) and class. The calibration samples are
+counted together here (levels are in 2.2).
 
 ```{r}
 #| label: table-2-1
@@ -33,10 +30,10 @@ tut_table(d)
 
 
 ::: {.callout-tip}
-- **Check the categories**: blanks, calibration samples (`CalCurve`), QCs and study samples
+- **Check the categories**: Count the blanks, calibration samples (`CalCurve`), QCs and study samples
   (`Sample`). A QC counted as a study sample, or a blank missing, means a wrong `File type` in the
   input.
-- **QC classes** are the QC materials; at least two replicates of a class are needed for the RSD%
+- **QC classes** are the QC materials; at least two replicates of a class are needed for a RSD%
   in 3.9.
 :::
 
@@ -53,14 +50,13 @@ tut_table(show$calib_samples_per_batch(raw))
 ::: {.callout-tip}
 - **Double-check replicates if they exist** in every batch. The LOD/LLOQ method *mean + SD* needs at
   least two zero calibrants (`Cal0`), and the RSD% option at least two replicates of each level; a
-  batch without them uses the curve of all batches together.
-- **A level missing in one batch** shortens that batch's curve.
+  batch without them uses the curve of all batches together (`global` curve).
 :::
 
 ## 2.3 Classes of analytes
 The features by their `Comment`: targeted compounds (`Quant`), internal standards (`IS`), the
-volumetric internal standard (`vIS`) and non-targeted features. (The app lists `Quant\…` and
-`IS\…` with their class names; they are counted together here.)
+volumetric internal standard (`vIS`) and non-targeted features. (All classes, e.g. `Quant\…` and
+`IS\…`, are summed together in this table.)
 
 ```{r}
 #| label: table-2-3
@@ -74,10 +70,9 @@ tut_table(tibble::tibble(`Standard type` = v) |> dplyr::count(`Standard type`, n
 
 ## 2.4 The distribution of analytes across m/z and retention time
 Every feature at its retention time and m/z. After processing, the targeted compounds are coloured
-by their **outcome**: *Quantified* (green), *Valid curve, not found in samples* (orange), *No valid
-calibration* (red), or *Removed* by the blank filter or the QC RSD% filter (crosses). The internal
+by their **outcome** (see figure legend). The internal
 standards are black diamonds, the volumetric IS a blue one; the non-targeted features (grey) can be
-switched on in the legend.
+switched on in the legend but are, by default, off.
 
 ```{r}
 #| label: figure-2-4
@@ -97,8 +92,8 @@ show$plotly_mz_rt_map(show$mz_rt_outcome(rd, calib_rows, removed), height = 520)
 ::: {.callout-tip}
 - **Clusters of compounds that were not quantified** in one region (e.g. early retention times) point to a
   chromatographic or matrix problem there.
-- **Internal standards** should cover the retention-time range of the targeted compounds: the
-  *Closest RT* normalization uses the nearest one.
+- **Internal standards** should, for best result, cover the retention-time range of the targeted compounds: the
+  *Closest RT* normalization uses the nearest one and the *LOESS* normalization extrapolates outside of the highest and lowest RT IS.
 :::
 
 ## 2.5 Distribution of m/z
@@ -113,7 +108,9 @@ show$plotly_binned_hist(rd$mz, binwidth = 0.5, x_title = "m/z")
 
 ## 2.6 Distribution of intensities
 All raw peak areas of all features and injections: in linear scale (left) and in log scale (right,
-positive values only). The note tells how many values are zero or missing.
+positive values only). The linear scale ends at the 99th percentile of the values; the values above
+it are counted in the grey bar at its right end. Its count axis is in log scale, so that the small
+bars stay visible next to the first, largest one.
 
 ```{r}
 #| label: figure-2-6

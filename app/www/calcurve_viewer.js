@@ -683,6 +683,17 @@
         draw();
         return true;
       },
+      // The view of a batch by its label (e.g. table 4.1 of the report); the global view's label
+      // turns the global curve on
+      setBatch: function (name) {
+        if (name === data.global_view) return api.setGlobal(true);
+        if (!data.views.some(function (v) { return v.label === name; })) return false;
+        state.batchView = name;
+        batchSel.value = name;
+        state.global = false;
+        draw();
+        return true;
+      },
       redraw: function () {
         if (plot.data && typeof Plotly !== "undefined") Plotly.Plots.resize(plot).then(function () { placeBadge((data.compounds[state.i] || {}).is); });
       },

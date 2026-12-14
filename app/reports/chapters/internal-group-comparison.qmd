@@ -1,4 +1,4 @@
-## 5.2 Group comparison
+## Group comparison [(5.3)]{.q-num}
 
 Targeted compounds are compared by their concentrations, non-targeted features by their normalized,
 blank-subtracted intensities (features detected in at least half of the study samples), with the
@@ -28,7 +28,7 @@ if (any(n_grp < 2)) {
 }
 ```
 
-## 5.3 Concentrations per group
+## Concentrations per group [(5.4)]{.q-num}
 
 The 12 compounds quantified in the most study samples.
 

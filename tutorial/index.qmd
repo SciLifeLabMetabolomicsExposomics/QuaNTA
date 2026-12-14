@@ -7,20 +7,24 @@ into quality-checkable, normalized and calibrated data, with reports and exporte
 This tutorial walks you through how to structure your data, upload it and how to interpret
 the app's results one figure at a time: what each figure shows and some suggestions on what to do when something looks wrong.
 
+![](images/TOC_QuaNTA.jpg){fig-alt="Overview graphic of QuaNTA" width="100%"}
+
 All figures here are made by QuaNTA itself from the synthetic example dataset in
-[`example_data/`](https://github.com/Exposomics-SciLifeLab/QuaNTA/tree/main/example_data), processed
+[`example_data/`](https://github.com/SciLifeLabMetabolomicsExposomics/QuaNTA/tree/main/example_data), processed
 with the app's default settings, so they look and behave like the figures in the app. They are
 interactive in the same way they are when using real data within the app.
 
 ## Try it yourself
 
 1. Open QuaNTA on [SciLifeLab Serve](https://serve.scilifelab.se), or run it locally (see the
-   [README](https://github.com/Exposomics-SciLifeLab/QuaNTA#readme)).
-2. Upload `QuaNTA_example_ESIpos.zip` and `example_params.yml` from `example_data/` and click **Read data file**, then
-   **Process data**.
+   [README](https://github.com/SciLifeLabMetabolomicsExposomics/QuaNTA#readme)).
+2. Upload `QuaNTA_example_ESIpos.zip` from `example_data/` and click **Read data file**, then
+   **Process data**. With the default settings, the results are the same as in this tutorial.
+   (`QuaNTA_example_parameters.yml`, loaded with **Load parameters**, also fills in the project
+   information, but its processing settings differ from the defaults, and so do the results.)
 3. Follow the chapters in the menu; each names the section of the app it explains (e.g. *4.6*).
 
 ::: {.callout-note}
 This tutorial matches the QuaNTA version in the same commit of the
-[repository](https://github.com/Exposomics-SciLifeLab/QuaNTA). Older versions of the app may differ.
+[repository](https://github.com/SciLifeLabMetabolomicsExposomics/QuaNTA). Older versions of the app may differ.
 :::

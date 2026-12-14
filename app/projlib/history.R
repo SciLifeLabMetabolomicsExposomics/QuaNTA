@@ -221,44 +221,51 @@ settings_table <- function(tr, mat_id) {
   lab <- function(m) dplyr::coalesce(unname(version_labels[m]), m)
   n_batches <- length(unique(as.character(SumExp::col_df(tr[["normalized"]])$batch_id)))
   rsd_f <- tr[["qc rsd filter"]]
-  rsd_txt <- if (!isTRUE(p$rsd_filter)) "No" else if (isTRUE(rsd_f$skipped)) "Skipped (no QC replicates)" else
-    paste0("Yes (", p$rsd_filter_scope, "; max. targeted ", val(rsd_f$max_targeted),
-           "%, non-targeted ", val(rsd_f$max_nontargeted), "%",
-           if (isTRUE(rsd_f$by_batch)) "; median over the batches" else "", ")")
-  outlier_txt <- if (!isTRUE(p$rm_outlier)) "No (outliers flagged only)" else if (identical(p$rm_outlier_scope, "no_calib"))
-    "Yes (calibration samples always kept)" else "Yes (all injections)"
-  tibble::tibble(
-    # "Best normalization" is not shown for now (wonky normalizations from collapsing IS)
-    Setting = c("Normalization (this file / report)", # "Best normalization (lowest median RSD%)",
-                "Per-batch processing", "Outlier removal", "Blank filtering", "Blank filtering factor",
-                "Blank subtraction", "QC RSD% filter", "Weighting", "LOD/LLOQ method", "RSD% ≤ 20% for LLOQ",
-                "Log-scale calibration", "Optimize calibration curves (to the highest sample)", "Linear models only",
-                "Linear range (ULOQ): max. deviation of the top level; curves cut at the ULOQ",
-                "Minimum R² of the calibration curves", "Values below the LOD/LLOQ",
-                "Calibration replicates averaged per batch", "Pre-normalization by the volumetric IS"),
-    Value = c(val(lab(mat_id)), # val(lab(tr[["best normalization"]])),
-              val(n_batches > 1), outlier_txt,
-              val(p$blank_filter),
-              paste0(val(p$blank_filter_factor), " (",
-                     if (identical(p$blank_filter_stat, "mean")) "mean" else "maximum", " of the study samples)"),
-              if (isFALSE(p$blank_subtract)) "No" else "Yes",
-              rsd_txt, val(p$weight), val(p$llox_method),
-              val(p$use_rsd20), val(p$log_calibration),
-              if (!isTRUE(p$optimize_cal_points)) "No" else
-                paste0("Yes (at least ", max(3L, suppressWarnings(as.integer(p$min_cal_points)), na.rm = TRUE),
-                       " levels when possible)"),
-              val(isTRUE(p$linear_only)),
-              paste0(if (isTRUE(p$log_calibration)) "SCALiR" else if (is.null(p$linear_range_tol)) "–" else paste0(p$linear_range_tol, "%"),
-                     "; ", if (isTRUE(p$enforce_linear_range)) "cut" else "not cut"),
-              if (isTRUE(p$r2_filter)) sprintf("%.3f", p$min_r2) else "None",
-              if (isFALSE(p$impute_llox)) "Reported as n.d. / n.q. (no value)" else "Replaced (LLOQ/4, LLOQ/2)",
-              val(isTRUE(p$average_cal_reps)),
-              if (is.null(tr[["vIS prenormalization"]])) "No" else
-                paste0("Yes: ", paste(tr[["vIS prenormalization"]], collapse = ", then "),
-                       if (length(tr[["samples without vIS value"]]) > 0)
-                         paste0(" (", length(unique(unlist(tr[["samples without vIS value"]]))),
-                                " sample(s) without a vIS value not corrected; see 3.6)")))
+  yn <- function(x) if (isTRUE(x)) "Yes" else "No"
+  rsd_on <- isTRUE(p$rsd_filter) && !isTRUE(rsd_f$skipped)
+  # One row per setting of the app, with the app's label (R/runProcess.R, R/runReadMsdial.R), in its order
+  rows <- list(
+    "Normalization method (this file / report)" = val(lab(mat_id)),
+    "Process data per batch" = yn(n_batches > 1 && !isFALSE(p$per_batch)),
+    "Pre-normalize by the volumetric IS" = if (is.null(tr[["vIS prenormalization"]])) "No" else
+      paste0("Yes: ", paste(tr[["vIS prenormalization"]], collapse = ", then "),
+             if (length(tr[["samples without vIS value"]]) > 0)
+               paste0(" (", length(unique(unlist(tr[["samples without vIS value"]]))),
+                      " sample(s) without a vIS value not corrected; see 3.6)")),
+    "Remove outlier samples" = if (isTRUE(p$rm_outlier)) "Yes" else "No (outliers flagged only)",
+    "Outliers among" = if (!isTRUE(p$rm_outlier)) "–" else if (identical(p$rm_outlier_scope, "no_calib"))
+      "Not calibration samples (always kept)" else "All injections",
+    "Blank filter" = yn(p$blank_filter),
+    "Blank filter factor" = if (isTRUE(p$blank_filter)) val(p$blank_filter_factor) else "–",
+    "Compare the blanks with" = if (!isTRUE(p$blank_filter)) "–" else
+      if (identical(p$blank_filter_stat, "mean")) "Mean of the study samples" else "Maximum of the study samples",
+    "Blank subtraction" = if (isFALSE(p$blank_subtract)) "No" else "Yes",
+    "Remove features based on QC RSD%" = if (!isTRUE(p$rsd_filter)) "No" else
+      if (isTRUE(rsd_f$skipped)) "Skipped (no QC replicates)" else
+        paste0("Yes", if (isTRUE(rsd_f$by_batch)) " (median over the batches)" else ""),
+    "Apply to" = if (rsd_on) val(p$rsd_filter_scope) else "–",
+    "Maximum QC RSD% of targeted features" = if (rsd_on && !identical(p$rsd_filter_scope, "nontargeted"))
+      paste0(val(rsd_f$max_targeted), "%") else "–",
+    "Maximum QC RSD% of non-targeted features" = if (rsd_on && !identical(p$rsd_filter_scope, "targeted"))
+      paste0(val(rsd_f$max_nontargeted), "%") else "–",
+    "Average calibration replicates per batch" = yn(p$average_cal_reps),
+    "Optimize calibration curves based on sample range" = yn(p$optimize_cal_points),
+    "Minimum n cal points per curve" = if (isTRUE(p$optimize_cal_points))
+      as.character(max(3L, suppressWarnings(as.integer(p$min_cal_points)), na.rm = TRUE)) else "–",
+    "LOD/LLOQ method" = val(p$llox_method),
+    "Use RSD 20% precision threshold for LLOQ" = yn(p$use_rsd20),
+    "Impute values below LOD/LOQ" = if (isFALSE(p$impute_llox)) "No (reported as n.d. / n.q.)" else
+      "Yes (LLOQ/4, LLOQ/2)",
+    "Log scale calibration curve fitting" = yn(p$log_calibration),
+    "Weighting method" = val(p$weight),
+    "Linear models only" = yn(p$linear_only),
+    "ULOQ: max error% from nominal conc." = if (isTRUE(p$log_calibration)) "– (SCALiR)" else
+      if (is.null(p$linear_range_tol)) "–" else paste0(p$linear_range_tol, "%"),
+    "Enforce ULOQ" = yn(p$enforce_linear_range),
+    "Minimum R²" = if (isTRUE(p$r2_filter)) sprintf("%.3f", p$min_r2) else "None"
   )
+  # "Best normalization" is not shown for now (wonky normalizations from collapsing IS)
+  tibble::tibble(Setting = names(rows), Value = unname(unlist(rows)))
 }
 
 #' The history tables of one data version as an Excel file
