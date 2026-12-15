@@ -264,13 +264,11 @@
       return;
     }
     var v = r.v[i];
-    // The zeros of this IS per group (none known for data processed by older versions); n: the
-    // values the RSD% is computed on (without the zeros when they are left out, per batch)
+    // The zeros of this IS per group (none known for data processed by older versions); they are
+    // included in the RSD%
     var z = r.z ? r.z[i] : null, hasZ = !!z;
-    var nUsed = r.groups.map(function (g, k) { return z && r.nz ? r.n[k] - z[k] : r.n[k]; });
     var notes = r.groups.map(function (g, k) {
       return r.n[k] < 2 ? "Too few samples (n = " + r.n[k] + "): RSD% needs at least 2" :
-             nUsed[k] < 2 ? "Too few values above 0 (n = " + nUsed[k] + "): RSD% needs at least 2" :
              !finite(v[k]) ? "Not computable: all values 0 or missing" : "";
     });
     var hasNote = notes.some(function (t) { return t !== ""; });
@@ -284,8 +282,8 @@
         '<table class="display dataTable no-footer" style="width:100%;">' +
         '<caption style="caption-side:top;text-align:left;color:#667085;"></caption>' +
         "<thead><tr>" + th("") + th("RSD%") +
-        th("n", r.nz ? "The injections the RSD% is computed on: without the zero values" : "The injections the RSD% is computed on (zeros included)") +
-        (hasZ ? th("n zeros", "Injections where the IS is 0 (not found)" + (r.nz ? ": left out of the RSD%" : "")) : "") +
+        th("n", "The injections the RSD% is computed on (zeros included)") +
+        (hasZ ? th("n zeros", "Injections where the IS is 0 (not found)") : "") +
         (hasNote ? th("Note") : "") + "</tr></thead><tbody>" +
         r.groups.map(function (g) {
           return "<tr><td>" + esc(g) + '</td><td style="text-align:center;"></td><td style="text-align:center;"></td>' +
@@ -300,7 +298,7 @@
     t.cells.forEach(function (c, k) {
       var j = 1;
       c[j++].textContent = finite(v[k]) ? (+v[k]).toFixed(2) : "";
-      c[j++].textContent = nUsed[k];
+      c[j++].textContent = r.n[k];
       if (hasZ) {   // "n / y": of the injections of the group
         c[j].textContent = (z[k] ? z[k] : "0") + " / " + r.n[k];
         c[j].style.color = z[k] ? "#B42318" : "";   // Zeros in red
