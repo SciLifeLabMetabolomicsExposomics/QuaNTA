@@ -98,11 +98,10 @@ of the curve (extrapolated, also for quadratic curves), and beige-grey for value
 quadratic curve that bends down (the signal is at or above the peak, so the concentration is that of the
 peak; the real one is higher). The last sheet, `Legend`, explains the colours.
 
-`Slope` (text, for reading): the slope of a linear curve; for a quadratic curve, which has no single slope,
-"Capped upper conc: <concentration>" (the concentration of the peak, which all capped values get) or
-"No cap" (a curve that bends up).
+`Slope` (text, for reading; right of `Equation`): the slope of a linear curve; "N/A (quadratic)" for a
+quadratic curve, which has no single slope.
 
-The chemical columns of each batch sheet include `Notes`: the notes on each calibration curve in full
+The chemical columns of each batch sheet end with `Notes`: the notes on each calibration curve in full
 (e.g. why a curve is not valid, a batch using the global curve, the levels above the ULOQ); the
 app and the reports show them as icons.
 
@@ -243,8 +242,8 @@ As for the other tables, each sheet (but the legend) is also saved as a CSV file
 
 - With outlier removal off (`--rm_outlier=FALSE`), the injections found to be outliers by the
   internal standards stay in the data. The sample rows at the top of each table then have a row
-  **IS outlier (not removed)** ("Yes (7 of 30 IS)", empty for the others), and the names of these
-  injections are orange in the `.xlsx` files.
+  **Outlier sample (N/Tot failed IS)** ("Outlier sample (7/30 failed IS)", empty for the others), and
+  the columns of these injections (their name and the sample rows above it) are red in the `.xlsx` files.
 - `export_data.R --formats=xlsx,csv` (the default; page 5 of the app: *File formats*): the `.xlsx`
   files and / or their CSV copies (one `.csv` per sheet, not the *Legend* sheet). Tables too large
   for Excel (`--max_xlsx_cells`) are always written as CSV, with the same files as the sheets

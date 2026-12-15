@@ -54,9 +54,10 @@ through the compounds. Only the outlined figure reacts to the keys.
 
 ## Exported tables
 
-**Export tables**, in the box of the same name, writes three Excel files for each ticked
+**Generate tables**, in the box **Export tables**, writes three Excel files for each ticked
 normalization method (four with *Export non-blank subtracted*), ready to download as one `.zip`
-file. A progress bar shows how far the export is, and *What will be exported* next to the options
+file with **Download tables (.zip)**, which is greyed out until the tables have been generated.
+A progress bar shows how far the export is, and *What will be exported* next to the options
 lists the files in advance.
 
 | File | Content |
@@ -91,8 +92,8 @@ The options of the box choose the columns of the tables:
   or both (Excel ticked at first).
 
 With outlier removal off (processing settings), the outlier injections found by the internal
-standards (3.3) stay in the data: in the tables, their names are in red and the row *IS outlier
-(not removed)* gives the number of outlying internal standards. The history file has a sheet
+standards (3.4) stay in the data: in the tables, their names and the injection information above them are in red, and the row *Outlier sample
+(N/Tot failed IS)* says "Outlier sample (X/Y failed IS)": X failed internal standards of the Y in total. The history file has a sheet
 *Settings* with the processing settings of the results.
 
 **Download parameters (.yml)** under the export saves these options with the processing settings, in
@@ -103,7 +104,7 @@ On SciLifeLab Serve, very large tables (more than 55 million values, e.g. 60,000
 of that size takes too much memory to create there. This concerns the table of peak areas, and
 the export box says so in advance. Run locally, QuaNTA always writes the Excel files as well.
 
-The tables have a column *Compound class* with the class of `Quant\<class>` in the `Comment`
+The tables have a column *Compound group* with the group of `Quant\<group>` in the `Comment`
 column of the input data.
 
 This is the start of a batch sheet of the concentration table of the example
@@ -140,8 +141,8 @@ tut_table(utils::head(body[!is.na(body$Chemical), ], 25), height = "380px")
   Replaced, they are LLOQ / 4 and LLOQ / 2; without any LLOQ the cells stay empty, noted in the
   processing history (*No LLOQ to impute with*).
 - **Coloured cells** in the sample columns are values that were replaced, are above the ULOQ, or
-  are capped at the peak of a quadratic curve (the peak is given as "Capped upper conc" in the
-  Slope column, "No cap" for quadratic curves without one); the last sheet, *Legend*, explains the
+  are capped at the peak of a quadratic curve (their value is the concentration of the peak; the
+  Slope column says "N/A (quadratic)" for quadratic curves); the last sheet, *Legend*, explains the
   colours:
 
 ```{r}

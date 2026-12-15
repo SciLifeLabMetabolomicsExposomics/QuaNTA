@@ -110,9 +110,10 @@ count_outliers_per_sample <- function(se, mat_id, times = 3) {
 #' Get the values of the internal standard of each feature for "Closest RT" normalization
 #'
 #' The IS of a feature, in this order (the first that gives one):
-#' 1. Targeted compounds of a group (`Quant\<group>`): an IS of the same group (`IS\<group>`)
-#'    whose name matches the compound's name ([is_name_match()]).
-#' 2. Targeted compounds: an IS of the general pool whose name matches.
+#' 1. Targeted compounds of a compound group (`Quant\<group>`): an IS of the same group
+#'    (`IS\<group>`) whose name matches the compound's name ([is_name_match()]).
+#' 2. Targeted compounds without a group: an IS without a group (of the general pool) whose name
+#'    matches. A name never matches across groups, nor between grouped and ungrouped.
 #' 3. Targeted compounds of a group: the IS of the group closest in RT.
 #' 4. All features: the IS of the general pool closest in RT (an IS itself: itself).
 #' The general pool is all IS but those left out in the app (`excluded_groups`: all IS of these
@@ -143,8 +144,8 @@ get_data_of_closest_istd <- function(se, istd_se, mat_id, verbose = TRUE,
   is_is <- util$is_internal_std(se)
 
   groups <- unique(stats::na.omit(is_group))
-  if (verbose && length(groups) > 0) cat("Compound target classes: ", paste0("IS\\", groups, collapse = ", "), "\n")
-  for (g in setdiff(groups, f_group)) warning(paste0("No quantification features for the compound class: IS\\", g))
+  if (verbose && length(groups) > 0) cat("Compound groups: ", paste0("IS\\", groups, collapse = ", "), "\n")
+  for (g in setdiff(groups, f_group)) warning(paste0("No quantification features for the compound group: IS\\", g))
   general <- !(is_group %in% excluded_groups) & !(is_name %in% excluded_is)
   if (!any(general)) {
     warning("All internal standards are left out of Closest RT normalization outside their groups: all are used.")
@@ -159,15 +160,12 @@ get_data_of_closest_istd <- function(se, istd_se, mat_id, verbose = TRUE,
   how <- rep(NA_character_, nrow(se))
   for (k in seq_len(nrow(se))) {
     in_group <- !is.na(f_group[k]) & !is.na(is_group) & is_group == f_group[k]
-    if (targeted[k]) {
-      if (any(in_group)) {
-        idx[k] <- is_name_match(f_name[k], is_name, rt_is, rt_x[k], in_group)
-        if (!is.na(idx[k])) how[k] <- paste("Name match in group", f_group[k])
-      }
-      if (is.na(idx[k])) {
-        idx[k] <- is_name_match(f_name[k], is_name, rt_is, rt_x[k], general)
-        if (!is.na(idx[k])) how[k] <- "Name match"
-      }
+    if (targeted[k] && !is.na(f_group[k])) {
+      idx[k] <- is_name_match(f_name[k], is_name, rt_is, rt_x[k], in_group)
+      if (!is.na(idx[k])) how[k] <- paste("Name match in group", f_group[k])
+    } else if (targeted[k]) {
+      idx[k] <- is_name_match(f_name[k], is_name, rt_is, rt_x[k], is.na(is_group) & general)
+      if (!is.na(idx[k])) how[k] <- "Name match"
     }
     if (is.na(idx[k]) && any(in_group)) {
       idx[k] <- closest(rt_x[k], in_group)
@@ -431,9 +429,8 @@ qc_rsd_per_feature <- function(se, mat_id, by_batch = FALSE) {
   batch <- as.character(SumExp::col_df(qc_se)$batch_id)
   median_na <- function(m) apply(m, 1, \(v) if (all(is.na(v))) NA_real_ else stats::median(v, na.rm = TRUE))
   if (by_batch && length(unique(batch)) > 1) {
-    # Per batch: without the zero values (as the RSD% shown per batch)
     per_batch <- vapply(unique(batch), function(b) {
-      unname(.qc_rsd_median_over_classes(qc_se[, batch == b], mat_id, exclude_zero = TRUE))
+      unname(.qc_rsd_median_over_classes(qc_se[, batch == b], mat_id))
     }, numeric(nrow(se)))
     out <- median_na(matrix(per_batch, nrow = nrow(se)))
   } else {
@@ -443,14 +440,10 @@ qc_rsd_per_feature <- function(se, mat_id, by_batch = FALSE) {
 }
 
 #' The median over the QC classes (with at least two samples) of the RSD% within each class
-.qc_rsd_median_over_classes <- function(qc_se, mat_id, exclude_zero = FALSE) {
+.qc_rsd_median_over_classes <- function(qc_se, mat_id) {
   qc_class <- SumExp::col_df(qc_se)$Class
   classes <- names(which(table(qc_class) >= 2))
   rsd_perc <- function(x) {
-    if (exclude_zero) {
-      x <- x[!is.na(x) & x > 0]
-      if (length(x) < 2) return(NA_real_)
-    }
     m <- mean(x, na.rm = TRUE)
     if (!is.finite(m) || m == 0) NA_real_ else 100 * stats::sd(x, na.rm = TRUE) / m
   }
@@ -462,10 +455,10 @@ qc_rsd_per_feature <- function(se, mat_id, by_batch = FALSE) {
   apply(per_class, 1, \(v) if (all(is.na(v))) NA_real_ else stats::median(v, na.rm = TRUE))
 }
 
-#' RSD% of each feature within each QC group, without the zero values, for all batches pooled
-#' ("Global") and, per batch, within each batch
+#' RSD% of each feature within each QC group, for all batches pooled ("Global") and, per batch,
+#' within each batch
 #'
-#' Zeros (not detected, or at most the blank after blank subtraction) are left out and counted. A
+#' Zeros (not detected, or at most the blank after blank subtraction) are included and counted. A
 #' feature without values (removed, e.g. by the blank filter) has no RSD% and no count of zeros.
 #'
 #' @param m A numeric matrix (features in rows, the QC injections in columns)
@@ -473,7 +466,7 @@ qc_rsd_per_feature <- function(se, mat_id, by_batch = FALSE) {
 #' @param batch The batch of each column
 #' @param by_batch Also per batch
 #' @returns A tibble of `batch` ("Global" or the batch ID), `QC`, `feature_id` (the row names of
-#'   `m`), `rsd` (`NA` with fewer than two non-zero values), `n` (QC injections) and `n_zero`
+#'   `m`), `rsd` (`NA` when all values are zero or missing), `n` (QC injections) and `n_zero`
 #' @export
 qc_rsd_by_group <- function(m, qc_class, batch, by_batch = FALSE) {
   batch <- as.character(batch)
@@ -484,13 +477,11 @@ qc_rsd_by_group <- function(m, qc_class, batch, by_batch = FALSE) {
       cols <- sets[[b]] & qc_class == cl
       if (sum(cols) < 2) return(NULL)
       x <- m[, cols, drop = FALSE]
-      removed <- rowSums(!is.na(x)) == 0
-      nz <- x
-      nz[!is.na(nz) & nz <= 0] <- NA
-      n_nz <- rowSums(!is.na(nz))
-      mu <- rowMeans(nz, na.rm = TRUE)
-      sd <- sqrt(rowSums((nz - mu)^2, na.rm = TRUE) / (n_nz - 1))
-      rsd <- ifelse(n_nz >= 2 & is.finite(mu) & mu > 0, 100 * sd / mu, NA_real_)
+      n_val <- rowSums(!is.na(x))
+      removed <- n_val == 0
+      mu <- rowMeans(x, na.rm = TRUE)
+      sd <- sqrt(rowSums((x - mu)^2, na.rm = TRUE) / (n_val - 1))
+      rsd <- ifelse(n_val >= 2 & is.finite(mu) & mu > 0, 100 * sd / mu, NA_real_)
       tibble::tibble(batch = b, QC = cl, feature_id = rownames(m), rsd = rsd, n = sum(cols),
                      n_zero = ifelse(removed, NA_integer_, as.integer(rowSums(!is.na(x) & x <= 0))))
     })

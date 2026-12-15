@@ -34,7 +34,7 @@ QuaNTA currently has 3 options to normalize peak areas with internal standards. 
 ```{r}
 #| label: figure-3-8
 #| fig-height: 5.5
-# As the app with the batch "Global": after the blank filter and blank subtraction, without zeros
+# As the app with the batch "Global": after the blank filter and blank subtraction, zeros included
 labs0 <- SumExp::name_labs(norm_se)
 names(labs0) <- gsub(" .*", "", names(labs0))
 prep <- show$qc_rsd_of_batch(tr[["qc rsd per group"]], "Global", labs0)
@@ -43,7 +43,7 @@ df <- prep$df |> dplyr::left_join(names_tbl, by = "feature_id")
 rsd_txt <- apply(as.matrix(df[unname(labs)]), 1, function(v) {
   paste0(names(labs), ": ", ifelse(is.na(v), "no RSD%", paste0(round(v, 1), "%")), collapse = "<br>")
 })
-zero_txt <- ifelse(df$zeros == "", "", paste0("<br>Zeros left out: ", df$zeros, " of ", df$n))
+zero_txt <- ifelse(df$zeros == "", "", paste0("<br>Zeros: ", df$zeros, " of ", df$n))
 df_long <- df |>
   dplyr::mutate(txt = paste0("<b>", feature_name, "</b> (", QC, ")<br>", rsd_txt, zero_txt,
                              "<br>Lowest: ", sub("^\\S+ ", "", as.character(sign)))) |>
@@ -60,8 +60,8 @@ plotly::ggplotly(p, tooltip = "text") |>
 
 Each line is one targeted compound in one QC group. RSD% is calculated after blank filter and blank subtraction among the QC replicates without
 normalization (Raw) and with each method.
-Zero values are left out and counted in 3.10; compounds removed by the
-blank filter, or with fewer than two values above 0, has no RSD%. 
+Zero values are included and counted in 3.10; compounds removed by the
+blank filter, or with only zero values, have no RSD%.
 The color is the method that gave that compound its lowest RSD%. Processed per batch, the label above the figure names the batch
 chosen above table 3.1 (here *Global*).
 
@@ -82,7 +82,7 @@ tut_table(t39, search = TRUE) |> DT::formatRound(names(labs), 2)
 ```
 
 The RSD% of 3.9 as a table: per compound, QC group and method. *n* is the number of QC injections
-and *Zeros* the values left out (per method when they differ). Filter by QC group or search a
+and *Zeros* the zero values among them (per method when they differ). Filter by QC group or search a
 compound in the boxes above the columns.
 
 ## 3.11 Removed targeted compounds
@@ -110,7 +110,7 @@ counted under the table:
 - **Blank filter**: a feature is removed unless its maximum or mean signal (user choice) in
   the study samples (not the QCs or calibration standards) is more than `r tr[["blank_filter_factor"]]` × its average signal in the blanks.
 - **QC RSD% filter** (optional, off in this example): a feature is removed when its RSD% among the
-  QC replicates is above the %-limit. Processed per batch, its QC RSD% is the median over the batches (without the zero values).
+  QC replicates is above the %-limit. Processed per batch, its QC RSD% is the median over the batches (zero values included).
 
 In the app, the table has a search box and a filter above each column, e.g. to list only the
 non-targeted features removed by the QC RSD% filter.

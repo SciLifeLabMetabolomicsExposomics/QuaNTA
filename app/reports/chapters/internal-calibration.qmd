@@ -84,7 +84,7 @@ lim_tbl <- purrr::map_dfr(cal_data, function(cd) {
            Status = if (v$src == "None") "Not valid" else
              if (nm != "Global" && v$src == "Global") "Global curve used" else "Valid",
            LOD = v$lod %||% NA, LLOQ = v$lloq %||% NA, ULOQ = v$uloq %||% NA,
-           Model = v$model %||% NA, `R²` = v$r2 %||% NA,
+           `R²` = v$r2 %||% NA, Model = v$model %||% NA,
            Notes = show$calib_notes_html(v$notes))
   })
 }) |>
@@ -116,7 +116,7 @@ htmltools::tagList(
   ),
   # Red: no valid calibration curve for the compound (in that curve)
   dt(lim_tbl, escape = setdiff(names(lim_tbl), "Notes"),   # The note icons are HTML
-     class = "display q-click", callback = lim_js,
+     class = "display q-click", callback = lim_js, elementId = "lim-tbl",
      caption = htmltools::HTML(show$calib_notes_legend_html(setdiff(names(util$calib_note_categories), "removed")))) |>
     DT::formatRound("R²", digits = 3) |>   # Always 3 decimals (also 0.950)
     DT::formatStyle("Status", target = "row",

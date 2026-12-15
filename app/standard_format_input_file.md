@@ -70,7 +70,7 @@ The initial set of columns contains information about features.
   - `"vIS"`: volumetric internal standard
   - `"R"`: automatic removal of the feature from the dataset
 
-  Compound target classes can be specified for both `"Q"` and `"IS"` by `"\"`, e.g. `"Q\PCB"` and `"IS\PCB"`.
+  Compound groups can be specified for both `"Q"` and `"IS"` by `"\"`, e.g. `"Q\PCB"` and `"IS\PCB"`.
   Any other entry in the dataset will be considered as non-target features.
 
 #### Sample Information Columns (2nd section)

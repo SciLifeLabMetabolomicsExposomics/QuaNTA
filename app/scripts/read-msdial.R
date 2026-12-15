@@ -62,6 +62,7 @@ stop_with_input_errors <- function(errors) {
 # Data of other tools: the feature table and the injection table, checked and written as an
 # MS-DIAL file to `input_file` (projlib/generic.R), which is then read like any other
 tables <- c(user_inputs$feature_table, user_inputs$injection_table)
+conv <- NULL
 if (length(tables) == 2 && all(nzchar(tables))) {
   cat("Feature table:", user_inputs$feature_table_name %||% basename(tables[1]), "\n",
       "Injection table:", user_inputs$injection_table_name %||% basename(tables[2]), "\n")
@@ -236,18 +237,28 @@ raw_mat <- msdial$fetch_numeric_matrix(FILE$i, i_three_sections[["2nd"]])
 progress(65)
 if (length(i_to_keep) < nrow(raw_mat)) raw_mat <- raw_mat[i_to_keep, , drop = FALSE]
 stopifnot(identical(colnames(raw_mat), labelled::remove_labels(sample_info$sample_name)))
+# The column of each injection in the user's file (Other tools: in the feature table), for the log
+inj_col <- stats::setNames(i_three_sections[["2nd"]], colnames(raw_mat))
+if (!is.null(conv$columns)) inj_col[] <- conv$columns[names(inj_col)]
 dimnames(raw_mat) <- list(rownames(features), rownames(sample_info))     # Syntactically valid names
 labelled::label_attribute(raw_mat) <- "Raw"
 # Empty or non-numeric values (not in an export as such, e.g. a file edited by hand): read as 0 (not
 # detected), and listed before processing (missing values would stop the processing)
 has_na <- anyNA(raw_mat)
 na_cells <- if (has_na) is.na(raw_mat)
-missing_values <- tibble::tibble(feature = if (has_na) features$feature_name[row(raw_mat)[na_cells]] else features$feature_name[0]) |>
-  dplyr::count(feature)
+# Per feature: the number of these cells and their columns in the file ("[Col: 12, 15]", at most 20)
+idx <- if (has_na) which(na_cells, arr.ind = TRUE) else matrix(integer(), 0, 2)
+col_txt <- function(x) {
+  x <- sort(x)
+  paste0("[Col: ", paste(utils::head(x, 20), collapse = ", "), if (length(x) > 20) ", ...", "]")
+}
+missing_values <- tibble::tibble(feature = features$feature_name[idx[, 1]], col = unname(inj_col[idx[, 2]])) |>
+  dplyr::summarise(n = dplyr::n(), cols = col_txt(col), .by = feature) |>
+  dplyr::arrange(feature)
 if (has_na) {
   raw_mat[na_cells] <- 0
   cat(sum(na_cells), "empty or non-numeric value(s) were read as 0 (not detected), in",
-      nrow(missing_values), "feature(s):", paste(utils::head(missing_values$feature, 10), collapse = ", "),
+      nrow(missing_values), "feature(s):", paste(utils::head(paste(missing_values$feature, missing_values$cols), 10), collapse = ", "),
       if (nrow(missing_values) > 10) "...", "\n")
 }
 neg <- rowSums(raw_mat < 0) > 0

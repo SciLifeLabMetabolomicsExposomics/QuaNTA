@@ -308,4 +308,4 @@ for (m in norm_methods) export_method(m)
 # The last line of the log: the export is done (only reached when every method was exported)
 n_files <- length(list.files(user_inputs$table_dir, pattern = "\\.(xlsx|csv)$"))
 cat("\nExport finished: ", length(norm_methods), " normalization method(s), ", n_files,
-    " file(s). Download them with \"Download exported tables (.zip)\".\n", sep = "")
+    " file(s). Download them with \"Download tables (.zip)\".\n", sep = "")

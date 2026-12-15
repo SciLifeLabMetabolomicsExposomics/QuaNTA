@@ -89,8 +89,7 @@ In both modes:
   extrapolated above its highest level. Treat these values with care, or dilute and re-measure.
 - **Samples in beige-grey** (quadratic curves only) are *capped*: a quadratic curve that bends down
   has a peak, and every signal at or above it gets the concentration of the peak. The real
-  concentration is higher; dilute and re-measure. The exported tables give the peak as
-  "Capped upper conc" in the Slope column.
+  concentration is higher; dilute and re-measure.
 - **A curve far from its calibration points**, or points bending away at the top, suggests that the
   linear range is shorter than the calibration range; see the notes in table 4.1 and the option
   *Enforce linear range*.

@@ -107,6 +107,8 @@ chapters_dir <- file.path(app_root, "reports", "chapters")
   .q-tbl-filter { margin: 0 0 6px; }
   .q-tbl-filter select { padding: 3px 6px; margin-left: 6px; min-width: 160px; }
   table.dataTable.q-click tbody tr { cursor: pointer; }
+  /* The search box of table 4.1 on the left, next to the buttons, where it is seen */
+  #lim-tbl .dataTables_wrapper .dataTables_filter { float: left; text-align: left; margin-left: 12px; }
   /* The row selected in a table that drives other figures */
   table.dataTable tbody tr.q-picked > td { box-shadow: inset 0 0 0 9999px rgba(26, 13, 242, .10); }
   /* Plots: a light grey plot area with grey grid lines, as in the app */
@@ -430,7 +432,8 @@ kpi <- function(value, label, warn = FALSE, href = NULL) {
 # many rows draw only the visible rows (Scroller), so that the report stays fast. `search = FALSE`:
 # no table-wide search box; `filter = FALSE`: no column filters; `scroll = FALSE`: all rows
 # without a scroll bar; `opts`: more DataTables options
-dt <- function(df, ..., search = TRUE, scroll = TRUE, filter = TRUE, opts = list()) {
+# `width`: inside a tagList (not printed directly by knitr) a widget is otherwise 960 px wide
+dt <- function(df, ..., search = TRUE, scroll = TRUE, filter = TRUE, opts = list(), width = "100%") {
   big <- nrow(df) > 1000
   o <- list(scrollX = TRUE, dom = if (search) "Bfrti" else "Brti", buttons = c("copy", "csv"))
   if (scroll || big) o <- c(o, list(scrollY = "400px", scrollCollapse = TRUE))   # Scroller needs it
@@ -438,7 +441,7 @@ dt <- function(df, ..., search = TRUE, scroll = TRUE, filter = TRUE, opts = list
   o[names(opts)] <- opts
   # No row selection by DataTables (tables that drive figures handle clicks themselves)
   DT::datatable(df, rownames = FALSE, filter = if (filter) "top" else "none", selection = "none",
-                extensions = c("Buttons", if (big) "Scroller"), options = o, ...)
+                extensions = c("Buttons", if (big) "Scroller"), options = o, width = width, ...)
 }
 sig <- function(v) signif(v, 4)
 FAILED_BG <- "#F8D0D0"   # Background of table rows with a failed IS or calibration
@@ -704,17 +707,17 @@ BY_BATCH <- isTRUE(tr[["qc rsd by batch"]])
 is_batch <- as.character(SumExp::col_df(is0)$batch_id)
 is_tbl <- SumExp::row_df(is0) |>
   tibble::as_tibble(rownames = "feature_id") |>
-  mutate(rsd = show$compute_rsd_per_feature(is0[["raw"]], exclude_zero = BY_BATCH),   # Per batch: without zeros
+  mutate(rsd = show$compute_rsd_per_feature(is0[["raw"]]),
          zeros = proc$count_zeros_per_feature(is0[["raw"]]),
          failed = unname(is_failed))
 batch_rsd_cols <- if (BY_BATCH) {
   stats::setNames(lapply(unique(is_batch), function(b) {
-    round(unname(show$compute_rsd_per_feature(is0[["raw"]][, is_batch == b, drop = FALSE], exclude_zero = TRUE)), 1)
+    round(unname(show$compute_rsd_per_feature(is0[["raw"]][, is_batch == b, drop = FALSE])), 1)
   }), paste("RSD% batch", unique(is_batch)))
 }
 is_cols <- function(d) {
   out <- transmute(d, `Internal standard` = feature_name, `Avg RT [min]` = round(.rt, 2),
-                   `Avg m/z` = round(mz, 5), `RSD% (raw, all samples)` = round(rsd, 1))
+                   `Avg m/z` = round(mz, 5), `RSD% (raw, all injections)` = round(rsd, 1))
   if (!is.null(batch_rsd_cols) && nrow(d) == nrow(is_tbl)) out <- bind_cols(out, as_tibble(batch_rsd_cols))
   # "n / y" (as in the app)
   mutate(out, `Zero values` = paste0(d$zeros, " / ", ncol(is0), " (", round(100 * d$zeros / ncol(is0), 1), "%)"))
@@ -725,16 +728,93 @@ is_clean <- is0[!is_failed, if (is.null(is_out) || !OUT_REMOVED) TRUE else !is_o
 
 ## Internal standards [(3.1)]{.q-num}
 
-There are `r nrow(is0)` internal standards (IS) in the data, measured in `r ncol(is0)` samples.
-`r if (BY_BATCH) "Processed per batch: the RSD% of the raw peak areas also in each batch, without the zero values."`
+There are `r nrow(is0)` internal standards (IS) in the data, measured in `r ncol(is0)` injections.
+*RSD% (raw, all injections)* is the RSD% of the raw peak areas over all injections (QCs, blanks,
+calibration standards and study samples). The columns after it are the RSD% within each QC group
+and sample class (as in 3.2; – : a class with one injection), in the order QC groups, study samples,
+blanks, calibration levels. All RSD% include the zero values.
+`r if (BY_BATCH) "Processed per batch: *Global* has all batches pooled (and the RSD% of each batch), *Batches* one batch at a time (◀ ▶ or the dropdown)."`
 
 Click a row to show the IS in 3.2 and 3.5 (as in the app).
 
 ```{r}
-is_cols(is_tbl) |> mutate(Status = ifelse(is_tbl$failed, "Failed (removed)", "OK")) |>
-  dt(class = "display q-click",
-     callback = DT::JS("table.on('click', 'tbody tr', function () { var d = table.row(this).data(); if (d && window.qPickIS) qPickIS(d[0], this, false); });")) |>
-  DT::formatStyle("Status", target = "row", backgroundColor = DT::styleEqual("Failed (removed)", FAILED_BG))
+# 3.1: the columns of the IS, then the RSD% per QC group and sample class (`show$is_rsd_by_group()`,
+# as in 3.2), in the order QC groups, study samples, blanks, calibration levels by concentration
+rsd_by <- show$is_rsd_by_batch(is0, by_batch = BY_BATCH)
+cls_order <- local({
+  cd <- SumExp::col_df(is0)
+  conc <- util$spiked_conc_pts(is0)
+  d <- tibble(Class = as.character(cd$Class),
+              rank = match(dplyr::coalesce(as.character(cd$.ctrl_cat), ""), c("QC", "", "Blank", "CalCurve")),
+              conc = if (is.null(conc)) NA_real_ else suppressWarnings(as.numeric(conc))) |>
+    group_by(Class) |> summarise(rank = dplyr::first(rank), conc = dplyr::first(conc))
+  d$Class[order(d$rank, d$conc, d$Class)]
+})
+# The RSD% of each IS (rows, as `is_tbl`) per class; NA: a class with fewer than two injections
+class_cols <- function(r) {
+  g <- intersect(cls_order, rownames(r$rsd))
+  m <- r$rsd[g, is_tbl$feature_name, drop = FALSE]
+  m[r$n[g] < 2, ] <- NA
+  as_tibble(stats::setNames(lapply(g, function(x) round(unname(m[x, ]), 1)), g))
+}
+is_status <- ifelse(is_tbl$failed, "Failed (removed)", "OK")
+# The table: `n_lead` columns of the IS, then those of the classes ("–" for NA, sorted as empty)
+dt31 <- function(df, n_lead) {
+  dt(df, class = "display q-click",
+     callback = DT::JS("table.on('click', 'tbody tr', function () { var d = table.row(this).data(); if (d && window.qPickIS) qPickIS(d[0], this, false); });"),
+     opts = list(columnDefs = list(list(targets = seq(n_lead, ncol(df) - 1L),
+                                        render = DT::JS("function (d, type) { return d === null && type === 'display' ? '–' : d; }"))))) |>
+    DT::formatStyle("Status", target = "row", backgroundColor = DT::styleEqual("Failed (removed)", FAILED_BG))
+}
+glob31 <- is_cols(is_tbl) |> mutate(Status = is_status) |> relocate(`RSD% (raw, all injections)`, .after = last_col())
+# One batch: its zero values and RSD% (as the batch columns of the Global tab)
+batch31 <- function(b) {
+  x <- is0[["raw"]][, is_batch == b, drop = FALSE]
+  z <- proc$count_zeros_per_feature(x)
+  tibble(`Internal standard` = is_tbl$feature_name, `Avg RT [min]` = round(is_tbl$.rt, 2), `Avg m/z` = round(is_tbl$mz, 5),
+         `Zero values` = paste0(z, " / ", ncol(x), " (", round(100 * z / ncol(x), 1), "%)"), Status = is_status,
+         `RSD% (raw, all injections)` = round(unname(show$compute_rsd_per_feature(x)), 1))
+}
+```
+
+```{r}
+#| results: asis
+if (BY_BATCH) cat("::: {.panel-tabset}\n\n### Global\n\n")
+```
+
+```{r}
+dt31(bind_cols(glob31, class_cols(rsd_by$Global)), ncol(glob31))
+```
+
+```{r}
+#| results: asis
+if (BY_BATCH) cat("\n\n### Batches\n\n")
+```
+
+```{r}
+# One table per batch, one shown at a time by the batch viewer (◀ ▶ and the dropdown, as in 3.2;
+# the load script below)
+if (BY_BATCH) {
+  b31 <- unique(is_batch)
+  htmltools::tagList(
+    htmltools::div(class = "viewer", id = "is31b", `data-labels` = to_json(I(batch_label(b31))),
+      htmltools::div(class = "controls",
+        htmltools::tags$input(type = "search", class = "search", style = "display: none;"),
+        "Batch", htmltools::tags$button(type = "button", class = "prev", htmltools::HTML("&#9664;")),
+        htmltools::tags$select(class = "sel"),
+        htmltools::tags$button(type = "button", class = "next", htmltools::HTML("&#9654;")))),
+    lapply(seq_along(b31), function(i) {
+      d <- batch31(b31[i])
+      htmltools::div(class = "q-is31-batch", style = if (i > 1) "display: none;",
+                     dt31(bind_cols(d, class_cols(rsd_by[[b31[i]]])), ncol(d)))
+    })
+  )
+}
+```
+
+```{r}
+#| results: asis
+if (BY_BATCH) cat("\n\n:::\n\n")
 ```
 
 ## Raw RSD% [(3.2)]{.q-num}
@@ -748,7 +828,7 @@ Internal standards are not blank-filtered or blank-subtracted.
 #| results: asis
 # The table of the app (QuantaFigs.isRsdTable of app/www/quanta_figs.js) with its data: the IS
 # names and the RSD% per batch ("Global" and, processed per batch, each batch)
-rsd_data <- show$is_distribution_data(is0, failed = is_failed, rsd = show$is_rsd_by_batch(is0, by_batch = BY_BATCH))
+rsd_data <- show$is_distribution_data(is0, failed = is_failed, rsd = rsd_by)   # `rsd_by`: 3.1
 rsd_data$y <- NULL
 rsd_data$smp <- NULL
 rsd_batches <- names(rsd_data$rsd)
@@ -783,7 +863,7 @@ if (!any(is_failed)) note("No failed internal standards.") else
 
 An injection is an outlier when more than 20% of the IS deviate by more than 3 standard deviations from
 the IS mean (log scale; the mean and SD of the non-zero values`r if (isTRUE(tr[["outliers per batch"]])) ", within the batch of the injection"`)
-or are missing (zero) in it. `r if (OUT_REMOVED) "Outlier injections are removed before normalization." else "**Outlier removal is off:** the outliers below are only listed, NOT removed; they are in the data and the results, and marked in the exported tables (row \"IS outlier (not removed)\", injection name in red)."`
+or are missing (zero) in it. `r if (OUT_REMOVED) "Outlier injections are removed before normalization." else "**Outlier removal is off:** the outliers below are only listed, NOT removed; they are in the data and the results, and marked in the exported tables (row \"Outlier sample (N/Tot failed IS)\", injection name in red)."`
 The remaining zeros of the IS are then replaced, for the
 normalization only, by the mean of the IS in the same sample type (in all samples when it has no
 value in that type). Filter the columns (e.g. the injection type, group or batch) to narrow the list.
@@ -1023,7 +1103,7 @@ pca_group_text <- paste(
 ```{r}
 NO_TCOMP <- "No targeted compounds in this dataset."
 # RSD% per QC group (and per batch when processed per batch), after the blank filter and blank
-# subtraction, without zeros (process.R); data processed by older versions: before blank filtering
+# subtraction, zeros included (process.R); data processed by older versions: before blank filtering
 qc_long <- tr[["qc rsd per group"]]
 labs_m <- SumExp::name_labs(norm_all)
 names(labs_m) <- gsub(" .*", "", names(labs_m))   # First word only, as in the app
@@ -1072,7 +1152,7 @@ if (length(med) > 0) {
 }
 ```
 
-The QC RSD% of the targeted compounds under each method (the median over the QC groups`r if (BY_BATCH) "; processed per batch: the median over the QC groups of each batch, then the median over the batches"`), after the blank filter and blank subtraction, without zero values (as in the app). Each point is a compound (hover for its name); the lines are at 20% and 30%. The buttons copy or save the RSD% of each compound per method, QC group`r if (BY_BATCH) " and batch (*Global*: all batches pooled)"`, with *n* (the QC injections) and *Zeros* (the values left out).
+The QC RSD% of the targeted compounds under each method (the median over the QC groups`r if (BY_BATCH) "; processed per batch: the median over the QC groups of each batch, then the median over the batches"`), after the blank filter and blank subtraction, zero values included (as in the app). Each point is a compound (hover for its name); the lines are at 20% and 30%. The buttons copy or save the RSD% of each compound per method, QC group`r if (BY_BATCH) " and batch (*Global*: all batches pooled)"`, with *n* (the QC injections) and *Zeros* (the zero values among them).
 
 ```{r}
 if (!has_qc_rep) note(NO_QC) else if (is.null(rsd_df)) note(NO_TCOMP) else
@@ -1377,6 +1457,17 @@ window.addEventListener('load', function () {
     viewer('rsdv', RV.names.map(function (n, i) { return i; }), function (i) { return RV.names[i] + (RV.failed[i] ? '  (failed)' : ''); }, function (root) {
       var b = root.querySelector('.batch');
       QuantaFigs.isRsdTable(root.querySelector('.plot'), RV, +root.querySelector('.sel').value, b ? b.value : 'Global');
+    });
+  }
+
+  // ---- Internal standards (3.1), tab Batches: the table of one batch at a time ----
+  var B31 = document.getElementById('is31b');
+  if (B31) {
+    viewer('is31b', JSON.parse(B31.dataset.labels), function (t) { return t; }, function (root) {
+      var i = +root.querySelector('.sel').value;
+      root.parentNode.querySelectorAll('.q-is31-batch').forEach(function (d, k) { d.style.display = k === i ? '' : 'none'; });
+      // A widget hidden at load is drawn (and its columns sized) on the next resize of the window
+      window.dispatchEvent(new Event('resize'));
     });
   }
 

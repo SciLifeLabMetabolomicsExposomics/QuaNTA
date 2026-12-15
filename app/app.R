@@ -1058,7 +1058,7 @@ ui <-
                       div(class = "q-p5-summary",
                           div(class = "q-p5-sec-title", "What will be exported"),
                           uiOutput("export_summary_ui"),
-                          runScriptUI("export_data", label = "Export tables", download = TRUE),
+                          runScriptUI("export_data", label = "Generate tables", download = TRUE),
                           # The same parameters file as on page 2, with these export options in it
                           div(class = "q-export-params",
                               msdialInfoDownloadUI("data_info", label = "Download parameters (.yml)", where = "export"),
@@ -2030,8 +2030,7 @@ server <- function(input, output, session) {
       `Internal standard` = rd$feature_name,
       `Avg RT [min]` = round(rd$.rt, 2),
       `Avg m/z` = round(rd$mz, 5),
-      # Processed per batch: without the zero values
-      `RSD% (raw)` = show$compute_rsd_per_feature(raw[, cols, drop = FALSE], exclude_zero = length(qc_batches_r()) > 1),
+      `RSD% (raw, all injections)` = show$compute_rsd_per_feature(raw[, cols, drop = FALSE]),
       `Zero values` = ifelse(zeros == 0, "", zeros),
       check.names = FALSE
     )
@@ -2086,7 +2085,7 @@ server <- function(input, output, session) {
       )
     ) |>
       DT::formatRound(
-        columns = "RSD% (raw)",
+        columns = "RSD% (raw, all injections)",
         digits = 2
       ) |>
       DT::formatStyle(
@@ -2190,7 +2189,7 @@ server <- function(input, output, session) {
     } else {
       shiny::div(class = "q-note-line", shiny::tags$b(paste(outliers, "not removed")),
                  paste0(per_batch_txt, " (outlier removal is off): they are in the data and the results, and their ",
-                        "injection names are red in exported tables (row \"IS outlier (not removed)\")."))
+                        "injection names are red in exported tables (row \"Outlier sample (N/Tot failed IS)\")."))
     }
     # Number of outlying internal standard features per sample
     n_out_istd <- tr[["number of outlier internal std. per sample"]]
@@ -2636,7 +2635,7 @@ server <- function(input, output, session) {
   })
 
   # Figure 3.9: a violin per method of the QC RSD% of the targeted compounds, after the blank filter
-  # and blank subtraction, without zeros (prepared by process.R); processed per batch, the median
+  # and blank subtraction, zeros included (prepared by process.R); processed per batch, the median
   # over the QC groups of each batch, then over the batches
   output$rsd_violins <- plotly::renderPlotly({
     msg <- no_data_msg(to_report_r()) %||% qc_rsd_msg_r()

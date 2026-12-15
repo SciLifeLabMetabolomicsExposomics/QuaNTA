@@ -292,5 +292,7 @@ to_msdial <- function(feature_path, injection_path, out, feature_name = basename
                          concentration_file(out), sep = "\t", row.names = FALSE, quote = TRUE)
     }
   }
-  list(errors = character(), notes = notes)
+  # `columns`: the column of each injection in the feature table (the converted file has the feature
+  # information first), for the read log
+  list(errors = character(), notes = notes, columns = stats::setNames(match(inj_cols, names(feat)), inj_cols))
 }

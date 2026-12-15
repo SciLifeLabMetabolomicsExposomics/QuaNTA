@@ -93,21 +93,13 @@ rsd_perc <- function(x, na.rm = FALSE) {
   100 * stats::sd(x, na.rm = na.rm) / mean(x, na.rm = na.rm)
 }
 
-#' RSD% without the zero values (processed per batch); `NA` with fewer than two values above 0
-#' @export
-rsd_perc_no_zero <- function(x) {
-  x <- x[!is.na(x) & x > 0]
-  if (length(x) < 2) NA_real_ else 100 * stats::sd(x) / mean(x)
-}
-
-#' RSD% across all samples
+#' RSD% across all samples (zero values included)
 #'
 #' @param mat A numeric matrix
-#' @param exclude_zero Leave the zero values out (processed per batch)
 #' @returns A numeric vector of RSD% across the samples in columns
 #' @export
-compute_rsd_per_feature <- function(mat, exclude_zero = FALSE) {
-  apply(mat, 1, if (exclude_zero) rsd_perc_no_zero else rsd_perc) |>
+compute_rsd_per_feature <- function(mat) {
+  apply(mat, 1, rsd_perc) |>
     labelled::set_label_attribute("RSD%")
 }
 
@@ -876,10 +868,8 @@ is_distribution_data <- function(se, outlier = NULL, failed = NULL, rsd = NULL) 
       lapply(rsd, function(r) list(
         groups = I(rownames(r$rsd)), n = I(unname(as.integer(r$n))),
         v = lapply(seq_len(ncol(r$rsd)), \(j) I(.r6(r$rsd[, j]))),
-        # The zeros of each IS per group (`NULL` for data processed by older versions), and whether
-        # they are left out of the RSD% (then also of n)
-        z = if (!is.null(r$zeros)) lapply(seq_len(ncol(r$zeros)), \(j) I(unname(as.integer(r$zeros[, j])))),
-        nz = isTRUE(r$exclude_zero)
+        # The zeros of each IS per group (`NULL` for data processed by older versions)
+        z = if (!is.null(r$zeros)) lapply(seq_len(ncol(r$zeros)), \(j) I(unname(as.integer(r$zeros[, j]))))
       ))
     }
   )
@@ -946,7 +936,7 @@ page4_data <- function(lst, b, tr, m, class_colors, names_tbl, n_batches, qc = N
   rem <- page4_removed(tr, m)
   if (nrow(rem) == 0) return(NULL)
   tibble::tibble(
-    "Chemical Name" = rem$feature_name, "LOD" = "", "LLOQ" = "", "Highest cal. conc." = "", "ULOQ" = "", "R²" = "-",
+    "Chemical Name" = rem$feature_name, "LOD" = "", "LLOQ" = "", "Highest cal. conc." = "", "ULOQ" = "", "R²" = "-", "Model" = "",
     Notes = calib_notes_html(tibble::tibble(removed = rem$note)),
     is_global = FALSE, is_bad = FALSE, is_removed = TRUE
   )
@@ -972,6 +962,7 @@ page4_table_global <- function(gcal, tr, m) {
     "Highest cal. conc." = ifelse(valid, num(L$max_c_conc), ""),
     "ULOQ" = ifelse(valid, num(L$uloq), ""),
     "R²" = ifelse(valid & !is.na(L$r2 %||% NA_real_), sprintf("%.3f", L$r2 %||% NA_real_), "-"),   # "-": no R²
+    "Model" = ifelse(valid & !is.na(L$model %||% NA_character_), calib_model_label(L$model %||% NA_character_), ""),
     Notes = calib_notes_html(util$calib_notes(L, batch_view = FALSE)),
     is_global = FALSE, is_bad = !valid, is_removed = FALSE
   )
@@ -1065,6 +1056,9 @@ page4_table41 <- function(x, b, tr, m, names_tbl, n_batches) {
   # R² of the curve used, as in the chip of 4.5: the models are kept in the `row_df` of `concn`
   # (not of `calcurve`)
   limit_df$r2 <- if (is.null(rd_q$calcurve_model)) NA_real_ else .model_r2(rd_q$calcurve_model)
+  # The model of the curve used, as in the report's 4.1 (e.g. "Linear, weight 1/x")
+  limit_df$model <- if (is.null(rd_q$calcurve_model)) NA_character_ else
+    calib_model_label(vapply(rd_q$calcurve_model, \(m) if (is.list(m)) m$best_model_name %||% NA_character_ else NA_character_, ""))
   # Detected (signal at or above the LOD signal) / quantified (exported: a value at or above the
   # LLOQ) in any study sample of the batch
   study <- util$extract_ctrl_smpl_cat(concn, "")[limit_df$feature_id, ]
@@ -1093,14 +1087,15 @@ page4_table41 <- function(x, b, tr, m, names_tbl, n_batches) {
       max_c = ifelse(is.na(max_c), "", as.character(max_c)),
       # Empty for a quadratic curve without log calibration (no ULOQ)
       uloq = if ("uloq" %in% names(limit_df)) ifelse(is.na(uloq) | !has_proper_range, "", as.character(signif(uloq, 4))) else "",
-      r2 = ifelse(has_proper_range %in% TRUE & !is.na(r2), sprintf("%.3f", r2), "-")   # "-": no R²
+      r2 = ifelse(has_proper_range %in% TRUE & !is.na(r2), sprintf("%.3f", r2), "-"),   # "-": no R²
+      model = ifelse(has_proper_range %in% TRUE & !is.na(model), model, "")
     ) |>
     dplyr::left_join(names_tbl, by = "feature_id") |>
     dplyr::mutate(is_removed = FALSE) |>
     # No batch and calibration columns: the batch is chosen above, the note icons tell the curve
     dplyr::select("Chemical Name" = feature_name,
                   "LOD" = lod, "LLOQ" = min_c, "Highest cal. conc." = max_c, "ULOQ" = uloq, "R²" = r2,
-                  Notes, is_global, is_bad, is_removed)
+                  "Model" = model, Notes, is_global, is_bad, is_removed)
   # Targeted compounds removed before calibration (blank filter / QC RSD% filter): at the end
   as.data.frame(dplyr::bind_rows(show_df, .page4_removed_rows(tr, m)), check.names = FALSE)
 }
@@ -1973,7 +1968,6 @@ qc_rsd_batches <- function(long) {
 is_rsd_by_batch <- function(is_se, by_batch = FALSE) {
   b <- as.character(SumExp::col_df(is_se)$batch_id)
   by_batch <- by_batch && length(unique(b)) > 1
-  # The zero values always count (also processed per batch): only shown in table 3.2
   out <- list(Global = is_rsd_by_group(is_se))
   if (by_batch) {
     for (bb in unique(b)) out[[bb]] <- is_rsd_by_group(is_se[, b == bb])
@@ -1988,9 +1982,8 @@ is_rsd_by_batch <- function(is_se, by_batch = FALSE) {
 #' @returns A list of `rsd` (a matrix: groups in rows, internal standards (names) in columns; 2
 #'   decimals) and `n` (the number of samples of each group)
 #' @export
-is_rsd_by_group <- function(is_se, exclude_zero = FALSE) {
-  f <- if (exclude_zero) rsd_perc_no_zero else rsd_perc
-  rsd_rows <- function(se) apply(se[["raw"]], 1, \(.x) round(f(.x), 2))
+is_rsd_by_group <- function(is_se) {
+  rsd_rows <- function(se) apply(se[["raw"]], 1, \(.x) round(rsd_perc(.x), 2))
   qc_lst <- extract_qc_samples_to_list(is_se)
   m_rsd1 <- if (length(qc_lst) > 0) {
     m <- do.call(cbind, lapply(qc_lst, rsd_rows))   # A matrix even for a single value
@@ -2015,7 +2008,7 @@ is_rsd_by_group <- function(is_se, exclude_zero = FALSE) {
   z2 <- do.call(cbind, lapply(colnames(m_rsd2), function(cls) zero_rows(se[, SumExp::col_df(se)$Class == cls])))
   zeros <- t(cbind(z1, z2))
   dimnames(zeros) <- list(names(n), SumExp::row_df(is_se)$feature_name)
-  list(rsd = t(cbind.data.frame(m_rsd1, m_rsd2)), n = n, zeros = zeros, exclude_zero = exclude_zero)
+  list(rsd = t(cbind.data.frame(m_rsd1, m_rsd2)), n = n, zeros = zeros)
 }
 
 #' RSD% of the volumetric internal standards (vIS) within groups of samples

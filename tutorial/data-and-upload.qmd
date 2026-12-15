@@ -93,9 +93,9 @@ The **`Comment`** column tells QuaNTA what each feature is:
 | Comment | Meaning |
 |---|---|
 | `Quant` | a targeted compound, quantified with a calibration curve |
-| `Quant\<class>` | a targeted compound with a compound class after the backslash, e.g. `Quant\ATZ` (exported as the column *Compound class*) |
+| `Quant\<group>` | a targeted compound with a compound group after the backslash, e.g. `Quant\ATZ` (exported as the column *Compound group*) |
 | `IS` | an isotope-labelled internal standard |
-| `IS\<class>` | an internal standard with a compound class, e.g. `IS\ATZ` |
+| `IS\<group>` | an internal standard with a compound group, e.g. `IS\ATZ` |
 | `vIS` | the volumetric internal standard (added to check and correct the volume) |
 | `R` | removed from the data when it is read |
 | empty or anything else | a non-targeted feature |
@@ -185,7 +185,7 @@ read like an MS-DIAL file, with the same checks.
 | a class used both for QCs and for study samples | both |
 | a `Concentration` that is not a number of 0 or more, or given for an injection that is not a `Standard` | Agnostic |
 | an injection of the injection table without a column in the feature table, or named like a feature column | Agnostic |
-| no internal standard (`Comment` `IS` or `IS\<class>`) | both |
+| no internal standard (`Comment` `IS` or `IS\<group>`) | both |
 | an internal standard or targeted compound without a `Metabolite name` | both |
 | an internal standard name used twice (also volumetric ones) | both |
 | an empty or non-numeric retention time or m/z | both |
@@ -221,7 +221,7 @@ The initial page has 3 sections: Input and metadata, reading and processing data
 1. If the user has previously saved a parameters file it contains metadata, processing settings and which dataset was uploaded at the time of saving it as well as export preferences.
 2. Without previous parameters saved, fill in metadata (optional), choose a `.txt`, `.csv`, `.tsv` or `.xlsx` file, or a `.zip` or `.gz` (containing one of them) by clicking "Browse" in lower left corner (the link **Download a template** under it downloads a template of the file). For software agnostic format, choose **Other tools** and upload the feature table and the injection table ([Other software tools](#other-software-tools)).
 3. Choose whether to process batch-wise or globally and read file by clicking "Read data file". Global here means combining all batches present in the dataset into one large dataset and disregarding batches.<br> Page 2 (*Data overview*) is now viewable.
-   When the internal standards have groups (`IS\<class>`), a popup opens: choose which groups and
+   When the internal standards have compound groups (`IS\<group>`), a popup opens: choose which groups and
    IS the *Closest RT* normalization may also use for features outside their group (all ticked at
    first; later with **Select groups** in the processing settings).
 

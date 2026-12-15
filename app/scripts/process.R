@@ -476,13 +476,13 @@ cat("Internal standards check done (N = ", sum(is_failed), " failed have been re
   to_report[["number of internal std. for outliers"]] <- n_internal_std
 
   if (!isTRUE(params$rm_outlier)) {
-    # Kept: marked in the exported tables ("IS outlier" row, coloured injection name)
+    # Kept: marked in the exported tables (row "Outlier sample (N/Tot failed IS)", red columns)
     log_event("Outlier samples", "sample", names(is_outlier)[is_outlier], "Flagged, not removed",
               sprintf("%d of %d IS beyond 3 SD (log scale) or missing; the limit is 20%%. Not removed (option off)",
                       n_out[is_outlier], n_internal_std), "fallback")
     SumExp::col_df(proc_sumexp)[["is_outlier_flag"]] <- ifelse(
       is_outlier[colnames(proc_sumexp)] %in% TRUE,
-      sprintf("Yes (%d of %d IS)", as.integer(n_out[colnames(proc_sumexp)]), n_internal_std), "")
+      sprintf("Outlier sample (%d/%d failed IS)", as.integer(n_out[colnames(proc_sumexp)]), n_internal_std), "")
     cat("Outlier samples (N = ", sum(is_outlier), ") found but not removed (option off).\n", sep = "")
   } else {
   log_event("Outlier samples", "sample", names(is_outlier)[is_outlier], "Removed",
@@ -819,7 +819,7 @@ for (mat_id in to_blk_subt) {
   )
   invisible(gc(FALSE))
 
-  ## QC RSD% of the targeted compounds within each QC group, without zeros (app 3.9 and 3.10, the
+  ## QC RSD% of the targeted compounds within each QC group, zeros included (app 3.9 and 3.10, the
   ## internal report): after the blank filter and blank subtraction, all batches pooled and, when
   ## processed per batch, per batch
   qc_cols <- util$ctrl_smpl_cat(se) %in% "QC"

@@ -70,14 +70,14 @@ closestRtServer <- function(input, session, data_info, raw_se, read_done, errors
     body <- if (is.null(se)) {
       shiny::p("Read the data file first.")
     } else if (length(groups) == 0) {
-      shiny::p("The data has no IS groups (Comment", shiny::tags$code("IS\\<group>"), "): all IS are used.")
+      shiny::p("The data has no compound groups (Comment", shiny::tags$code("IS\\<group>"), "): all IS are used.")
     } else {
       single_is <- unlist(single, use.names = FALSE)
       shiny::tagList(
-        shiny::p("The IS of a group (Comment", shiny::tags$code("IS\\<group>"), ") are used for the compounds",
-                 "of the group (", shiny::tags$code("Quant\\<group>"), "). Ticked: also used for Closest RT",
-                 "normalization of the other features. Unticked groups and IS are not used for them at all,",
-                 "also not when their name matches a compound outside the group."),
+        shiny::p("The IS of a compound group (Comment", shiny::tags$code("IS\\<group>"), ") are used for the compounds",
+                 "of the compound group (", shiny::tags$code("Quant\\<group>"), "). Ticked: also used for Closest RT",
+                 "normalization of the other features (by RT only: names match only within a compound group).",
+                 "Unticked groups and IS are not used for them at all."),
         lapply(seq_along(multi), function(i) {
           nm <- multi[[i]]
           row(shiny::checkboxInput(paste0("crt_g_", i), NULL, value = !(names(multi)[i] %in% ex_g)),
@@ -100,7 +100,7 @@ closestRtServer <- function(input, session, data_info, raw_se, read_done, errors
       )
     }
     shiny::showModal(shiny::modalDialog(
-      title = "Closest RT normalization: IS groups",
+      title = "Closest RT normalization: compound groups",
       body, size = "m", easyClose = FALSE,
       footer = shiny::tagList(
         shiny::modalButton(if (length(groups) == 0) "OK" else "Cancel"),

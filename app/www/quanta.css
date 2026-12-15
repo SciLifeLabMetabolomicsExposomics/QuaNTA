@@ -372,6 +372,8 @@ table.dataTable th.q-col-wrap { white-space: normal; }
 /* The template download under a file upload (R/msdialInfo.R): a small text link */
 .q-template-link { display: inline-block; margin-top: 3px; font-size: .85rem; }
 .q-template-link .fa { margin-right: 4px; }
+/* The search box of table 4.1 on the left, where it is seen (DataTables puts it on the right) */
+#tb_4_2 div.dataTables_filter { float: left; text-align: left; }
 .btn-quanta-wide, #read_msdial-run_button, #proc-run_button { width: 100%; margin: 4px 0 8px; }
 .btn-sm-quanta { font-size: .88rem !important; padding: 5px 12px !important; }
 .btn:disabled, .btn.disabled, .btn:disabled:hover, .btn.disabled:hover {

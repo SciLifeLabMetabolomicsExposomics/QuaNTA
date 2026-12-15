@@ -22,8 +22,9 @@ runScriptUI <- function(uiId, label, download=FALSE) {
     if (download) shiny::div(style = "margin-top: 8px;", run_progress_ui(ns("progress_bar"))) else
       shiny::verbatimTextOutput(ns("script_output"), placeholder = TRUE),
     shiny::br(),
+    # Greyed out until tables have been generated (`runScriptServer2()`)
     if(download){
-      shiny::downloadButton(ns("download_tables"), "Download exported tables (.zip)")
+      shinyjs::disabled(shiny::downloadButton(ns("download_tables"), "Download tables (.zip)"))
     }
   )
 }
@@ -298,9 +299,14 @@ runScriptServer <- function(serverId, script_path, what, param_ids = NULL, data_
 runScriptServer2 <- function(serverId, script_path, what, param_ids = NULL, data_info, ws,
                              norm_methods, layout_args) {
   exported <- NULL   # The methods of the latest export (in the zip file name)
+  # The tables of the latest export (also their CSV copies):
+  # "(base name).(method).(norm|norm_blk|conc|history)(.(sheet)).(xlsx|csv)"
+  pattern <- "\\.(norm|norm_blk|conc|history)(\\.[^.]+)?\\.(xlsx|csv)$"
+  generated <- shiny::reactiveVal(FALSE)   # Tables to download: the download button is enabled
   extra_args <- function() {
     m <- shiny::isolate(norm_methods())
     exported <<- m
+    generated(FALSE)   # The earlier tables are deleted below
     # A new export replaces the earlier one (also its methods and options): the session's
     # private tables folder is emptied first, so that the zip has the latest tables only
     unlink(list.files(ws$tables, full.names = TRUE), recursive = TRUE)
@@ -310,16 +316,16 @@ runScriptServer2 <- function(serverId, script_path, what, param_ids = NULL, data
 
   # Second module server with the same ID: the outputs share the namespace of the UI
   shiny::moduleServer(serverId, function(input, output, session) {
+    shiny::observeEvent(done_at(), {
+      generated(isTRUE(attr(done_at(), "ok")) && length(list.files(ws$tables, pattern = pattern)) > 0)
+    })
+    shiny::observe(shinyjs::toggleState("download_tables", condition = generated()))
     output$download_tables <- shiny::downloadHandler(
       filename = function() {
         paste0("QuaNTA_tables_", paste(sub("_norm$", "", exported), collapse = "_"), "_",
                format_client_time(session, "%Y%m%d_%H%M%S"), ".zip")
       },
       content = function(file) {
-        # The tables of the latest export:
-        # "(base name).(method).(norm|norm_blk|conc|history).xlsx" and their CSV copies
-        # "(base name).(method).(norm|norm_blk|conc|history).(sheet).csv"
-        pattern <- "\\.(norm|norm_blk|conc|history)(\\.[^.]+)?\\.(xlsx|csv)$"
         files <- list.files(ws$tables, pattern = pattern, full.names = TRUE)
         if (length(files) == 0) stop("No exported tables yet. Run the export first.")
         ext <- tolower(tools::file_ext(files))

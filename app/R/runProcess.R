@@ -75,8 +75,8 @@ runProcessUI <- function(uiId) {
         # A label as those of the other options (e.g. "Weighting method"), the button below it
         shiny::tags$label(
           class = "control-label", `for` = ns("crt_groups"),
-          label_tip("Internal standard (IS) classes",
-                    paste("For data with IS groups (Comment IS\\<group>): choose which groups and IS are also",
+          label_tip("Internal standard (IS) compound groups",
+                    paste("For data with compound groups (Comment IS\\<group>): choose which groups and IS are also",
                           "used for Closest RT normalization of the features outside their group."))
         ),
         shiny::div(shiny::actionButton(ns("crt_groups"), "Select groups", icon = shiny::icon("layer-group"),
@@ -539,7 +539,8 @@ runProcessServer <- function(serverId, data_info, ws, clear = NULL, data_caps = 
         shown <- utils::head(mv, 10)
         msgs <- c(msgs, list(shiny::tags$li(paste0(
           sum(mv$n), " value(s) in the file are empty or not numbers, in ", nrow(mv), " feature(s): ",
-          paste0(shown$feature, " (", shown$n, ")", collapse = ", "), if (nrow(mv) > 10) ", ...", ". ",
+          paste0(shown$feature, " (", shown$n, ")", if (!is.null(shown$cols)) paste0(" ", shown$cols), collapse = ", "),
+          if (nrow(mv) > 10) ", ...", ". ",
           "They were read as 0 (not detected). A data export has a number in every cell, so the file ",
           "may have been edited; please check it."))))
       }

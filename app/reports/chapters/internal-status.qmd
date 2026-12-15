@@ -48,7 +48,7 @@ status_bars(grp_n, height = 200 + 38 * length(unique(grp_n$y)))
 
 ### Per compound
 
-Compounds in rows, split by their quant group (Comment `Quant\<group>`): first *Other* (no group,
+Compounds in rows, split by their compound group (Comment `Quant\<group>`): first *Other* (no group,
 or a group with a single IS), then each group with two or more IS; within each part sorted by the
 share of *Valid*. The buttons copy or save the shares as a table (one row per compound).
 

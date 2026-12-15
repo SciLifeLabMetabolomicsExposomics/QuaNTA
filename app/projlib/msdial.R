@@ -505,10 +505,11 @@ fetch_numeric_matrix <- function(msdial_file, indices, skip = 4L) {
     s_rows <- s_rows |>
       dplyr::mutate("Calibration" = SumExp::col_df(sumexp)[["calibration"]])
   }
-  # Outlier injections kept (outlier removal off): "Yes (7 of 30 IS)", empty otherwise
+  # Outlier injections kept (outlier removal off; the flag exists only then): "Outlier sample (7/30
+  # failed IS)", empty otherwise
   flag <- SumExp::col_df(sumexp)[["is_outlier_flag"]]
   if (!is.null(flag) && any(nzchar(flag))) {
-    s_rows <- s_rows |> dplyr::mutate("IS outlier (not removed)" = flag)
+    s_rows <- s_rows |> dplyr::mutate("Outlier sample (N/Tot failed IS)" = flag)
   }
   return(t(s_rows))  # Horizontal table
 }
@@ -516,14 +517,15 @@ fetch_numeric_matrix <- function(msdial_file, indices, skip = 4L) {
 #' The names of the injections flagged as outliers but not removed: red bold text
 .outlier_style <- function() openxlsx::createStyle(fontColour = "#C00000", textDecoration = "bold")
 
-#' Colour the names of the outlier injections kept (outlier removal off) in the header row
+#' Colour the outlier injections kept (outlier removal off): their name in the header row and all
+#' their sample information rows above it
 #' @param header_row The row of the sample names
 #' @param first_col The column of the first sample
 .mark_outlier_columns <- function(wb, sheet, sumexp, header_row, first_col) {
   flag <- SumExp::col_df(sumexp)[["is_outlier_flag"]]
   j <- which(!is.na(flag) & nzchar(flag))
   if (length(j) > 0) {
-    openxlsx::addStyle(wb, sheet, .outlier_style(), rows = header_row, cols = first_col - 1L + j,
+    openxlsx::addStyle(wb, sheet, .outlier_style(), rows = seq_len(header_row), cols = first_col - 1L + j,
                        gridExpand = TRUE, stack = TRUE)
   }
   invisible(wb)
@@ -819,9 +821,9 @@ export_data_with_feature_table_xlsx <- function(sumexp_lst,
     }
     feat_tbl <- dplyr::inner_join(org_feature_table, se_df, by = c("Alignment ID", "Metabolite name"))
     stopifnot(identical(feat_tbl$`Alignment ID`, as.vector(se_df$`Alignment ID`))) # as.vector() for rm label
-    # The class (quant group) of each quantified compound, after its name
-    feat_tbl[["Compound class"]] <- compound_class(rd$.std_type)
-    dplyr::relocate(feat_tbl, "Compound class", .after = "Metabolite name")
+    # The compound group of each quantified compound, after its name
+    feat_tbl[["Compound group"]] <- compound_class(rd$.std_type)
+    dplyr::relocate(feat_tbl, "Compound group", .after = "Metabolite name")
   }
 
   # The number of batches of the data (one SumExp with all batches, or one per batch)
@@ -915,7 +917,7 @@ export_data_with_feature_table_xlsx <- function(sumexp_lst,
   }
 }
 
-#' The class of quantified compounds: their quant group (Comment `Quant\<group>`, e.g. "PFAS"),
+#' The compound group of quantified compounds (Comment `Quant\<group>`, e.g. "PFAS"),
 #' empty for all other features
 #'
 #' @param std_type The `.std_type` of the features (the Comment column)
@@ -1137,7 +1139,7 @@ measured_conc <- function(sumexp) {
     dplyr::select(
       "Alignment ID" = alignment_id,
       "Chemical" = chem_name,
-      "Compound class" = comp_class,
+      "Compound group" = comp_class,
       "Average Mz" = mz,
       "Average Rt(min)" = .rt,
       "DF%" = perc_detf,
@@ -1192,7 +1194,7 @@ measured_conc <- function(sumexp) {
     dplyr::select(
       "Alignment ID" = alignment_id,
       "Chemical" = chem_name,
-      "Compound class" = comp_class,
+      "Compound group" = comp_class,
       "Average Mz" = mz,
       "Average Rt(min)" = .rt,
       "DF%" = perc_detf,
@@ -1209,9 +1211,9 @@ measured_conc <- function(sumexp) {
       "Model" = best_model,
       "Equation" = eqn,
       "N of points" = n_conc,
-      "Slope" = slope,   # A number here; made a text (and moved to the end) by `.append_slope()`
+      "Slope" = slope,   # A number here; made a text (and moved after "Equation") by `.append_slope()`
     )
-  # ULOQ (empty for a quadratic curve without log calibration; none for older processed data)
+  # ULOQ ("N/A (quadratic)" for a quadratic curve, by `.append_slope()`; none for older processed data)
   if ("uloq" %in% names(tbl)) out <- dplyr::mutate(out, ULOQ = round(tbl$uloq, .max_decimals), .after = "LLOQ")
   if ("src_calcurve" %in% names(tbl)) {   # Calibration curve used: "Batch", "Global" or none
     out[["Calibration"]] <- dplyr::coalesce(tbl$src_calcurve, "None")
@@ -1246,23 +1248,19 @@ measured_conc <- function(sumexp) {
   Reduce(cbind, sumexp_lst)
 }
 
-#' Make the column "Slope" a text for reading, as the last column: the slope of a linear curve; a
-#' quadratic curve has no single slope, so instead "Capped upper conc: <the concentration of its
-#' peak>" (see `proc$quadratic_cap()`), or "No cap" when it bends up
+#' Make the column "Slope" a text for reading, right of "Equation": the slope of a linear curve;
+#' "N/A (quadratic)" for a quadratic curve, which has no single slope (and no ULOQ: the same in
+#' "ULOQ"). "Notes" becomes the last column.
 #'
-#' @param chem_col The chemical table (`Slope`, numeric, and `Model`), one row per chemical
-#' @param cap The `conc_cap` of the chemicals (`NULL`: not known, data processed by older versions)
-.append_slope <- function(chem_col, cap = NULL) {
-  if (is.null(cap)) cap <- rep(NA_real_, nrow(chem_col))
-  slope <- chem_col$Slope
-  chem_col$Slope <- NULL
+#' @param chem_col The chemical table (`Slope`, numeric, `Model`, `Equation`, `Notes` and maybe
+#'   `ULOQ`), one row per chemical
+.append_slope <- function(chem_col) {
   quad <- grepl("quadratic", chem_col$Model)
-  chem_col$Slope <- dplyr::case_when(
-    quad & is.finite(cap) ~ paste0("Capped upper conc: ", round(cap, .max_decimals)),
-    quad ~ "No cap",
-    TRUE ~ as.character(round(slope, .max_decimals))
-  )
-  chem_col
+  chem_col$Slope <- ifelse(quad, "N/A (quadratic)", as.character(round(chem_col$Slope, .max_decimals)))
+  if ("ULOQ" %in% names(chem_col)) chem_col$ULOQ <- ifelse(quad, "N/A (quadratic)", as.character(chem_col$ULOQ))
+  chem_col |>
+    dplyr::relocate("Slope", .after = "Equation") |>
+    dplyr::relocate(dplyr::any_of("Notes"), .after = dplyr::last_col())
 }
 
 #' Values replaced after calibration by the LOD/LLOQ rules: colour (as in the reports) and meaning
@@ -1281,8 +1279,8 @@ measured_conc <- function(sumexp) {
   Inf,   "#9E9E9E", NA,     "Above the highest calibration level of the curve (and its ULOQ, if any): extrapolated (not replaced)",
                             "Above the highest calibration level of the curve (and its ULOQ, if any): extrapolated (not replaced)",
   # A quadratic curve that bends down: at or above its peak (code `.capped`)
-  -3,    "#D9CFBF", NA,     "Capped: the signal is at or above the peak of the quadratic curve, so the concentration is that of the peak (\"Capped upper conc\" in the Slope column); the real concentration is higher",
-                            "Capped: the signal is at or above the peak of the quadratic curve, so the concentration is that of the peak (\"Capped upper conc\" in the Slope column); the real concentration is higher",
+  -3,    "#D9CFBF", NA,     "Capped: the signal is at or above the peak of the quadratic curve, so the concentration is that of the peak; the real concentration is higher",
+                            "Capped: the signal is at or above the peak of the quadratic curve, so the concentration is that of the peak; the real concentration is higher",
 )
 .extrapolated <- Inf
 .above_linear <- -1
@@ -1399,8 +1397,8 @@ measured_conc <- function(sumexp) {
     },
     paste0("Concentrations and peak areas have at most ", .max_decimals, " decimals, retention times ",
            .rt_decimals, " and m/z values ", .mz_decimals, "."),
-    paste("Injection names in red (when outlier removal was off): injections found to be outliers by the",
-          "internal standards but not removed; the row \"IS outlier (not removed)\" gives the number of outlying IS.")
+    paste("Injection names and their information above them in red (when outlier removal was off): injections found to be outliers by the",
+          "internal standards but not removed; the row \"Outlier sample (N/Tot failed IS)\" gives the number of failed IS of the total.")
   )
   openxlsx::writeData(wb, "Legend", data.frame(Notes = notes), startRow = nrow(legend) + 3L)
   openxlsx::setColWidths(wb, "Legend", cols = 1:2, widths = c(10, 100))
@@ -1477,7 +1475,7 @@ measured_conc <- function(sumexp) {
 
   # Prepare the chemical summary table per batch
   chem_col <- .per_batch_summary_chemical_table(se, is_closest_norm) |>
-    .append_slope(SumExp::row_df(se)$conc_cap)
+    .append_slope()
   if ("Calibration" %in% names(chem_col)) {
     chem_col[["Calibration"]] <- util$calibration_label(chem_col[["Calibration"]], n_batches)
   }
