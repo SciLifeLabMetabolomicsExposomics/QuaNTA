@@ -436,7 +436,7 @@ fetch_numeric_matrix <- function(msdial_file, indices, skip = 4L) {
 #' Decimals of retention times and m/z values in the exported tables, by column name
 .rt_columns <- c("Average Rt(min)", "Target IS (Rt)")
 .rt_decimals <- 2L
-.mz_columns <- "Average Mz"
+.mz_columns <- c("Average Mz", "Quant mass")   # "Quant mass": MS-DIAL's GC-MS export
 .mz_decimals <- 5L
 
 #' Round the retention times and m/z values of a table (columns named as in MS-DIAL files)
@@ -947,7 +947,7 @@ tbl_chemical_summary <- function(sumexp) {
   chemicals <- SumExp::row_df(sumexp) |>
     tibble::as_tibble(rownames = "chem_id") |>
     dplyr::rename(chem_name = "feature_name")
-  # Measured values at or above the LLOQ, for the min/median/mean/max (the DF% and Q% counts:
+  # Measured values at or above the LLOQ, for the min/median/mean/max (the DF% and QF% counts:
   # `detection_counts()`)
   mat_ge_lloq <- measured_conc(sumexp)
 
@@ -989,7 +989,6 @@ tbl_chemical_summary <- function(sumexp) {
         model_r2 = NA_real_,
         n_conc = NA_integer_,
         eqn = NA_character_,
-        slope = NA_real_,
       )
     } else {
       tibble::tibble(
@@ -997,8 +996,6 @@ tbl_chemical_summary <- function(sumexp) {
         model_r2 = m$R2s[[m$best_model_name]],
         n_conc = m$n_conc,
         eqn = get_equation(m),
-        # A linear curve: its slope, unrounded (a quadratic one has none)
-        slope = if (grepl("^linear", m$best_model_name)) environment(m$best_model)$b1 else NA_real_,
       )
     }
     stopifnot(nrow(out) == 1)
@@ -1014,7 +1011,7 @@ tbl_chemical_summary <- function(sumexp) {
 }
 
 #' The numbers of study samples in which each chemical is detected and quantified, for the DF% and
-#' Q% (the summary sheet of the export, table 4.2 of the app and the internal report)
+#' QF% (the summary sheet of the export, table 4.2 of the app and the internal report)
 #'
 #' Of the study samples that are not outliers (by the IS; removed outliers are not in the data),
 #' all of them counted (`n_samples`).
@@ -1211,9 +1208,8 @@ measured_conc <- function(sumexp) {
       "Model" = best_model,
       "Equation" = eqn,
       "N of points" = n_conc,
-      "Slope" = slope,   # A number here; made a text (and moved after "Equation") by `.append_slope()`
     )
-  # ULOQ ("N/A (quadratic)" for a quadratic curve, by `.append_slope()`; none for older processed data)
+  # ULOQ ("N/A (quadratic)" for a quadratic curve, by `.finish_chem_cols()`; none for older processed data)
   if ("uloq" %in% names(tbl)) out <- dplyr::mutate(out, ULOQ = round(tbl$uloq, .max_decimals), .after = "LLOQ")
   if ("src_calcurve" %in% names(tbl)) {   # Calibration curve used: "Batch", "Global" or none
     out[["Calibration"]] <- dplyr::coalesce(tbl$src_calcurve, "None")
@@ -1248,19 +1244,14 @@ measured_conc <- function(sumexp) {
   Reduce(cbind, sumexp_lst)
 }
 
-#' Make the column "Slope" a text for reading, right of "Equation": the slope of a linear curve;
-#' "N/A (quadratic)" for a quadratic curve, which has no single slope (and no ULOQ: the same in
-#' "ULOQ"). "Notes" becomes the last column.
+#' "ULOQ" as text: "N/A (quadratic)" for a quadratic curve, which has no ULOQ. "Notes" becomes the
+#' last column.
 #'
-#' @param chem_col The chemical table (`Slope`, numeric, `Model`, `Equation`, `Notes` and maybe
-#'   `ULOQ`), one row per chemical
-.append_slope <- function(chem_col) {
+#' @param chem_col The chemical table (`Model`, `Notes` and maybe `ULOQ`), one row per chemical
+.finish_chem_cols <- function(chem_col) {
   quad <- grepl("quadratic", chem_col$Model)
-  chem_col$Slope <- ifelse(quad, "N/A (quadratic)", as.character(round(chem_col$Slope, .max_decimals)))
   if ("ULOQ" %in% names(chem_col)) chem_col$ULOQ <- ifelse(quad, "N/A (quadratic)", as.character(chem_col$ULOQ))
-  chem_col |>
-    dplyr::relocate("Slope", .after = "Equation") |>
-    dplyr::relocate(dplyr::any_of("Notes"), .after = dplyr::last_col())
+  dplyr::relocate(chem_col, dplyr::any_of("Notes"), .after = dplyr::last_col())
 }
 
 #' Values replaced after calibration by the LOD/LLOQ rules: colour (as in the reports) and meaning
@@ -1475,7 +1466,7 @@ measured_conc <- function(sumexp) {
 
   # Prepare the chemical summary table per batch
   chem_col <- .per_batch_summary_chemical_table(se, is_closest_norm) |>
-    .append_slope()
+    .finish_chem_cols()
   if ("Calibration" %in% names(chem_col)) {
     chem_col[["Calibration"]] <- util$calibration_label(chem_col[["Calibration"]], n_batches)
   }

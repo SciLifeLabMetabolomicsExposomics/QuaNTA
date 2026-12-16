@@ -11,7 +11,7 @@ raw <- tut$raw
 tr <- tut$to_report
 norm_se <- tr[["normalized"]]
 # best <- tr[["best normalization"]]
-best <- "loess_norm"   # The app's default method ("best normalization" is not used for now)
+best <- "closest_norm"   # The app's default method ("best normalization" is not used for now)
 names_tbl <- SumExp::row_df(raw) |> tibble::rownames_to_column("feature_id") |> dplyr::select(feature_id, feature_name)
 ```
 

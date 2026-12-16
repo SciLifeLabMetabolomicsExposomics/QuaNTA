@@ -7,7 +7,7 @@ title: "Reports and exported tables (page 5)"
 source("_prepare.R")
 tr <- tut$to_report
 # best <- tr[["best normalization"]]
-best <- "loess_norm"   # The app's default method ("best normalization" is not used for now)
+best <- "closest_norm"   # The app's default method ("best normalization" is not used for now)
 conc_file <- grep("\\.conc\\.xlsx$", tut$table_files, value = TRUE)[1]
 ```
 
@@ -142,7 +142,7 @@ tut_table(utils::head(body[!is.na(body$Chemical), ], 25), height = "380px")
   processing history (*No LLOQ to impute with*).
 - **Coloured cells** in the sample columns are values that were replaced, are above the ULOQ, or
   are capped at the peak of a quadratic curve (their value is the concentration of the peak; the
-  Slope column says "N/A (quadratic)" for quadratic curves); the last sheet, *Legend*, explains the
+  ULOQ column says "N/A (quadratic)" for quadratic curves); the last sheet, *Legend*, explains the
   colours:
 
 ```{r}

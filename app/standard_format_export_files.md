@@ -98,9 +98,6 @@ of the curve (extrapolated, also for quadratic curves), and beige-grey for value
 quadratic curve that bends down (the signal is at or above the peak, so the concentration is that of the
 peak; the real one is higher). The last sheet, `Legend`, explains the colours.
 
-`Slope` (text, for reading; right of `Equation`): the slope of a linear curve; "N/A (quadratic)" for a
-quadratic curve, which has no single slope.
-
 The chemical columns of each batch sheet end with `Notes`: the notes on each calibration curve in full
 (e.g. why a curve is not valid, a batch using the global curve, the levels above the ULOQ); the
 app and the reports show them as icons.
@@ -133,8 +130,7 @@ The feature information column section (1st section) includes additional columns
 `Equation`,
 `N of points`,
 `Target IS`,
-`Target IS (Rt)`,
-`Slope`
+`Target IS (Rt)`
 
 ### Multi batch mode
 

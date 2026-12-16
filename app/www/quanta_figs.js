@@ -333,7 +333,7 @@
     return { v: out, noValue: noValue };
   }
   // 4.6: the detection frequency (DF%: not "n.d.", i.e. a signal at or above the LOD signal) and
-  // the quantification frequency (Q%: measured values, not replaced by the LOD/LLOQ rules) of a
+  // the quantification frequency (QF%: measured values, not replaced by the LOD/LLOQ rules) of a
   // compound in the samples of a part, as in the exported summary
   function rateNote(d, part, id) {
     var e = part.c[id];
@@ -346,7 +346,7 @@
       if (kind === "Measured" || /^Capped/.test(kind)) q++;
     });
     var pct = function (k) { return (100 * k / e.y.length).toFixed(1) + "%"; };
-    return "DF " + pct(det) + " · Q " + pct(q);
+    return "DF " + pct(det) + " · QF " + pct(q);
   }
   function noValueNote(nv) {
     if (nv.zero) return "Not shown: " + nv.zero + " QC" + (nv.zero > 1 ? "s" : "") + " with a signal of 0 (at most the blank)";

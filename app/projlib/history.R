@@ -254,7 +254,7 @@ settings_table <- function(tr, mat_id) {
       as.character(max(3L, suppressWarnings(as.integer(p$min_cal_points)), na.rm = TRUE)) else "–",
     "LOD/LLOQ method" = val(p$llox_method),
     "Use RSD 20% precision threshold for LLOQ" = yn(p$use_rsd20),
-    "Impute values below LOD/LOQ" = if (isFALSE(p$impute_llox)) "No (reported as n.d. / n.q.)" else
+    "Impute values below LOD/LLOQ" = if (isFALSE(p$impute_llox)) "No (reported as n.d. / n.q.)" else
       "Yes (LLOQ/4, LLOQ/2)",
     "Log scale calibration curve fitting" = yn(p$log_calibration),
     "Weighting method" = val(p$weight),

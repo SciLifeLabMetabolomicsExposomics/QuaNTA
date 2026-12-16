@@ -8,7 +8,7 @@ source("_prepare.R")
 box::use(show = projlib/show, util = projlib/msdial_utils)
 tr <- tut$to_report
 # mat_id <- util$mat_id_of_blank_subtracted(tr[["best normalization"]])
-mat_id <- util$mat_id_of_blank_subtracted("loess_norm")   # The app's default ("best" not used for now)
+mat_id <- util$mat_id_of_blank_subtracted("closest_norm")   # The app's default ("best" not used for now)
 lst <- tut$proc[[mat_id]]
 batch <- lst[[1]]
 rd <- SumExp::row_df(batch$concn)
@@ -44,7 +44,7 @@ A box per class (QCs, study groups, blanks) with the samples as points. By defau
 option *Replace values below the LOD/LLOQ* unticked), values below the LOD and the LLOQ have no
 number: they are reported as *n.d.* (not detected) and *n.q.* (not quantified) and left out of the
 plots and statistics. The line under the title gives the **DF%** (detected: at or above the LOD) and
-the **Q%** (measured: at or above the LLOQ) of the samples. Use the **Linear / Log** buttons for the
+the **QF%** (measured: at or above the LLOQ) of the samples. Use the **Linear / Log** buttons for the
 scale.
 
 With the option ticked, the colour of a point tells whether its value was **measured** or
@@ -63,7 +63,7 @@ Without replacing, the blue (*Set to LLOQ*) and beige-grey (*Capped*) points are
 **How to read it**
 
 - **Differences between the study groups** are what you are after; the QCs should be tight.
-- **A low Q%**, or many replaced values in a group, means the compound is mostly below the LLOQ
+- **A low QF%**, or many replaced values in a group, means the compound is mostly below the LLOQ
   there; with replacing, its average is then driven by the replacement values, so look at the
   measured values only (the exported statistics and report 4.6.1 use measured values only).
 

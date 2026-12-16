@@ -28,25 +28,3 @@ if (any(n_grp < 2)) {
 }
 ```
 
-## Concentrations per group [(5.4)]{.q-num}
-
-The 12 compounds quantified in the most study samples.
-
-```{r}
-#| fig-height: 8
-#| fig-width: 13
-top <- study_long |> group_by(feature_name) |> summarise(v = mean(status == "Valid")) |>
-  filter(v > 0) |> arrange(desc(v)) |> head(12) |> pull(feature_name)
-if (length(top) == 0) note("No quantified compounds in the study samples.") else
-conc_long |> filter(feature_name %in% top, status == "Valid", .ctrl_cat %in% c("", "QC")) |>
-  mutate(group = ifelse(.ctrl_cat == "QC", "QC", Class)) |>
-  ggplot(aes(x = group, y = conc, fill = group)) +
-  geom_boxplot(outlier.size = .6) +
-  scale_y_log10() +
-  scale_fill_manual(values = group_colors, guide = "none") +
-  facet_wrap(~feature_name, scales = "free_y", ncol = 4) +
-  labs(x = NULL, y = paste0("Concentration [", unit, "] (log10)")) +
-  # Group names at 45°, readable also when long or many
-  theme(axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1))
-```
-

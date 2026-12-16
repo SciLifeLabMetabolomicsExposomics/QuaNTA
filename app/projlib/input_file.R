@@ -282,7 +282,9 @@ detect_text_format <- function(path, what = "The file") {
 #' @param sheet For an .xlsx file: the sheet to use. `NULL`: the only sheet; with several sheets,
 #'   nothing is converted and the sheet names are returned (the user chooses one).
 #' @param max_bytes The largest unpacked file of a .gz / .zip
-#' @returns A list: `path` and `name` of the file to read, and `notes` (what was done); or, for an
+#' @returns A list: `path` and `name` of the file to read, `label` (the dataset, as saved in the
+#'   parameters file: the uploaded name, of an .xlsx file with its sheet: "data.xlsx [Sheet1]"), and
+#'   `notes` (what was done); or, for an
 #'   .xlsx file with several sheets and no `sheet`, `sheets` and the `path` and `name` of the
 #'   (unpacked) .xlsx file.
 #' @export
@@ -301,6 +303,7 @@ prepare <- function(src, name, out_dir, sheet = NULL, max_bytes = 10e9) {
   on.exit(unlink(setdiff(temp_files, path)), add = TRUE)
   txt_name <- paste0(tools::file_path_sans_ext(name), ".txt")
   what <- "The file"
+  label <- name
 
   if (tolower(tools::file_ext(name)) == "xlsx") {
     sheets <- xlsx_sheets(path)
@@ -321,6 +324,7 @@ prepare <- function(src, name, out_dir, sheet = NULL, max_bytes = 10e9) {
     path <- out
     name <- txt_name
     what <- paste0("The sheet \"", sheet, "\"")
+    label <- paste0(label, " [", sheet, "]")
   }
 
   fmt <- detect_text_format(path, what)
@@ -339,5 +343,5 @@ prepare <- function(src, name, out_dir, sheet = NULL, max_bytes = 10e9) {
     file.copy(src, out, overwrite = TRUE)
     path <- out
   }
-  list(path = normalizePath(path, winslash = "/"), name = name, notes = notes)
+  list(path = normalizePath(path, winslash = "/"), name = name, label = label, notes = notes)
 }

@@ -1465,17 +1465,17 @@ compute_concentration <- function(sumexp, mat_id) {
   mat <- sumexp[[mat_id]]
   models <- SumExp::row_df(sumexp)$calcurve_model
   no_model <- is.na(models)
-  # Calculate the concentration of each feature
-  conc <- sapply(rownames(mat), \(i_feature) {
-    if (no_model[i_feature]) {
+  # Calculate the concentration of each feature: one row each (`rbind`, not `sapply()`, which gives
+  # a vector instead of a matrix with a single injection, e.g. one blank in a batch)
+  conc <- do.call(rbind, lapply(seq_len(nrow(mat)), \(k) {
+    if (no_model[k]) {
       return(rep(NA_real_, ncol(mat)))
     }
-    v <- mat[i_feature, ]
     # Concentration by the best model
-    models[[i_feature]]$best_model(v)
-  }) |>
-    t()          # Features to rows
-  colnames(conc) <- colnames(mat)
+    models[[k]]$best_model(mat[k, ])
+  }))
+  if (is.null(conc)) conc <- mat[, , drop = FALSE] * NA_real_   # No features
+  dimnames(conc) <- dimnames(mat)
   conc <- labelled::set_label_attribute(conc, "Concentration")
   conc
 }

@@ -267,7 +267,7 @@ runProcessUI <- function(uiId) {
     option_group(
     shiny::checkboxInput(
       inputId = ns("impute_llox"),
-      label = label_tip("Impute values below LOD/LOQ",
+      label = label_tip("Impute values below LOD/LLOQ",
                         paste("Values with a signal below the LOD signal are replaced by LLOQ/4 and those",
                               "below the mean signal of the LLOQ level by LLOQ/2. If not selected values reported as 'n.d.' and 'n.q.' in exports.")),
       value = FALSE,

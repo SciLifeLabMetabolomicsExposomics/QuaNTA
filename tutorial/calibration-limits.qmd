@@ -8,7 +8,7 @@ source("_prepare.R")
 box::use(show = projlib/show, util = projlib/msdial_utils)
 tr <- tut$to_report
 # best <- tr[["best normalization"]]
-best <- "loess_norm"   # The app's default method ("best normalization" is not used for now)
+best <- "closest_norm"   # The app's default method ("best normalization" is not used for now)
 mat_id <- util$mat_id_of_blank_subtracted(best)
 lst <- tut$proc[[mat_id]]
 b1 <- names(lst)[1]
@@ -107,14 +107,14 @@ htmltools::tagList(
     ".q-bdot-global{background:#E0F0FA;color:#0072B2;border:1px solid #0072B2}",
     ".q-bdot-failed{background:#FDECEA;color:#B42318;border:1px solid #B42318}",
     ".q-bdot-removed,.q-bdot-none{background:#D9D9D9;color:#555}"))),
-  DT::datatable(bs_tbl[, c("Chemical Name", "DF%", "Q%", "Calibration per batch")], rownames = FALSE, selection = "none",
-                escape = c("Chemical Name", "DF%", "Q%"),
+  DT::datatable(bs_tbl[, c("Chemical Name", "DF%", "QF%", "Calibration per batch")], rownames = FALSE, selection = "none",
+                escape = c("Chemical Name", "DF%", "QF%"),
                 options = list(dom = "ft", paging = FALSE, ordering = FALSE, scrollY = "300px", scrollCollapse = TRUE))
 )
 ```
 
 One row per targeted analyte with the calibration of every batch represented as colored dots (hover a dot for the details).
-**DF%** (detection frequency) and **Q%** (quantified) are the percentages of the study samples of all batches in which
+**DF%** (detection frequency) and **QF%** (quantification frequency) are the percentages of the study samples of all batches in which
 the analyte is detected ≥ LOD and > LLOQ.
 
 **How to read it**

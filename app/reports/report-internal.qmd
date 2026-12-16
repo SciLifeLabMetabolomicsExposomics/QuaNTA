@@ -1,7 +1,7 @@
 ---
 title: "Data quality evaluation"
 params:
-  norm_method: "loess_norm"
+  norm_method: "closest_norm"
   interactive_plot: false        # Not used here; passed by the app to both reports
   project_title: ""
   generated_at: ""               # Time of generation, set by the app (also in the file name)
@@ -469,35 +469,7 @@ to_json <- function(x) gsub("</", "<\\/", jsonlite::toJSON(x, auto_unbox = TRUE,
 # The rows of a matrix in blocks (large matrices are worked on a block at a time, so that no copy
 # of the whole matrix is needed)
 row_blocks <- function(n, size = 2000) split(seq_len(n), ceiling(seq_len(n) / size))
-# PC1 and PC2 of the samples `cols` of `x` (features in rows; `rows`: the features used): the PCA of log(value + 1) with each
-# feature scaled to unit variance, of the features without missing values and with variation, as
-# `prcomp(t(log1p(x)), scale. = TRUE)`. Computed from the samples' cross-product matrix, one block of
-# features at a time. The sign of a PC is arbitrary: here the sample farthest from 0 is positive.
-# Returns `x` (PC1, PC2), `ve` (% variance explained), `n_samples`, `n_features`; `x` is `NULL`
-# with fewer than 2 samples or features.
-pca_2 <- function(x, cols, rows = seq_len(nrow(x))) {
-  n <- length(cols)
-  G <- matrix(0, n, n)
-  p <- 0L
-  for (r in row_blocks(length(rows))) {
-    b <- x[rows[r], cols, drop = FALSE]
-    b <- b[rowSums(is.na(b)) == 0 & apply(b, 1, sd) > 0, , drop = FALSE]
-    if (nrow(b) == 0) next
-    b <- log1p(b)
-    b <- (b - rowMeans(b)) / apply(b, 1, sd)
-    G <- G + crossprod(b)
-    p <- p + nrow(b)
-  }
-  out <- list(x = NULL, ve = NULL, n_samples = n, n_features = p)
-  if (n < 2 || p < 2) return(out)
-  e <- eigen(G, symmetric = TRUE)
-  ev <- pmax(e$values, 0)
-  sc <- e$vectors[, 1:2, drop = FALSE] %*% diag(sqrt(ev[1:2]))
-  flip <- apply(sc, 2, function(v) if (v[which.max(abs(v))] < 0) -1 else 1)
-  out$x <- sweep(sc, 2, flip, "*")
-  out$ve <- round(100 * ev / sum(ev), 1)
-  out
-}
+pca_2 <- show$pca_2   # Also in the external report
 ```
 
 ```{r}
@@ -611,15 +583,13 @@ if (HAS_HISTORY) cat(knitr::knit_child(file.path(chapters_dir, "internal-history
 ### Samples by group
 
 ```{r}
-#| fig-height: 4
-smp |>
-  count(category, group) |>
-  ggplot(aes(x = n, y = reorder(group, n), fill = category)) +
-  geom_col() +
-  geom_text(aes(label = n), hjust = -0.2, size = 4.5) +
-  scale_fill_manual(values = cat_colors) +
-  scale_x_continuous(expand = expansion(mult = c(0, .1))) +
-  labs(x = "Number of samples", y = NULL, fill = NULL)
+# Interactive: hover for the group and its number; click a legend entry to hide a category
+d21 <- count(smp, category, group)
+lv21 <- d21 |> group_by(group) |> summarise(n = sum(n)) |> arrange(n) |> pull(group)
+plotly::plot_ly(d21, x = ~n, y = ~factor(group, levels = lv21), color = ~category, colors = cat_colors,
+                type = "bar", orientation = "h", text = ~n, textposition = "outside", cliponaxis = FALSE,
+                hovertemplate = "%{y}: %{x}<extra></extra>", height = max(300, 24 * length(lv21) + 100)) |>
+  plotly::layout(barmode = "stack", xaxis = list(title = "Number of samples"), yaxis = list(title = ""))
 ```
 
 ### Table
@@ -648,13 +618,11 @@ if (nrow(cal_tbl) == 0) note("No calibration curve samples in this dataset.") el
 ### Figure
 
 ```{r}
-#| fig-height: 3
-feat |> count(type) |>
-  ggplot(aes(x = n, y = reorder(type, n))) +
-  geom_col(fill = "#6FAAF7") +
-  geom_text(aes(label = n), hjust = -0.2, size = 4.5) +
-  scale_x_continuous(expand = expansion(mult = c(0, .1))) +
-  labs(x = "Number of features", y = NULL)
+d23 <- feat |> count(type) |> arrange(n)
+plotly::plot_ly(d23, x = ~n, y = ~factor(type, levels = type), type = "bar", orientation = "h",
+                marker = list(color = "#6FAAF7"), text = ~n, textposition = "outside", cliponaxis = FALSE,
+                hovertemplate = "%{y}: %{x}<extra></extra>", height = 300) |>
+  plotly::layout(xaxis = list(title = "Number of features"), yaxis = list(title = ""))
 ```
 
 ### Table
@@ -1049,21 +1017,32 @@ pca_draw <- function(d, by) {
   if (nrow(d) == 0) {
     return(note("No PCA: it needs at least 2 study samples or QCs and 2 features without missing values."))
   }
-  if (by == "batch") {
-    # The batches of the measurements, also when processed together (batch `all`)
-    d$ms_batch <- factor(show$measured_batch(d), levels = stringr::str_sort(unique(show$measured_batch(d)), numeric = TRUE))
-    ggplot(d, aes(PC1, PC2, color = ms_batch, shape = group == "QC")) +
+  # The batches of the measurements, also when processed together (batch `all`)
+  d$ms_batch <- factor(show$measured_batch(d), levels = stringr::str_sort(unique(show$measured_batch(d)), numeric = TRUE))
+  d$txt <- paste0(d$sample_name, "<br>", d$Class, " · batch ", d$ms_batch, " · inj. ", d$injection_order)
+  d$method <- factor(d$method, levels = unique(d$method))   # Raw left, the method right (not alphabetical)
+  g <- if (by == "batch") {
+    d$kind <- ifelse(d$group == "QC", "QC", "Study sample")
+    ggplot(d, aes(PC1, PC2, color = ms_batch, shape = kind, text = txt)) +
       geom_point(size = 2, alpha = .8) +
       facet_wrap(~method, scales = "free") +
-      scale_shape_manual(values = c(`FALSE` = 16, `TRUE` = 17), labels = c(`FALSE` = "Study sample", `TRUE` = "QC"), name = NULL) +
+      scale_shape_manual(values = c(`Study sample` = 16, QC = 17), name = NULL) +
       labs(color = "Batch")
   } else {
-    ggplot(d, aes(PC1, PC2, color = group)) +
+    ggplot(d, aes(PC1, PC2, color = group, text = txt)) +
       geom_point(size = 2, alpha = .8) +
       facet_wrap(~method, scales = "free") +
       scale_color_manual(values = group_colors) +
       labs(color = "Sample group")
   }
+  # Interactive: hover for the injection; click a legend entry to hide it
+  p <- plotly::ggplotly(g, tooltip = "text", height = 480)
+  # Legend entries of colour and shape read "1, QC" (ggplotly: "(1,QC)")
+  p$x$data <- lapply(p$x$data, function(t) {
+    if (!is.null(t$name)) t$name <- sub(",", ", ", gsub("^\\(|\\)$", "", t$name))
+    t
+  })
+  p
 }
 rla_text <- paste(
   "Each point is one sample: its relative log abundance (RLA) [@delivera2012], the median, over all",
@@ -1086,7 +1065,7 @@ pca_text <- paste(
   "this normalization (corrected with the internal standards, not the internal standards themselves).",
   "Each panel is its own PCA, of log(value + 1) with every feature scaled to unit variance; features",
   "with missing values or without variation are left out. The panel titles give the variance explained",
-  "by PC1 and PC2."
+  "by PC1 and PC2. Hover over a point for the injection; click legend entries to hide or show them."
 )
 pca_batch_text <- paste(
   "Coloured by batch (triangles: QCs). A batch effect shows as batches in separate clouds; a good",
@@ -1677,8 +1656,8 @@ window.addEventListener('load', function () {
           hovertemplate: '%{text}<extra></extra>' });
       });
       Plotly.react(root.querySelector('.plot'), traces, {
-        // DF% / Q% in the study samples below the name, as in the app
-        title: { text: c.name + (typeof c.df !== 'number' || typeof c.q !== 'number' ? '' : '<br><sup>DF ' + c.df.toFixed(1) + '% · Q ' + c.q.toFixed(1) + '%</sup>'), x: 0.02 },
+        // DF% / QF% in the study samples below the name, as in the app
+        title: { text: c.name + (typeof c.df !== 'number' || typeof c.q !== 'number' ? '' : '<br><sup>DF ' + c.df.toFixed(1) + '% · QF ' + c.q.toFixed(1) + '%</sup>'), x: 0.02 },
         hovermode: 'closest', font: font,
         xaxis: { tickvals: classes.map(function (cl) { return pos[cl]; }), ticktext: classes, tickangle: -45,
                  range: [0.4, classes.length + 0.6], zeroline: false },

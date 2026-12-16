@@ -1,16 +1,19 @@
 ---
 params:
-  norm_method: "loess_norm"
+  norm_method: "closest_norm"
   log_calibration: false
   interactive_plot: false      # No need here but needed by `report-internal.qmd`
   project_title: "Test"
   generated_at: ""             # Time of generation, set by the app (also in the file name)
   on_serve: false              # Generated on SciLifeLab Serve (hosting acknowledgement)
-# The title: as `show$md_text()` (not loaded yet here), and once more for the YAML string
-title: "Report on `r gsub('([\"\\\\])', '\\\\\\1', gsub('([[:punct:]])', '\\\\\\1', params$project_title))`"
+# The title: as `show$md_text()` (not loaded yet here), and once more for the YAML string; then the
+# normalization for the badge of the title page (`\quantasetmethod`, see the header below)
+title: "Report on `r gsub('([\"\\\\])', '\\\\\\1', gsub('([[:punct:]])', '\\\\\\1', params$project_title))`\\quantasetmethod{`r c(raw = 'Raw (no normalization)', loess_norm = 'LOESS', closest_norm = 'Closest RT', mvis_norm = 'Multivariate (PCA)')[[params$norm_method]]`}"
+# Numbers written in the headings, as in the app and the internal report (2.1, 3.9, 4.1.1, ...)
+number-sections: false
 format:
   pdf:
-    echo: false 
+    echo: false
     fig-align: center  # Assure line breaks between figures
     documentclass: report
     classoption: landscape
@@ -20,14 +23,25 @@ format:
       - heightrounded
     mainfont: Lato
     include-in-header:
-      # The QuaNTA and SciLifeLab logos above the title on the title page
+      # The QuaNTA and SciLifeLab logos above the title and the normalization (the orange badge of
+      # the app and the internal report) below it, on the title page; the chips of the calibration
+      # curves (as in the app)
       text: |
         \usepackage{graphicx}
+        \usepackage{xcolor}
+        % The method: set by the title (\quantasetmethod; inline R is not run in this header)
+        \newcommand{\quantamethod}{}\newcommand{\quantasetmethod}[1]{\gdef\quantamethod{#1}}
+        \newcommand{\quantabadge}[1]{{\setlength{\fboxsep}{0pt}\colorbox[HTML]{FFF6EC}{%
+          \color[HTML]{F4A259}\rule[-0.75cm]{4pt}{1.6cm}\hspace{12pt}%
+          \parbox[c]{6.5cm}{\raggedright\normalsize\color[HTML]{0D121C}Normalization of this report\\[3pt]\Large\textbf{#1}}\hspace{12pt}}}}
+        \newcommand{\qchip}[2]{\colorbox[HTML]{EEF4FE}{\strut\small #1 \textbf{#2}}}
+        \newcommand{\qnote}[1]{\colorbox[HTML]{FFF1D6}{\strut\small\color[HTML]{8A5300}\textbf{#1}}}
+        \newcommand{\qwarn}[1]{\colorbox[HTML]{FDECEA}{\strut\small\color[HTML]{C23636}\textbf{#1}}}
         \makeatletter
         \AtBeginDocument{\let\quanta@title\@title
           \def\@title{\includegraphics[height=1.5cm]{logos/QuaNTA_logo.png}\hspace{1.2cm}%
             \raisebox{0.3cm}{\includegraphics[height=0.85cm]{logos/SciLifeLab_logo.png}}\\[1.8cm]%
-            \quanta@title}}
+            \quanta@title\par\vspace{1.2cm}\quantabadge{\quantamethod}}}
         \makeatother
 ---
 
@@ -46,27 +60,33 @@ box::use(
   SumExp, # Light SummarizedExperiment, `[`
   projlib/msdial, # Handle MS-Dial files
   util = projlib/msdial_utils, # Utility functions for MS-Dial data
+  projlib/proc, # QC RSD%
   projlib/show, # Functions to present data
   io = projlib/check_io_exist, # Check input/output files
   patchwork, # Combine ggplot objects. `+`
   ggplot2[...], # Too long to write and usually specific enough
-  ggfortify, # PCA plot (autoplot)
 )
+# Light grey plot area with grey grid lines, as in the app and the internal report
+theme_set(theme_minimal(base_size = 11) +
+            theme(panel.grid.minor = element_blank(),
+                  panel.background = element_rect(fill = "#F4F5F7", colour = NA),
+                  panel.grid.major = element_line(colour = "#C8CDD5")))
+MAT <- params$norm_method
+METHOD_LABEL <- c(raw = "Raw", loess_norm = "LOESS", closest_norm = "Closest RT", mvis_norm = "Multivariate (PCA)")
 # The ID of the matrix after blank subtraction.
-MAT_ID_BLANK_SUBT <- util$mat_id_of_blank_subtracted(params$norm_method)
+MAT_ID_BLANK_SUBT <- util$mat_id_of_blank_subtracted(MAT)
 # The matrix ID of processed data used for calibration.
 MAT_ID_IN_CALIB <- util$mat_id_in_calibration(MAT_ID_BLANK_SUBT)
 
 # Get the input file name provided by the user
 user_inputs <- msdial$get_user_input()
-# To keep constants consistent across reports
+UNIT <- user_inputs$concentration_unit %||% ""
 # The app directory: `APP_ROOT` (absolute, set by the app / Docker), else `app/` from the project root
 app_root <- Sys.getenv("APP_ROOT", "app")
-constants_yml <- yaml::read_yaml(file.path(app_root, "constants.yml"))
-COLORS <- lapply(constants_yml$COLORS, unlist) # Lists to named vectors
 raw_se <- msdial$read_parsed_data_info(user_inputs)
-# For consistency throughout the report
-COLORS_OF_CLASSES <- show$get_colors_of_classes(raw_se, COLORS$.ctrl_cat)
+# Colours of the sample groups (study classes, QC, ...), as in the app and the internal report
+GROUP_COLORS <- show$sample_group_colors(show$sample_group(SumExp::col_df(raw_se)))
+LEGEND_GROUPS <- setdiff(names(GROUP_COLORS), c("Blank", "Calibrant"))   # Study classes and QC
 
 if (SumExp::metadata(raw_se)$is_non_target_mode) {
   stop("This report is only for targeted analysis mode.")
@@ -88,94 +108,198 @@ io$check_io_exist(FILE)
 to_report <- readRDS(FILE$i$to_rep)
 stopifnot("Processing NOT completed." = to_report[["Completed"]])
 
-log_scale <- to_report[["params"]][["log_calibration"]]
+log_scale <- isTRUE(to_report[["params"]][["log_calibration"]])
 
-# Load the processed data using the specified normalization method
-lst_proc <- readRDS(FILE$i$proc)[[MAT_ID_BLANK_SUBT]] |>
-  lapply(\(per_batch) {
-    has_ex <- SumExp::row_df(per_batch$concn)$to_export
-    lapply(per_batch[c("concn", "calcurve")], \(se) se[has_ex, ]) # Remove features without values
-  })
-concn_lst <- lapply(lst_proc, \(ea) {
-  se <- ea$concn
-  # Exclude control samples
-  util$exclude_ctrl_smpl_cat(se, c("QC"))
+# The calibration of every batch (batches without any calibration left out)
+lst <- Filter(\(x) !is.null(x$concn), readRDS(FILE$i$proc)[[MAT_ID_BLANK_SUBT]])
+# Only the compounds with values (`to_export`), for the summary table
+lst_proc <- lapply(lst, \(per_batch) {
+  has_ex <- SumExp::row_df(per_batch$concn)$to_export
+  lapply(per_batch[c("concn", "calcurve")], \(se) se[has_ex, ])
 })
-calib_lst <- lapply(lst_proc, \(x) x$calcurve)
+concn_lst <- lapply(lst_proc, \(ea) util$exclude_ctrl_smpl_cat(ea$concn, c("QC")))
 
-# Consistancy throughout this report ----------
-# To keep the same format
 summary_tbl <- lapply(concn_lst, msdial$tbl_chemical_summary) |>
   purrr::list_rbind(names_to = "Batch") |>
   dplyr::mutate( # Tidy up the table
     chem_name = stringr::str_trunc(chem_name, 40),
     perc_detf = round(100 * n_det / n_samples, 1),
     model_r2 = ifelse(is.na(model_r2), NA_character_, sprintf("%.3f", model_r2)),   # Always 3 decimals
-    # The model as text (e.g. "Linear, weight 1/x"); with log calibration always a straight line in
-    # log-log scale
-    best_model = if (isTRUE(log_scale)) ifelse(is.na(best_model), NA_character_, "Linear (log-log)") else
-      show$calib_model_label(best_model),
-    dplyr::across(   # At most 3 decimals, as in the exported tables
-      c(median, mean, min, max, lod, lloq),
-      ~ round(.x, 3)
-    ),
-    dplyr::across(
-      c(median, mean, min, max, lod, lloq),
-      ~ as.character(.x)
-    )
+    # With log calibration always a straight line in log-log scale
+    best_model = if (log_scale) ifelse(is.na(best_model), NA_character_, "Lin. (log-log)") else
+      show$calib_model_label(best_model, short = TRUE),
+    dplyr::across(c(median, mean, min, max, lod, lloq), ~ as.character(round(.x, 3)))   # As in the exports
   )
+
+# Features removed by the blank filter and the QC RSD% filter (for the method of this report)
+removed <- to_report[["removed features"]]
+removed <- if (is.null(removed)) NULL else removed[removed$mat_id == MAT, ]
+removed_tgt <- if (is.null(removed)) NULL else removed[removed$targeted, ]
+# The calibration result of each targeted compound per batch, and its outcome in the m/z map
+calib_rows <- purrr::map_dfr(names(lst), function(b) {
+  SumExp::row_df(lst[[b]]$concn) |> tibble::as_tibble(rownames = "feature_id") |>
+    dplyr::select(feature_id, to_export, has_proper_range) |> dplyr::mutate(batch = b)
+})
+map_df <- show$mz_rt_outcome(SumExp::row_df(raw_se), calib_rows, removed_tgt)
+# The compounds with values in at least one batch, by name
+reported_ids <- unique(calib_rows$feature_id[calib_rows$to_export %in% TRUE])
 ```
 
-# Project Information
+# 1 Overview
+
+```{r}
+cd <- SumExp::col_df(raw_se)
+n_type <- function(x) sum(map_df$outcome %in% x)
+targeted <- setdiff(unique(map_df$outcome), c("Internal standard", "Volumetric IS", "Non-targeted"))
+data.frame(
+  What = c("Study samples", "QC samples", "Blanks", "Calibration samples", "Batches", "Targeted compounds",
+           "Compounds quantified in at least one batch", "Internal standards", "Non-targeted features"),
+  Number = c(sum(cd$.ctrl_cat == ""), sum(cd$.ctrl_cat == "QC"), sum(cd$.ctrl_cat == "Blank"),
+             sum(cd$.ctrl_cat == "CalCurve"), length(unique(show$measured_batch(cd))), n_type(targeted),
+             length(reported_ids), n_type("Internal standard"), n_type("Non-targeted"))
+) |>
+  knitr::kable(col.names = NULL, booktabs = TRUE) |>
+  kableExtra::kable_styling(full_width = FALSE, position = "left")
+```
 
 * Report generated: `r if (nzchar(params$generated_at)) params$generated_at else format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z")`
+* Data: `r show$md_text(basename(user_inputs$input_file))`
+* Normalization of this report: **`r METHOD_LABEL[[MAT]]`**
 * User: `r show$md_text(user_inputs$user)`
 * University: `r show$md_text(user_inputs$university)`
 * Project: `r show$md_text(user_inputs$project_title)`
 
 `r show$md_text(user_inputs$free_text)`
 
-{{< pagebreak >}}
+# 2 Data overview
 
-# General overview
+## Samples by category (2.1)
 
 ```{r}
-for (batch_id in names(concn_lst)) {
-  se <- concn_lst[[batch_id]]
-  cat("\n\n## Batch", batch_id, "\n")
-  cat("\n* Number of samples: ", ncol(se), "\n")
-  cat("\n* Number of targeted chemicals: ", nrow(se), "\n")
-  print(show$kable_number_of(SumExp::col_df(se)$Class))
+show$injections_by_category(raw_se) |>
+  knitr::kable(booktabs = TRUE) |>
+  kableExtra::kable_styling(full_width = FALSE, position = "left")
+```
+
+## Classes of analytes (2.3)
+
+```{r}
+show$features_by_type(raw_se) |>
+  knitr::kable(booktabs = TRUE) |>
+  kableExtra::kable_styling(full_width = FALSE, position = "left")
+```
+
+{{< pagebreak >}}
+
+## The distribution of analytes across m/z and retention time (2.4)
+
+All features by retention time and m/z, coloured by their outcome; the non-targeted features in light
+grey behind them.
+
+```{r}
+#| label: 'mz-rt-map'
+#| fig-width: 11
+#| fig-height: 5.5
+st <- show$mz_rt_style[show$mz_rt_style$outcome %in% map_df$outcome, ]
+n_of <- table(map_df$outcome)
+labels <- stats::setNames(paste0(st$outcome, " (", n_of[st$outcome], ")"), st$outcome)
+nt <- map_df$outcome == "Non-targeted"
+ggplot(map_df, aes(.rt, mz, colour = outcome, shape = outcome)) +
+  geom_point(data = map_df[nt, ], size = 0.8, alpha = 0.5) +
+  geom_point(data = map_df[!nt, ], size = 2.2, alpha = 0.9) +
+  scale_colour_manual(values = stats::setNames(st$color, st$outcome), labels = labels, breaks = st$outcome, name = NULL) +
+  scale_shape_manual(values = stats::setNames(c(circle = 16, x = 4, diamond = 18)[st$symbol], st$outcome),
+                     labels = labels, breaks = st$outcome, name = NULL) +
+  labs(x = "Retention time [min]", y = "m/z")
+```
+
+# 3 Quality control and normalization
+
+## Effect of normalization on targeted compounds (3.9)
+
+```{r}
+#| label: 'norm-effect-setup'
+norm_all <- to_report[["normalized"]]
+norm_se <- norm_all[util$is_targeted_feature(norm_all), ]
+has_qc_rep <- proc$has_qc_replicates(raw_se)
+NORMALIZED <- MAT != "raw"
+```
+
+`r if (!NORMALIZED) "This report uses the raw peak areas (no normalization): there is nothing to compare." else paste0("The raw peak areas compared with the normalization of this report (", METHOD_LABEL[[MAT]], "), as in the app. **QC RSD%**: each point is one targeted compound, its RSD% among the QC replicates before (x-axis) and after this normalization (y-axis), before blank filtering and blank subtraction; points below the dashed diagonal (green) became more precise. The axes end at 150%. **PCA**: the study samples and QCs (no blanks or calibration samples) on all features except the internal standards, before blank filtering; left the raw peak areas, right this normalization. Each panel is its own PCA of log(value + 1), every feature scaled to unit variance. A good normalization brings the batches together and the QCs close to each other.")`
+
+```{r}
+#| label: 'qc-rsd-raw-vs-norm'
+#| results: 'asis'
+#| fig-width: 8
+#| fig-height: 4
+#| out-width: 70%
+if (NORMALIZED && has_qc_rep && nrow(norm_se) > 0) {
+  d <- data.frame(raw = proc$qc_rsd_per_feature(norm_se, "raw"), norm = proc$qc_rsd_per_feature(norm_se, MAT))
+  d <- d[is.finite(d$raw) & is.finite(d$norm), ]
+  lim <- c(0, min(150, max(c(d$raw, d$norm))))
+  ggplot(d, aes(raw, norm)) +
+    geom_abline(slope = 1, intercept = 0, colour = "grey60", linetype = "dashed") +
+    geom_point(aes(colour = norm < raw), size = 2, alpha = 0.8) +
+    scale_colour_manual(values = c(`TRUE` = "#009E73", `FALSE` = "#D55E00"),
+                        labels = c(`TRUE` = "Improved", `FALSE` = "Not improved"), name = NULL) +
+    coord_cartesian(xlim = lim, ylim = lim) +
+    labs(x = "QC RSD% raw", y = paste0("QC RSD% ", METHOD_LABEL[[MAT]]),
+         # No arrow: the PDF device cannot draw it
+         title = sprintf("Median QC RSD%%: raw %.1f%%, %s %.1f%%", stats::median(d$raw), METHOD_LABEL[[MAT]], stats::median(d$norm)),
+         subtitle = sprintf("Improved for %d of %d compounds", sum(d$norm < d$raw), nrow(d)))
+} else if (NORMALIZED) {
+  cat("No QC replicates (or no targeted compounds): no QC RSD%.\n\n")
 }
 ```
 
-{{< pagebreak >}}
+```{r}
+#| label: 'pca-raw-vs-norm'
+#| results: 'asis'
+#| fig-width: 11
+#| fig-height: 4.5
+rows_df <- to_report[["full data"]]$norm_rows
+if (NORMALIZED && !is.null(rows_df)) {
+  norm_cd <- SumExp::col_df(norm_all)
+  keep_s <- !show$sample_group(norm_cd) %in% c("Calibrant", "Blank")
+  rows <- which(!util$is_internal_std(rows_df$.std_type))
+  d <- purrr::map_dfr(c("raw", MAT), function(mm) {
+    pc <- show$pca_2(readRDS(msdial$full_matrix_file(user_inputs, "norm", mm)), which(keep_s), rows)
+    if (is.null(pc$x)) return(NULL)
+    data.frame(norm_cd[keep_s, c(".ctrl_cat", "batch_id", if ("org_batch_id" %in% names(norm_cd)) "org_batch_id")],
+               PC1 = pc$x[, 1], PC2 = pc$x[, 2],
+               method = sprintf("%s (PC1 %s%%, PC2 %s%%)", METHOD_LABEL[[mm]], pc$ve[1], pc$ve[2]))
+  })
+  if (nrow(d) > 0) {
+    d$method <- factor(d$method, levels = unique(d$method))   # Raw left
+    d$batch <- factor(show$measured_batch(d), levels = stringr::str_sort(unique(show$measured_batch(d)), numeric = TRUE))
+    d$kind <- ifelse(d$.ctrl_cat == "QC", "QC", "Study sample")
+    ggplot(d, aes(PC1, PC2, colour = batch, shape = kind)) +
+      geom_point(size = 1.8, alpha = 0.8) +
+      facet_wrap(~method, scales = "free") +
+      scale_colour_manual(values = show$hue_colors(levels(d$batch)), name = "Batch") +
+      scale_shape_manual(values = c(`Study sample` = 16, QC = 17), name = NULL)
+  } else {
+    cat("No PCA: it needs at least 2 study samples or QCs and 2 features without missing values.\n\n")
+  }
+}
+```
 
-## Blank filtering
+## Targeted compounds removed by filters (3.11)
 
 Features were filtered based on blank samples [@broadhurst2018].
 A feature was kept if its maximum peak area in the samples was $> `r to_report$blank_filter_factor` \times$ the average blank peak area, OR if its average peak area in samples was $> `r to_report$blank_filter_factor` \times$ the average blank peak area. The filter was applied after normalization and before blank subtraction; internal standards were not filtered.
-
-```{r}
-# Features removed by the blank filter and the QC RSD% filter (for the method of this report)
-removed <- to_report[["removed features"]]
-removed <- if (is.null(removed)) NULL else removed[removed$mat_id == params$norm_method, ]
-removed_n <- if (is.null(removed)) NA else sum(removed$reason == "Blank filter")
-```
-
-A total of `r removed_n` features were removed in this step.
+A total of `r if (is.null(removed)) NA else sum(removed$reason == "Blank filter")` features were removed in this step.
 
 ```{r}
 #| results: 'asis'
 rf <- to_report[["qc rsd filter"]]
 if (isTRUE(rf$enabled)) {
-  cat("\n## QC RSD% filtering\n\n")
   limits <- c(
     if (!is.na(rf$max_targeted)) paste0("targeted features with a QC RSD% above ", rf$max_targeted, "%"),
     if (!is.na(rf$max_nontargeted)) paste0("non-targeted features with a QC RSD% above ", rf$max_nontargeted, "%")
   )
-  cat("After normalization and blank subtraction,", paste(limits, collapse = " and "),
-      "were removed (RSD% among the QC replicates).\n\n")
+  cat("\n\nQC RSD% filter: after normalization and blank subtraction,", paste(limits, collapse = " and "),
+      "were removed (RSD% among the QC replicates). ")
   if (isTRUE(rf$skipped)) {
     cat("**This filter was requested but skipped.**", rf$skip_reason, "\n\n")
   } else {
@@ -184,74 +308,23 @@ if (isTRUE(rf$enabled)) {
                sum(rem_rsd$targeted), " targeted and ", sum(!rem_rsd$targeted), " non-targeted).\n\n"))
   }
 }
-```
-
-## PCA
-
-```{r}
-#| label: 'pca'
-#| fig-width: 8
-#| fig-height: 4
-plot_pca <- function(se, mat_id) {
-  mat <- t(se[[mat_id]])
-  # Scale is not possible with all zeros
-  mat <- mat[, colSums(mat, na.rm = TRUE) > 0, drop = FALSE]
-  # Remove constant rows
-  mat <- mat[, apply(mat, 2, var, na.rm = TRUE) > 0, drop = FALSE]
-  # If there are no features, return an empty plot
-  if (ncol(mat) <= 1) {
-    return(ggplot() +
-      ggtitle("No features for PCA"))
-  }
-  pca_res <- stats::prcomp(mat, scale. = TRUE)
-
-  se_df <- SumExp::col_df(se) # `data` in ggplot2::autoplot
-  # Plot
-  ggplot2::autoplot(pca_res, data = se_df, colour = "Class")
-}
-both_se_lst <- msdial$read_full_blank_subtracted(user_inputs, to_report, MAT_ID_BLANK_SUBT,
-                                                 keep = \(rd) !util$is_targeted_feature(rd$.std_type)) |>
-  util$exclude_ctrl_smpl_cat(c("QC", "CalCurve", "Blank")) |>
-  msdial$split_by_batch()
-for (batch_id in names(both_se_lst)) {
-  cat("\n\n### Batch ", batch_id, "\n")
-  both_se <- both_se_lst[[batch_id]]
-  concn_se <- concn_lst[[batch_id]]
-  p1 <- plot_pca(both_se, MAT_ID_BLANK_SUBT) + ggtitle("Target + Non-target")
-  p2 <- plot_pca(concn_se, MAT_ID_IN_CALIB) + ggtitle("Target")
-  print(p1 + p2 + patchwork::plot_layout(guides = "collect"))
+if (!is.null(removed_tgt) && nrow(removed_tgt) > 0) {
+  cat("\n\nTargeted compounds removed: ",
+      unique(paste0(show$md_text(removed_tgt$feature_name), " (", removed_tgt$reason, ")")) |> paste(collapse = ", "), ".\n\n", sep = "")
 }
 ```
 
-{{< pagebreak >}}
+# 4 Calibration and quantification
 
-## Chemical summary
-
-```{r}
-#| purl: true
-df_desc <- switch(
-  to_report$params$llox_method,
-  "pt_signal_mean" = paste(
-    "DF: Detection Frequency, defined as the percentage of samples where the signal exceeds 3×", 
-    "the mean signal of the blank (zero concentration point)."
-  ),
-  "pt_signal_mean_plus_sd" = paste(
-    "DF: Detection Frequency, defined as the percentage of samples where the signal exceeds", 
-    "the mean signal of the blank (zero concentration point) by at least 3 standard deviations."
-  )
-)
-```
+## Summary of the targeted compounds
 
 ```{r}
 #| label: 'chemicals-summary'
-
-# Summary table
 summary_tbl |>
-  # The model short, so that the table fits the page width (e.g. "Quadratic, 1/x²")
-  dplyr::mutate(model_short = sub(", weight ", ", ", best_model, fixed = TRUE)) |>
+  dplyr::arrange(chem_name, Batch) |>   # The batches of a compound together
   dplyr::select(
-    "Batch" = Batch,
     "Chemical" = chem_name,
+    "Batch" = Batch,
     "DF%" = perc_detf,
     "N of sampl." = n_det,
     "LOD" = lod,
@@ -260,23 +333,19 @@ summary_tbl |>
     "Average" = mean,
     "Min" = min,
     "Max" = max,
-    "R2" = model_r2,
-    "Model, weight" = model_short,
+    "R²" = model_r2,
+    "Model" = best_model,
     "N of points" = n_conc,
   ) |>
-  # With log calibration the R2 is that of the fit in log-log scale
-  dplyr::rename_with(\(x) if (isTRUE(log_scale)) "R2 (log-log)" else x, "R2") |>
-  knitr::kable(caption = "Summary of Targets") |>
-  kableExtra::kable_styling(
-    latex_options = "striped",
-    full_width = FALSE,
-    repeat_header_continued = TRUE,
-  )
+  # With log calibration the R² is that of the fit in log-log scale
+  dplyr::rename_with(\(x) if (log_scale) "R² (log-log)" else x, "R²") |>
+  knitr::kable(caption = "Summary of the targeted compounds", booktabs = TRUE, longtable = TRUE) |>
+  kableExtra::kable_styling(latex_options = c("striped", "repeat_header"), full_width = FALSE,
+                            repeat_header_continued = TRUE)
 ```
 
-**Note**
-
-The unit of concentration is `r show$md_text(user_inputs$concentration_unit)`.
+The unit of concentration is `r show$md_text(UNIT)`. DF%: the study samples at or above the LOD.
+Median, average, minimum and maximum: of the measured values at or above the LLOQ.
 
 ```{r}
 #| label: 'lod-lloq-limits-text'
@@ -288,185 +357,253 @@ cat(knitr::knit_child(file.path(app_root, "reports", "chapters", qmd), quiet = T
 #| label: 'calibration-curve-steps-txt'
 lod_signal_txt <- switch(to_report$params$llox_method,
   "pt_signal_mean" = "3× the mean signal of the blank (zero concentration point)",
-  "pt_signal_mean_plus_sd" = 
+  "pt_signal_mean_plus_sd" =
     "mean signal of the blank (zero concentration point) plus 3× its standard deviation"
 )
+# Values below the LOD / LLOQ: replaced (LLOQ/4, LLOQ/2), or reported as "n.d." / "n.q."
+llox_imputed <- !isFALSE(to_report$params$impute_llox)
+below_lloq_txt <- if (llox_imputed) "set to 1/2 of the LLOQ" else "reported as n.q. (not quantified, no value)"
+below_lod_txt <- if (llox_imputed) "set to 1/4 of the LLOQ" else "reported as n.d. (not detected, no value)"
 ```
 
 The calibration curves are linear or quadratic, with the weighting 1, 1/x or 1/x² [@almeida2002].
 `r if (isTRUE(to_report$params$average_cal_reps)) "The calibration replicates were averaged within each batch, and every batch was quantified with the global curve fitted on these averages." else ""`
-After the computation of concentration, each value is set once, from its peak signal, by the
-following rules (QuaNTA rules, without a literature reference):
+Each concentration is set once, from its peak signal (QuaNTA rules):
 
-```{r}
-#| label: 'llox-rules-txt'
-# Values below the LOD / LLOQ: replaced (LLOQ/4, LLOQ/2), or reported as "n.d." / "n.q."
-llox_imputed <- !isFALSE(to_report$params$impute_llox)
-below_lloq_txt <- if (llox_imputed) "adjusted to the 1/2 of LLOQ" else "reported as n.q. (not quantified, no value)"
-below_lod_txt <- if (llox_imputed) "adjusted to the 1/4 of LLOQ" else "reported as n.d. (not detected, no value)"
-```
-
-  * Signal below the LOD signal threshold (`r lod_signal_txt`): not detected, `r below_lod_txt`, whatever the calibrated concentration.
-  * Signal from the LOD signal threshold to below the average signal of the LLOQ level: detected but not quantified, `r below_lloq_txt`, whatever the calibrated concentration.
-  * Signal at or above the average signal of the LLOQ level, calibrated concentration below the LLOQ: adjusted to the LLOQ.
-  * Signal at or above the average signal of the LLOQ level, calibrated concentration at or above the LLOQ: the calibrated concentration.
-  * Any chemical with values below LLOQ in all samples is removed from the quantification report.
+  * Signal below the LOD signal (`r lod_signal_txt`): not detected, `r below_lod_txt`.
+  * Signal from the LOD signal to below the mean signal of the LLOQ level: detected but not quantified, `r below_lloq_txt`.
+  * Signal at or above the mean signal of the LLOQ level, calibrated concentration below the LLOQ: set to the LLOQ.
+  * Otherwise: the calibrated concentration.
+  * A compound with values below the LLOQ in all samples of a batch is not reported for that batch.
 `r if (!llox_imputed) "  * n.d. and n.q. values are not shown in the plots and are left out of the median, average, minimum and maximum."`
 
-{{< pagebreak >}}
+## Calibration curves per compound (4.1.1)
 
-# Individual chemicals
+One page per compound, with the curves of all batches, as in the app. Each column is one curve: the
+batch's own curve, or the global curve (fitted on the calibration points of all batches) for the
+batches that use it; batches without a reported value are named above the curves. The boxes give
+the model and the limits. Grey areas: below the LLOQ (light) and the LOD (dark); dashed olive line:
+the ULOQ. Black points: the calibration points of the curve, open grey points: those left out. QCs
+(blue) and study samples (by class) at their peak area; open circles: values replaced by the
+LOD/LLOQ rules. Below: the concentrations of the study samples of these batches, by class.
 
 ```{r}
 #| label: 'individual-chemicals'
-#| fig-width: 12
-#| fig-height: 6
-#' Text box to describe a calibration curve model
-textbox_of_a_width <- function(txt, width) {
-  ggplot() +
-    ggtext::geom_textbox(
-      aes(x = 0, y = 0.9, label = txt),
-      box.color = "black",
-      width = width,
-      fill = NA,
-      hjust = 0,
-      vjust = 1,
-      size = 4
-    ) +
-    scale_x_continuous(limits = c(0, 1), expand = c(0, 0)) +
-    scale_y_continuous(limits = c(0, 1), expand = c(0, 0)) +
-    theme_void()
+#| results: 'asis'
+#' Text for LaTeX (special characters escaped)
+tex_esc <- function(x) {
+  x <- gsub("\\", "\\textbackslash ", x, fixed = TRUE)
+  x <- gsub("([&%$#_{}])", "\\\\\\1", x)
+  x <- gsub("~", "\\textasciitilde ", x, fixed = TRUE)
+  gsub("^", "\\textasciicircum ", x, fixed = TRUE)
+}
+#' Numbers as in the app's chips: 4 significant digits, scientific when very large or small
+num <- function(x) {
+  if (!is.finite(x)) return("–")
+  if (x != 0 && (abs(x) >= 1e5 || abs(x) < 1e-3)) toupper(formatC(x, format = "e", digits = 3)) else as.character(signif(x, 4))
+}
+with_unit <- function(x) if (is.finite(x) && nzchar(UNIT)) paste(num(x), UNIT) else num(x)
+chip <- function(label, value) sprintf("\\qchip{%s}{%s}", tex_esc(label), tex_esc(value))
+#' The chips of a curve (model, R², limits; its notes), as above the app's curve
+chips_tex <- function(e) {
+  has <- function(x) !is.null(x) && length(x) == 1 && !is.na(x) && nzchar(x)
+  c(
+    if (has(e$model)) chip("Model", if (log_scale) "Linear in log-log scale" else e$model),
+    if (is.finite(e$r2)) chip(if (log_scale) "R² (log-log)" else "R²", sprintf("%.3f", e$r2)),
+    if (is.finite(e$lod) || is.finite(e$lloq)) c(chip("LOD", with_unit(e$lod)), chip("LLOQ", with_unit(e$lloq))),
+    if (isTRUE(e$valid)) c(chip("ULOQ", with_unit(e$uloq)), chip("Highest cal. conc.", with_unit(e$max_c_conc))),
+    if (has(e$why)) sprintf(if (isTRUE(e$valid)) "\\qnote{%s}" else "\\qwarn{%s}", tex_esc(e$why)),
+    if (has(e$nq)) sprintf("\\qnote{%s}", tex_esc(e$nq))
+  ) |> paste(collapse = " ")
 }
 
-#' Draw a figure into its own PDF file and insert that file in the report. knitr would keep every
-#' plot of this chunk in memory until the chunk ends, here one per chemical and batch.
-insert_figure <- function(p) {
+#' The fitted curve from its coefficients (as `curvePoints()` of app/www/calcurve_viewer.js)
+curve_df <- function(e) {
+  cf <- e$coef[[1]]
+  from <- if (is.finite(e$lloq)) e$lloq else e$min_c_conc
+  to <- e$max_c_conc
+  if (length(cf) < 2 || !is.finite(from) || !is.finite(to) || to <= from || (log_scale && from <= 0)) return(NULL)
+  x <- if (log_scale) exp(seq(log(from), log(to), length.out = 120)) else
+    sort(c(seq(from, to, length.out = 100), seq(from, min(from * 10, to), length.out = 40)))
+  xx <- if (log_scale) log(x) else x
+  y <- cf[1] + cf[2] * xx + if (length(cf) > 2) cf[3] * xx^2 else 0
+  data.frame(x = x, y = if (log_scale) exp(y) else y)
+}
+
+#' The QCs and study samples of compound `i` of a view (of the batches `bs`)
+smp_df <- function(v, i, bs) {
+  s <- v$smp
+  e <- v$rd[i, ]
+  d <- data.frame(x = s$conc[i, ], x0 = s$conc0[i, ], y = s$sig[i, ],
+                  flag = if (is.null(s$flag)) NA_character_ else s$flag[i, ],
+                  qc = s$info$qc, cls = s$info$cls, batch = s$info$batch)
+  d$grp <- ifelse(d$qc, "QC", d$cls)
+  d$kind <- show$imputed_kind(d$x, e$lloq, e$cap)
+  cens <- is.na(d$x) & !is.na(d$flag)   # n.d. / n.q.: at their calculated concentration
+  d$replaced <- cens | d$kind %in% setdiff(names(show$imputed_colors), "Measured")
+  d$xp <- ifelse(cens, d$x0, d$x)
+  d[d$batch %in% bs, , drop = FALSE]
+}
+
+#' A calibration curve as in the app's "Final calibration model" mode; `zoom`: the 3 lowest levels
+gg_curve <- function(v, i, d, zoom = FALSE) {
+  e <- v$rd[i, ]
+  cal <- data.frame(x = v$cal$conc, y = v$cal$sig[i, ], used = v$cal$used[i, ] %in% TRUE)
+  cal <- cal[is.finite(cal$y), ]
+  ds <- d[is.finite(d$xp) & is.finite(d$y), ]
+  if (log_scale) {
+    cal <- cal[cal$x > 0 & cal$y > 0, ]
+    ds <- ds[ds$xp > 0 & ds$y > 0, ]
+  }
+  cv <- curve_df(e)
+  LO <- if (log_scale) 0 else -Inf   # The lower edge (log10(0) = -Inf on log axes)
+  lim <- function(x, txt, col, vj) if (is.finite(x)) list(
+    geom_vline(xintercept = x, colour = col, linetype = "dotted"),
+    annotate("text", x = x, y = Inf, label = txt, colour = col, hjust = -0.05, vjust = vj, size = 2.8, fontface = "bold"))
+  p <- ggplot() +
+    (if (is.finite(e$lloq)) annotate("rect", xmin = LO, xmax = e$lloq, ymin = LO, ymax = Inf, fill = "grey25", alpha = 0.25)) +
+    (if (is.finite(e$lod)) annotate("rect", xmin = LO, xmax = e$lod, ymin = LO, ymax = Inf, fill = "grey25", alpha = 0.25)) +
+    (if (isTRUE(e$valid) && is.finite(e$uloq)) list(
+      annotate("rect", xmin = e$uloq, xmax = Inf, ymin = LO, ymax = Inf, fill = "#999933", alpha = 0.15),
+      geom_vline(xintercept = e$uloq, colour = "#999933", linetype = "dashed"),
+      annotate("text", x = e$uloq, y = Inf, label = "ULOQ", colour = "#7A7A1F", hjust = 1.1, vjust = 1.3, size = 2.8, fontface = "bold"))) +
+    (if (isTRUE(all.equal(e$lod, e$lloq))) lim(e$lloq, "LOD = LLOQ", "#E69F00", 1.3) else
+      list(lim(e$lloq, "LLOQ", "#AA3377", 1.3), lim(e$lod, "LOD", "#0072B2", 2.8))) +
+    (if (!is.null(cv)) geom_line(aes(x, y), data = cv, colour = "#5F9EA0", linewidth = 0.8, alpha = 0.8)) +
+    geom_point(aes(x, y), data = cal[!cal$used, ], shape = 1, colour = "grey55", size = 1.6) +
+    geom_point(aes(x, y), data = cal[cal$used, ], colour = "black", size = 1.4) +
+    geom_point(aes(xp, y, colour = grp), data = ds[!ds$replaced, ], size = 1.3, alpha = 0.85) +
+    geom_point(aes(xp, y, colour = grp), data = ds[ds$replaced, ], shape = 1, stroke = 0.8, size = 1.6, show.legend = FALSE) +
+    scale_colour_manual(values = GROUP_COLORS, name = NULL) +
+    labs(x = paste0("Concentration", if (nzchar(UNIT)) paste0(" [", UNIT, "]")), y = "Peak area",
+         title = if (zoom) "Zoom-in (3 lowest calibration levels)" else "Full range")
+  p <- p + if (log_scale) list(scale_x_log10(), scale_y_log10(labels = show$label_e)) else
+    scale_y_continuous(labels = show$label_e)
+  if (zoom && any(cal$used)) {
+    ub <- sort(unique(cal$x[cal$used]))[3]
+    if (is.na(ub)) ub <- max(cal$x[cal$used])
+    ymax <- max(cal$y[cal$used & cal$x <= ub])
+    p <- p + coord_cartesian(xlim = c(0, ub), ylim = c(0, ymax))
+  }
+  p
+}
+
+#' The concentrations of the study samples by class; values without one (n.d. / n.q.) counted
+gg_conc <- function(d) {
+  st <- d[!d$qc, ]
+  n_flag <- table(st$flag[is.na(st$x) & !is.na(st$flag)])
+  st <- st[is.finite(st$x) & st$x > 0, ]
+  if (nrow(st) == 0) return(ggplot() + labs(title = "Study samples: no concentrations"))
+  ggplot(st, aes(cls, x)) +
+    geom_boxplot(aes(fill = cls), colour = "grey30", alpha = 0.5, outlier.shape = NA) +
+    geom_jitter(aes(colour = kind), width = 0.2, height = 0, size = 1) +
+    scale_fill_manual(values = GROUP_COLORS, guide = "none") +
+    scale_colour_manual(values = show$imputed_colors, name = NULL) +
+    scale_y_log10(labels = show$label_e) +
+    labs(x = NULL, y = paste0("Concentration", if (nzchar(UNIT)) paste0(" [", UNIT, "]")), title = "Study samples",
+         subtitle = if (length(n_flag) > 0) paste0("No value: ", paste(names(n_flag), n_flag, collapse = ", "))) +
+    theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5))
+}
+
+#' Draw a figure into its own PDF file. knitr would keep every plot of this chunk in memory until
+#' the chunk ends, here one per compound and curve.
+fig_file <- function(p, width = 12, height = 2.9) {
   dir.create("chempages", showWarnings = FALSE)
   file <- sprintf("chempages/page%05d.pdf", length(list.files("chempages")) + 1L)
-  grDevices::pdf(file, width = 12, height = 6)
+  grDevices::pdf(file, width = width, height = height)
   on.exit(grDevices::dev.off())
   print(p)
-  cat("\n\n![](", file, "){fig-align=\"center\"}\n\n", sep = "")
+  file
 }
 
-for (batch_id in names(concn_lst)) {
-  cat("\n\n## Batch ", batch_id, "\n")
-  cat("\n\n{{< pagebreak >}}\n\n")
-  concn_se <- concn_lst[[batch_id]]
-  calib_se <- calib_lst[[batch_id]]
+#' The curves of a compound side by side, one column each (at most 4 on a page): the label and chips
+#' above a column; the full range, the zoom-in and the concentrations below, one legend at the bottom
+#' @param curves A list of curves: `v` (view), `i` (row of the compound), `bs` (batches), `label`
+curve_cols <- function(curves) {
+  for (grp in split(curves, ceiling(seq_along(curves) / 4))) {
+    k <- length(grp)
+    plots <- unlist(lapply(grp, function(cv) {
+      d <- smp_df(cv$v, cv$i, cv$bs)
+      c(list(gg_curve(cv$v, cv$i, d)), if (!log_scale) list(gg_curve(cv$v, cv$i, d, zoom = TRUE)), list(gg_conc(d)))
+    }), recursive = FALSE)
+    n_row <- length(plots) / k
+    # One legend for all, in LaTeX below the figure (`LEGEND_TEX`)
+    p <- patchwork::wrap_plots(plots, ncol = k, byrow = FALSE) & theme(legend.position = "none")
+    heads <- vapply(grp, function(cv) {
+      sprintf("\\begin{minipage}[t]{%.3f\\linewidth}\\raggedright\\textbf{%s}\\par %s\\end{minipage}",
+              0.97 / k, tex_esc(cv$label), chips_tex(cv$v$rd[cv$i, ]))
+    }, "")
+    cat("\n\n```{=latex}\n\\par\\noindent\\begin{minipage}{\\linewidth}", paste(heads, collapse = "\\hfill"),
+        "\\par\\smallskip\\centering\\includegraphics[width=\\linewidth]{", fig_file(p, height = 1.85 * n_row + 0.2),
+        "}\\par\\smallskip\\raggedright\\small ", LEGEND_TEX, "\\end{minipage}\\par\\medskip\n```\n\n", sep = "")
+  }
+}
 
-  c_concs <- util$spiked_conc_pts(calib_se)
-  lowest_c <- min(c_concs[c_concs > 0])
+# The legend of the curves (colours as in the plots)
+hex <- function(col) { m <- grDevices::col2rgb(col); sprintf("%02X%02X%02X", m[1, ], m[2, ], m[3, ]) }
+dot <- function(col, txt) sprintf("\\textcolor[HTML]{%s}{$\\bullet$}~%s", hex(col), tex_esc(txt))
+LEGEND_TEX <- paste0("Samples: ", paste(dot(GROUP_COLORS[LEGEND_GROUPS], LEGEND_GROUPS), collapse = "\\enskip "),
+                     "\\enskip $\\circ$~replaced by the LOD/LLOQ rules.\\quad Concentrations: ",
+                     paste(dot(show$imputed_colors, names(show$imputed_colors)), collapse = "\\enskip "))
+multi <- length(lst) > 1
+views <-stats::setNames(lapply(names(lst), \(b) show$calib_view_of_batch(lst[[b]], MAT_ID_BLANK_SUBT)), names(lst))
+# The global curve (several batches): its view, with the samples of all batches
+gcal <- to_report[["global calibration"]][[MAT_ID_BLANK_SUBT]]
+gview <- if (multi && !is.null(gcal)) show$calib_views_of_batch(lst, "Global", to_report, MAT)$views[["Global curve"]]$parts[[1]]
+batch_label <- function(b) if (multi) paste("Batch", b) else "All samples"
 
-  stopifnot(identical(rownames(concn_se), summary_tbl$chem_id[summary_tbl$Batch == batch_id]))
-
-  for (i_chem in rownames(concn_se)) { # For each chemical
-    x_se <- concn_se[i_chem, ]
-    chem_name <- SumExp::row_df(x_se)$feature_name
-    cat("\n\n### ", chem_name, "\n")
-
-    # Calibration curves
-    p1 <- show$ggplot_calcurve_samples(x_se,
-      calib_se,
-      mat_id = MAT_ID_IN_CALIB,
-      COLORS_OF_CLASSES,
-      log_scale = log_scale
-    ) +
-      labs(
-        title = "Full range",
-        y = "Peak area (Normalized)"
-      )
-    if (!log_scale) {
-      p2 <- p1 +
-        show$coord_zoom_in_by_cc(n_cc = 3, mat_id = MAT_ID_IN_CALIB) +
-        labs(title = "Zoom-in (3 cal. pts.)")
-    }
-    # Distribution of the concentration by class; points of the values replaced by the LOD/LLOQ
-    # rules coloured as in the exported tables
-    x_df <- SumExp::as_tibble(x_se) |>
-      dplyr::mutate(kind = show$imputed_kind(conc, lloq))
-    # Values below the LOD / LLOQ without a value (n.d. / n.q.): not shown, counted in the title
-    n_flag <- if ("conc_flag" %in% names(x_df)) table(x_df$conc_flag[is.na(x_df$conc) & !is.na(x_df$conc_flag)]) else integer()
-    flag_note <- if (length(n_flag) > 0) paste0("Not shown (no value): ", paste(names(n_flag), n_flag, collapse = ", "))
-    p3 <- ggplot(dplyr::filter(x_df, !is.na(conc)), aes(x = Class, y = conc)) +
-      labs(subtitle = flag_note) +
-      geom_boxplot(aes(fill = Class), color = "grey30", alpha = 0.5, outlier.shape = NA) +
-      geom_jitter(aes(color = kind), width = 0.2, height = 0, size = 1.2) +
-      labs(
-        x = show$label_if_has(x_df$Class, "Class"),
-        y = show$label_if_has(x_df$conc, "Concentration"),
-        color = NULL
-      ) +
-      theme(axis.text.x = element_text(angle = 90, hjust = 1)) + # Vertical x-axis
-      theme(legend.position = "bottom") +
-      guides(fill = "none", color = guide_legend(nrow = 2)) +
-      scale_y_log10(labels = show$label_e) +   # Scientific notation, as the other plots
-      scale_color_manual(values = show$imputed_colors, drop = TRUE) +
-      scale_fill_manual(values = COLORS_OF_CLASSES)
-
-    # Text in the box
-    text1 <- local(
-      envir = as.list(summary_tbl[summary_tbl$chem_id == i_chem & summary_tbl$Batch == batch_id, ]),
-      {
-        paste0(
-          # With log calibration there is only one model (no choice of the best one)
-          if (isTRUE(log_scale)) "Model: " else "Best model: ", best_model, "  \n",
-          if (isTRUE(log_scale)) "R2 (log-log): " else "R2: ", model_r2, "  \n",
-          "N of points: ", n_conc, "  \n",
-          "DF: ", perc_detf, " (", n_det, "/", n_samples, ")", "  \n",
-          "LOD: ", lod, "  \n",
-          "LLOQ: ", lloq, "  \n",
-          "" # For trailing comma
-        ) |>
-          textbox_of_a_width(width = unit(7, "cm"))
-      }
+names_of <- unlist(lapply(unname(lst), \(x) stats::setNames(SumExp::row_df(x$concn)$feature_name, rownames(x$concn))))
+names_of <- names_of[!duplicated(names(names_of))]
+ids <- reported_ids[order(names_of[reported_ids])]
+for (id in ids) {
+  cat("\n\n\\clearpage\n\n### ", show$md_text(names_of[[id]]), "\n\n", sep = "")
+  # The curve each batch uses: its own, the global one, or none (not reported)
+  state <- vapply(names(lst), function(b) {
+    r <- calib_rows[calib_rows$batch == b & calib_rows$feature_id == id, ]
+    if (nrow(r) == 0 || !isTRUE(r$to_export)) return(if (nrow(r) > 0 && isTRUE(r$has_proper_range)) "below" else "none")
+    src <- SumExp::row_df(lst[[b]]$concn)[id, "src_calcurve"]
+    if (src %in% "Global") "global" else "own"
+  }, "")
+  if (multi) {
+    lines <- c(
+      if (any(state == "own")) paste("Own curve:", paste(names(lst)[state == "own"], collapse = ", ")),
+      if (any(state == "global")) paste("Global curve:", paste(names(lst)[state == "global"], collapse = ", ")),
+      if (any(state == "below")) paste("Not reported (below the LLOQ in all samples):", paste(names(lst)[state == "below"], collapse = ", ")),
+      if (any(state == "none")) paste("Not reported (no valid curve):", paste(names(lst)[state == "none"], collapse = ", "))
     )
-
-    txt_legend <- paste0(
-      "The gray areas in the calibration curve represent the regions below LOD and LLOQ.  \n",
-      paste(df_desc, "  \n"),
-      "LOD: Limit of detection.  \n", # "  \n" is for line break
-      "LLOQ: Lower limit of quantification  \n",
-      "The details of LOD and LLOQ are described in the text of the chemical summary table.  \n",
-      "" # For trailing comma
-    ) |>
-      textbox_of_a_width(width = unit(16, "cm"))
-
-    # Plot
-    if (log_scale) {
-      design <- "
-        111222
-        111222
-        334444
-      "
-      insert_figure(p1 + p3 + text1 + txt_legend +
-        patchwork::plot_layout(design = design, guides = "collect"))
+    cat("Batches — ", paste(lines, collapse = ". "), ".\n\n", sep = "")
+  }
+  curves <- lapply(names(lst)[state == "own"], function(b) {
+    v <- views[[b]]
+    list(v = v, i = match(id, v$rd$feature_id), bs = unique(v$smp$info$batch), label = batch_label(b))
+  })
+  if (any(state == "global")) {
+    gb <- names(lst)[state == "global"]
+    i <- if (!is.null(gview)) match(id, gview$rd$feature_id) else NA
+    if (is.na(i)) {
+      cat("The global curve is not available in the processed data.\n\n")
     } else {
-      design <- "
-        112233
-        112233
-        445555
-      "
-      insert_figure(p1 + p2 + p3 + text1 + txt_legend +
-        patchwork::plot_layout(design = design, guides = "collect"))
+      curves[[length(curves) + 1]] <- list(
+        v = gview, i = i, bs = unique(unlist(lapply(gb, \(b) views[[b]]$smp$info$batch))),
+        label = paste0("Global curve (batch", if (length(gb) > 1) "es", " ", paste(gb, collapse = ", "), ")"))
     }
   }
+  if (length(curves) > 0) curve_cols(curves)
 }
 ```
 
-{{< pagebreak >}}
-
-# Methods and references {.unnumbered}
+# Methods and references
 
 ```{r}
 #| label: 'methods-references'
+#| results: 'asis'
 # Normalization of this report, with its reference
-cat(switch(params$norm_method,
+cat(switch(MAT,
   "loess_norm" = "Normalization: LOESS fit of the internal standards over the retention time [@cleveland1988].",
   "mvis_norm" = "Normalization: multivariate normalization by the first principal component of the internal standards [@surowiec2017].",
   "closest_norm" = "Normalization: each feature divided by the internal standard closest in retention time.",
   "raw" = "No normalization by internal standards.",
-  paste("Normalization:", params$norm_method)
+  paste("Normalization:", MAT)
 ), "\n\n")
 if (isTRUE(as.logical(params$on_serve))) {
   # Hosting acknowledgement (SciLifeLab Serve's suggested wording)

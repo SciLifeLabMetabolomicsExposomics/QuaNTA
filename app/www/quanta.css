@@ -276,6 +276,8 @@ div.dt-buttons .dt-button:hover, .q-data-btn:hover { background: var(--q-blue-li
 .q-order-item.q-dragging { opacity: .45; border-style: dashed; cursor: grabbing; }
 /* A narrow table column whose title wraps (table 4.1: "Highest cal. conc.", app.R) */
 table.dataTable th.q-col-wrap { white-space: normal; }
+/* Table 4.1: chemical names wrap, also inside long words */
+table.dataTable td.q-name-wrap, table.dataTable th.q-name-wrap { overflow-wrap: anywhere; min-width: 130px; }
 /* A light tint per injection type (app.R, `export_order_ui`), with a left border in the full
    colour, so that the types stay apart also for colour-blind users (Okabe-Ito: QC blue and blank
    vermillion as in the figures, calibration points green, samples orange) */
@@ -372,8 +374,11 @@ table.dataTable th.q-col-wrap { white-space: normal; }
 /* The template download under a file upload (R/msdialInfo.R): a small text link */
 .q-template-link { display: inline-block; margin-top: 3px; font-size: .85rem; }
 .q-template-link .fa { margin-right: 4px; }
-/* The search box of table 4.1 on the left, where it is seen (DataTables puts it on the right) */
-#tb_4_2 div.dataTables_filter { float: left; text-align: left; }
+/* The search box of table 4.1 on the left, under the Copy / CSV buttons (DataTables puts it on the right) */
+#tb_4_2 div.dataTables_filter { float: none; clear: both; text-align: left; }
+/* Table 4.1 at least as wide as its box: `autoWidth` fixes a pixel width when drawn, which leaves
+   a gap before the scroll bar; a wider table keeps its width (and scrolls sideways) */
+#tb_4_2 .dataTables_scrollHead table.dataTable, #tb_4_2 .dataTables_scrollBody table.dataTable { min-width: 100%; }
 .btn-quanta-wide, #read_msdial-run_button, #proc-run_button { width: 100%; margin: 4px 0 8px; }
 .btn-sm-quanta { font-size: .88rem !important; padding: 5px 12px !important; }
 .btn:disabled, .btn.disabled, .btn:disabled:hover, .btn.disabled:hover {
@@ -617,6 +622,13 @@ body.q-resizing, body.q-resizing * { cursor: ns-resize !important; user-select: 
 .q-head-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 22px; }
 .q-head-row > .form-group, .q-head-row > .shiny-input-container { margin-bottom: 4px; width: auto; }
 .q-head-row .q-stepper { margin-bottom: 4px; }
+/* Page 4: the method shown, floated top right of the frozen head; a copy of the badge of the
+   internal report (.q-method-badge of report-internal.qmd, with its colours) */
+.q-sticky-head { display: flow-root; }
+.q-sticky-head .q-method-badge { float: right; margin: 0 0 6px 12px; }
+.q-method-badge { padding: 8px 12px; border-left: 4px solid #F4A259; background: #FFF6EC;
+  border-radius: 4px; font-size: .9em; line-height: 1.35; }
+.q-method-badge b { display: block; font-size: 1.15em; color: #0D121C; }
 /* A keyboard key next to a label (e.g. N: the next normalization method) */
 .q-key-hint { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px solid #D0D5DD; border-bottom-width: 2px;
   border-radius: 4px; font-size: .75em; font-weight: 600; color: var(--q-muted); line-height: 1.4; vertical-align: 1px; }

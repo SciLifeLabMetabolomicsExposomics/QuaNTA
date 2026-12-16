@@ -340,13 +340,18 @@ calcurve_line_df <- function(lim_df, log_scale = FALSE) {
 #' The model of calibration curves as text, e.g. "linear-1_div_x2" -> "Linear, weight 1/x²"
 #'
 #' @param name Model names (`best_model_name` of the fitted curves; `NA`: none)
+#' @param short Short, for the narrow column of table 4.1: "Lin. 1/x²", "Quad. 1"
 #' @returns A character vector
 #' @export
-calib_model_label <- function(name) {
+calib_model_label <- function(name, short = FALSE) {
   vapply(name, function(m) {
     if (is.na(m)) return(NA_character_)
     p <- strsplit(sub("_div_", "/", m), "-", fixed = TRUE)[[1]]
     w <- if (length(p) > 1) sub("x2$", "x²", p[2]) else NA_character_
+    if (short) {
+      type <- c(linear = "Lin.", quadratic = "Quad.")[p[1]]
+      return(paste0(if (is.na(type)) p[1] else type, if (!is.na(w)) paste0(" ", w) else ""))
+    }
     paste0(toupper(substr(p[1], 1, 1)), substring(p[1], 2), if (!is.na(w)) paste0(", weight ", w) else "")
   }, "", USE.NAMES = FALSE)
 }
@@ -962,7 +967,7 @@ page4_table_global <- function(gcal, tr, m) {
     "Highest cal. conc." = ifelse(valid, num(L$max_c_conc), ""),
     "ULOQ" = ifelse(valid, num(L$uloq), ""),
     "R²" = ifelse(valid & !is.na(L$r2 %||% NA_real_), sprintf("%.3f", L$r2 %||% NA_real_), "-"),   # "-": no R²
-    "Model" = ifelse(valid & !is.na(L$model %||% NA_character_), calib_model_label(L$model %||% NA_character_), ""),
+    "Model" = ifelse(valid & !is.na(L$model %||% NA_character_), calib_model_label(L$model %||% NA_character_, short = TRUE), ""),
     Notes = calib_notes_html(util$calib_notes(L, batch_view = FALSE)),
     is_global = FALSE, is_bad = !valid, is_removed = FALSE
   )
@@ -981,7 +986,7 @@ batch_globe_svg <- function(col) sprintf(
 #' removed before calibration at the end, with grey dots
 #'
 #' @inheritParams page4_data
-#' @returns A data frame of `Chemical Name`, `DF%` and `Q%` (of the study samples of all batches,
+#' @returns A data frame of `Chemical Name`, `DF%` and `QF%` (of the study samples of all batches,
 #'   as text: "-" without), `Calibration per batch` (HTML) and `is_removed`
 #' @export
 page4_batch_status <- function(lst, tr, m) {
@@ -1014,7 +1019,7 @@ page4_batch_status <- function(lst, tr, m) {
       dot("ok", k, "its own curve")
     }, ""), collapse = "")
   }, "")
-  # DF% and Q% over the study samples of all batches, as in the summary sheet of the export
+  # DF% and QF% over the study samples of all batches, as in the summary sheet of the export
   box::use(msdial = ./msdial)
   cnt <- dplyr::bind_rows(lapply(unname(lst), \(x) msdial$detection_counts(x$concn))) |>
     dplyr::summarise(dplyr::across(c(n_det, n_quant, n_samples), sum), .by = chem_id)
@@ -1023,13 +1028,13 @@ page4_batch_status <- function(lst, tr, m) {
     v <- round(100 * n[at] / cnt$n_samples[at], 1)
     ifelse(is.na(v), "-", as.character(v))
   }
-  out <- tibble::tibble("Chemical Name" = unname(nms[ids]), "DF%" = perc(cnt$n_det), "Q%" = perc(cnt$n_quant),
+  out <- tibble::tibble("Chemical Name" = unname(nms[ids]), "DF%" = perc(cnt$n_det), "QF%" = perc(cnt$n_quant),
                         "Calibration per batch" = unname(cells), is_removed = FALSE)
   rem <- page4_removed(tr, m)
   if (nrow(rem) > 0) {
     grey <- vapply(seq_len(nrow(rem)), function(i) paste(vapply(seq_along(bs), \(k) dot("removed", k, rem$note[i]), ""),
                                                          collapse = ""), "")
-    out <- dplyr::bind_rows(out, tibble::tibble("Chemical Name" = rem$feature_name, "DF%" = "-", "Q%" = "-",
+    out <- dplyr::bind_rows(out, tibble::tibble("Chemical Name" = rem$feature_name, "DF%" = "-", "QF%" = "-",
                                                 "Calibration per batch" = grey, is_removed = TRUE))
   }
   as.data.frame(out, check.names = FALSE)
@@ -1056,9 +1061,9 @@ page4_table41 <- function(x, b, tr, m, names_tbl, n_batches) {
   # R² of the curve used, as in the chip of 4.5: the models are kept in the `row_df` of `concn`
   # (not of `calcurve`)
   limit_df$r2 <- if (is.null(rd_q$calcurve_model)) NA_real_ else .model_r2(rd_q$calcurve_model)
-  # The model of the curve used, as in the report's 4.1 (e.g. "Linear, weight 1/x")
+  # The model of the curve used, as in the report's 4.1 (e.g. "Lin. 1/x")
   limit_df$model <- if (is.null(rd_q$calcurve_model)) NA_character_ else
-    calib_model_label(vapply(rd_q$calcurve_model, \(m) if (is.list(m)) m$best_model_name %||% NA_character_ else NA_character_, ""))
+    calib_model_label(vapply(rd_q$calcurve_model, \(m) if (is.list(m)) m$best_model_name %||% NA_character_ else NA_character_, ""), short = TRUE)
   # Detected (signal at or above the LOD signal) / quantified (exported: a value at or above the
   # LLOQ) in any study sample of the batch
   study <- util$extract_ctrl_smpl_cat(concn, "")[limit_df$feature_id, ]
@@ -2085,6 +2090,54 @@ mz_rt_outcome <- function(row_df, calib_rows = NULL, removed = NULL) {
     ))
 }
 
+#' Colour and symbol of each outcome of [mz_rt_outcome()] (the m/z map of the internal report and
+#' the static one of the external report)
+#' @export
+mz_rt_style <- tibble::tribble(
+  ~outcome,                             ~color,    ~symbol,
+  "Quantified",                         "#009E73", "circle",          # Colour-blind safe (Okabe-Ito)
+  "Targeted",                           "#009E73", "circle",
+  "Valid curve, not found in samples",  "#E69F00", "circle",
+  "No valid calibration",               "#D55E00", "circle",
+  "Removed (Blank filter)",             "#CC79A7", "x",
+  "Removed (QC RSD%)",                  "#0072B2", "x",
+  "Internal standard",                  "#0D121C", "diamond",
+  "Volumetric IS",                      "#56B4E9", "diamond",
+  "Non-targeted",                       "#BDBDBD", "circle"
+)
+
+#' PC1 and PC2 of the samples `cols` of `x` (features in rows; `rows`: the features used): the PCA
+#' of log(value + 1) with each feature scaled to unit variance, of the features without missing
+#' values and with variation, as `prcomp(t(log1p(x)), scale. = TRUE)`. Computed from the samples'
+#' cross-product matrix, one block of features at a time (no copy of a large matrix). The sign of a
+#' PC is arbitrary: here the sample farthest from 0 is positive.
+#' @returns `x` (PC1, PC2), `ve` (% variance explained), `n_samples`, `n_features`; `x` is `NULL`
+#'   with fewer than 2 samples or features
+#' @export
+pca_2 <- function(x, cols, rows = seq_len(nrow(x))) {
+  n <- length(cols)
+  G <- matrix(0, n, n)
+  p <- 0L
+  for (r in split(seq_along(rows), ceiling(seq_along(rows) / 2000))) {
+    b <- x[rows[r], cols, drop = FALSE]
+    b <- b[rowSums(is.na(b)) == 0 & apply(b, 1, stats::sd) > 0, , drop = FALSE]
+    if (nrow(b) == 0) next
+    b <- log1p(b)
+    b <- (b - rowMeans(b)) / apply(b, 1, stats::sd)
+    G <- G + crossprod(b)
+    p <- p + nrow(b)
+  }
+  out <- list(x = NULL, ve = NULL, n_samples = n, n_features = p)
+  if (n < 2 || p < 2) return(out)
+  e <- eigen(G, symmetric = TRUE)
+  ev <- pmax(e$values, 0)
+  sc <- e$vectors[, 1:2, drop = FALSE] %*% diag(sqrt(ev[1:2]))
+  flip <- apply(sc, 2, function(v) if (v[which.max(abs(v))] < 0) -1 else 1)
+  out$x <- sweep(sc, 2, flip, "*")
+  out$ve <- round(100 * ev / sum(ev), 1)
+  out
+}
+
 #' Interactive map of the features by retention time and m/z, coloured by outcome
 #'
 #' @param df A tibble from [mz_rt_outcome()]
@@ -2092,18 +2145,7 @@ mz_rt_outcome <- function(row_df, calib_rows = NULL, removed = NULL) {
 #' @returns A plotly object. Non-targeted features are hidden until switched on in the legend.
 #' @export
 plotly_mz_rt_map <- function(df, height = 520) {
-  style <- tibble::tribble(
-    ~outcome,                             ~color,    ~symbol,
-    "Quantified",                         "#009E73", "circle",          # Colour-blind safe (Okabe-Ito)
-    "Targeted",                           "#009E73", "circle",
-    "Valid curve, not found in samples",  "#E69F00", "circle",
-    "No valid calibration",               "#D55E00", "circle",
-    "Removed (Blank filter)",             "#CC79A7", "x",
-    "Removed (QC RSD%)",                  "#0072B2", "x",
-    "Internal standard",                  "#0D121C", "diamond",
-    "Volumetric IS",                      "#56B4E9", "diamond",
-    "Non-targeted",                       "#BDBDBD", "circle"
-  )
+  style <- mz_rt_style
   p <- plotly::plot_ly(height = height)
   for (k in seq_len(nrow(style))) {
     d <- df[df$outcome == style$outcome[k], ]

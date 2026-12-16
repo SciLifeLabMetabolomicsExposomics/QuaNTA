@@ -7,7 +7,7 @@
 # Step by step:
 #
 # 1. Get the code: clone the QuaNTA repository, or download it from GitHub (Code > Download ZIP)
-#    and unzip it. The project folder is the folder that contains `app/` and this file.
+#    and unzip it. The "project folder" is the folder that contains `app/` and this file.
 #
 # 2. Install the software (once):
 #    - R (the version of the Dockerfile, `FROM rocker/shiny:...`, or close to it);
@@ -23,7 +23,7 @@
 # 4. Fill in the settings in the three sections below: the data file, the output folder and the
 #    project information (1), the processing options (2), and the steps and outputs (3).
 #    Instead of section 2, `parameters_file` can point to a parameters file saved in the app
-#    ("Download parameters"); its settings replace those of this script.
+#    ("Download parameters") or structured like the example .yml file in the github repo; its settings replace those of this script.
 #
 # 5. Run the script from the project folder:
 #    - in a terminal:    Rscript run_quanta.R
@@ -173,7 +173,9 @@ params_file <- file.path(out, "params.yml")
 yaml::write_yaml(c(user_info,
                    list(input_file = abs_path(data_file), intermediate_dir = dirs[["intermediate"]],
                         table_dir = dirs[["tables"]], report_dir = dirs[["report"]],
-                        dataset = basename(data_file), processing = processing), tables),
+                        # "data.xlsx [Sheet1]" for a sheet of a workbook, as in the app
+                        dataset = if (exists("prepared")) prepared$label else basename(data_file),
+                        processing = processing), tables),
                  params_file)
 cat("Parameters file written:", params_file, "\n")
 Sys.setenv(QUANTA_PARAMS_FILE = params_file, R_BOX_PATH = app_dir, APP_ROOT = app_dir)

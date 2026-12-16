@@ -78,8 +78,8 @@ spinner <- function(x, size = 1.5, once = FALSE) {
 }
 # Normalization methods (matrix IDs) and their labels in the UI
 NORM_METHOD_LABELS <- c(
-  "LOESS" = "loess_norm",
   "Closest RT" = "closest_norm",
+  "LOESS" = "loess_norm",
   "Multivariate (PCA)" = "mvis_norm",
   "Without normalization" = "raw"
 )
@@ -687,6 +687,9 @@ ui <-
                     div(
                       class = "q-sticky-head",
                       # uiOutput("best_norm_note_4"),   # "Best normalization": not for now
+                      # The method shown, as the orange badge of the internal report: floated to
+                      # the top right, the row below wraps beside it
+                      shiny::uiOutput("norm_badge_4"),
                       # The method (key N: the next one) and the batch on one row
                       div(
                         class = "q-head-row",
@@ -694,7 +697,7 @@ ui <-
                           inputId = "norm_method",
                           label = tags$span("Normalization method", tags$span(class = "q-key-hint", "N")),
                           choices = NORM_METHOD_LABELS,   # Updated to the computed ones in the server
-                          selected = "loess_norm",
+                          selected = "closest_norm",
                           inline = TRUE
                         ),
                         # Batch shown in the tables and figures of this panel (choices set in the server)
@@ -1136,12 +1139,12 @@ server <- function(input, output, session) {
     ids[order(match(ids, NORM_METHOD_LABELS))]
   })
   # Method with the lowest median QC RSD% (`loess_norm` for data processed by older versions)
-  # "Best normalization" is not used for now (wonky normalizations from collapsing IS): LOESS is the
-  # default method everywhere; the best method is still computed by process.R
+  # "Best normalization" is not used for now (wonky normalizations from collapsing IS): Closest RT
+  # is the default method everywhere; the best method is still computed by process.R
   best_norm_r <- shiny::reactive({
     # best <- to_report_r()[["best normalization"]]
     # if (is.null(best)) "loess_norm" else best
-    "loess_norm"
+    "closest_norm"
   })
   # Which normalization was best, in QuaNTA blue (pages 3 and 4; one output per place)
   # (not shown for now: see `best_norm_r`)
@@ -1335,7 +1338,7 @@ server <- function(input, output, session) {
     }
     basis_txt <- if (is.null(basis) || is.na(basis)) {
       paste("could not be determined (no replicate QC or calibration samples, or data processed",
-            "by an older version), so LOESS is used.")
+            "by an older version), so Closest RT is used.")
     } else if (basis == "QC") {
       "is the method with the lowest median RSD% across the replicate QC samples."
     } else {
@@ -1713,6 +1716,12 @@ server <- function(input, output, session) {
       paste0("--export_norm=", isTRUE(s$export_norm) && !isFALSE(to_report_r()$params$blank_subtract)),
       paste0("--keep_excluded=", isTRUE(s$keep_excluded)),
       paste0("--formats=", paste(s$formats %||% EXPORT_DEFAULTS$formats, collapse = ",")))
+  })
+
+  # Page 4: the method shown, as the badge of the internal report
+  output$norm_badge_4 <- shiny::renderUI({
+    lab <- names(NORM_METHOD_LABELS)[match(shiny::req(input$norm_method), NORM_METHOD_LABELS)]
+    div(class = "q-method-badge", "Normalization on this page", tags$b(lab))
   })
 
   # Calibration tab: offer only the computed methods; start from the best one after processing
@@ -2335,7 +2344,7 @@ server <- function(input, output, session) {
     tagList(
       selectInput("history_version", "Data version", choices = choices,
                   # selected = intersect(tr[["best normalization"]], versions)[1], width = "100%"),
-                  selected = intersect(best_norm_r(), versions)[1], width = "100%"),   # LOESS for now
+                  selected = intersect(best_norm_r(), versions)[1], width = "100%"),   # Closest RT for now
       h5("Feature flow", class = "q-sub-title"),
       helpText("Where the features ended: from their type (left) to their status (right). Hover over",
                "a band for the number of features."),
@@ -2621,7 +2630,7 @@ server <- function(input, output, session) {
   ### This is for figures 3.9 and 3.10 (the same as in the internal report)
 
   # The methods in the order and with the labels of the internal report
-  METHOD_LABELS_3 <- c(raw = "Raw", loess_norm = "LOESS", closest_norm = "Closest RT", mvis_norm = "Multivariate (PCA)")
+  METHOD_LABELS_3 <- c(raw = "Raw", closest_norm = "Closest RT", loess_norm = "LOESS", mvis_norm = "Multivariate (PCA)")
   # Why 3.9 has nothing to show (NULL: it has)
   qc_rsd_msg_r <- shiny::reactive({
     tr <- to_report_r()
@@ -2996,12 +3005,15 @@ server <- function(input, output, session) {
           language = list(search = "Search chemical:"),
 
           # Hide the helper columns; search in the chemical name only. "Highest cal. conc." narrow
-          # (its title on two lines, www/quanta.css), the room to the notes
-          autoWidth = TRUE,
+          # (its title on two lines, www/quanta.css), the room to the notes. The widths are given,
+          # the browser fits the rest (DataTables' own sizing made the table 2 px too wide)
+          autoWidth = FALSE,
           columnDefs = list(
             list(targets = c(0L, i_flag), visible = FALSE),   # 0: `.row`
             list(targets = setdiff(seq_along(show_df) - 1L, i_name), searchable = FALSE),
             list(targets = match("Highest cal. conc.", names(show_df)) - 1L, width = "90px", className = "q-col-wrap"),
+            # Long chemical names on several lines, so that the notes fit (www/quanta.css)
+            list(targets = i_name, width = "100px", className = "q-name-wrap"),
             list(targets = match("Notes", names(show_df)) - 1L, width = "25%")
           ),
 
@@ -3067,9 +3079,9 @@ server <- function(input, output, session) {
         initComplete = JS("function() { setTimeout(window.quantaSync42 || function () {}, 0); }"),
         # The search finds the names only
         columnDefs = list(list(targets = i_rem, visible = FALSE, searchable = FALSE),
-                          list(targets = which(names(df) %in% c("DF%", "Q%", "Calibration per batch")) - 1L,
+                          list(targets = which(names(df) %in% c("DF%", "QF%", "Calibration per batch")) - 1L,
                                searchable = FALSE),
-                          list(targets = which(names(df) %in% c("DF%", "Q%")) - 1L, className = "dt-right")),
+                          list(targets = which(names(df) %in% c("DF%", "QF%")) - 1L, className = "dt-right")),
         rowCallback = JS(sprintf(
           "function(row, data) { $(row).toggleClass('q-state-removed', !!data[%d]); }", i_rem))
       )

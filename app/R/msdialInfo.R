@@ -273,7 +273,7 @@ msdialInfoServer <- function(serverId, ws, processing_params = shiny::reactive(l
             return()
           }
           if (remove_src && !identical(normalizePath(src, mustWork = FALSE), res$path)) unlink(src)
-          set_msdial(res$path, res$name)
+          set_msdial(res$path, res$label %||% res$name)   # "data.xlsx [Sheet1]" for a sheet of a workbook
           if (length(res$notes) > 0) {
             shiny::showNotification(paste(res$notes, collapse = " "), type = "message", duration = 15)
           }

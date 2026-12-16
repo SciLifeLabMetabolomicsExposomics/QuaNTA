@@ -32,13 +32,13 @@ if (!file.exists(proc_file)) {
     if (!identical(as.integer(status), 0L)) stop("Preparing the tutorial data failed in ", s)
   }
 }
-# The exported tables, with LOESS normalization (as the app's default; "best normalization" is not
-# used for now)
+# The exported tables, with Closest RT normalization (as the app's default; "best normalization" is
+# not used for now)
 table_dir <- file.path(data_dir, "tables")
 if (length(list.files(table_dir, "\\.xlsx$")) == 0) {
   Sys.setenv(QUANTA_PARAMS_FILE = file.path(data_dir, "params.yml"), R_BOX_PATH = app_dir, APP_ROOT = app_dir)
   # status <- system2("Rscript", c(shQuote(file.path(app_dir, "scripts", "export_data.R")), "--norm_method=auto"),
-  status <- system2("Rscript", c(shQuote(file.path(app_dir, "scripts", "export_data.R")), "--norm_method=loess_norm"),
+  status <- system2("Rscript", c(shQuote(file.path(app_dir, "scripts", "export_data.R")), "--norm_method=closest_norm"),
                     stdout = FALSE, stderr = FALSE)
   if (!identical(as.integer(status), 0L)) stop("Preparing the tutorial data failed in export_data.R")
 }
@@ -57,7 +57,7 @@ tut <- list(
   class_colors = show$get_colors_of_classes(raw, colors$.ctrl_cat)
 )
 # Names of the normalization methods, as in the app
-tut$method_labels <- c(raw = "Without normalization", loess_norm = "LOESS", closest_norm = "Closest RT",
+tut$method_labels <- c(raw = "Without normalization", closest_norm = "Closest RT", loess_norm = "LOESS",
                        mvis_norm = "Multivariate (PCA)")
 
 #' A table as in the app: all rows in a scrolling box, no paging; `...` to `DT::datatable()`

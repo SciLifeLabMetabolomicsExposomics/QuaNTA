@@ -76,15 +76,15 @@ switched on in the legend but are, by default, off.
 
 ```{r}
 #| label: figure-2-4
-# The app's default method, LOESS ("best normalization" is not used for now)
+# The app's default method, Closest RT ("best normalization" is not used for now)
 # blk <- util$mat_id_of_blank_subtracted(tr[["best normalization"]])
-blk <- util$mat_id_of_blank_subtracted("loess_norm")
+blk <- util$mat_id_of_blank_subtracted("closest_norm")
 calib_rows <- dplyr::bind_rows(lapply(Filter(\(x) !is.null(x$concn), tut$proc[[blk]]), function(x) {
   tibble::as_tibble(SumExp::row_df(x$concn), rownames = "feature_id") |> dplyr::select(feature_id, to_export, has_proper_range)
 }))
 rem <- tr[["removed features"]]
 # removed <- rem[rem$mat_id == tr[["best normalization"]] & rem$targeted, ]
-removed <- rem[rem$mat_id == "loess_norm" & rem$targeted, ]
+removed <- rem[rem$mat_id == "closest_norm" & rem$targeted, ]
 show$plotly_mz_rt_map(show$mz_rt_outcome(rd, calib_rows, removed), height = 520)
 ```
 

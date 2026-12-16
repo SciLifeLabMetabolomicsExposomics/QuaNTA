@@ -7,7 +7,7 @@ multi_batch <- length(batch_ids) > 1 && !is.null(gcal)
 in_log <- isTRUE(tr$params$log_calibration)
 # Point lists stay JSON arrays also with a single point (`to_json` unboxes length-1 vectors)
 npts <- function(...) lapply(list(...), I)
-model_label <- function(nm) if (is.null(nm) || is.na(nm)) NULL else sub("_div_", "/", nm)
+model_label <- function(nm) if (is.null(nm) || is.na(nm)) NULL else show$calib_model_label(nm, short = TRUE)   # As the app's 4.1
 
 # The limits, model and notes of each compound and curve, for table 4.1 (the viewer in 4.1.1 has its
 # own data, `show$calib_viewer_data()`)
@@ -185,7 +185,7 @@ Hover over a point for the sample; switch between linear and log axis.
 conc_q <- conc_long |> filter(!is.na(conc)) |>
   mutate(kind = as.integer(show$imputed_kind(conc, lloq, conc_cap)) - 1L)
 # Per compound, as in the app: the detection frequency (DF%: at or above the LOD) and the
-# quantification frequency (Q%: at or above the LLOQ) in the study samples
+# quantification frequency (QF%: at or above the LLOQ) in the study samples
 rates <- study_long |> group_by(feature_name) |>
   summarise(df = round(100 * mean(status %in% c("< LLOQ", "Valid", "> ULOQ, within curve", "> ULOQ, extrapolated")), 1),
             q = round(100 * mean(status %in% c("Valid", "> ULOQ, within curve", "> ULOQ, extrapolated")), 1))
@@ -243,7 +243,7 @@ if (nrow(stats_tbl) == 0) note("No measured concentrations at or above the LLOQ 
 Per compound, the calibration of every batch, one dot each with the batch in it (hover a dot for
 the details): green, the batch's own curve; a blue globe, the global curve was used (the batch curve
 was not valid); a red globe, neither the batch curve nor the global curve was valid (no
-concentrations); grey, removed before calibration. DF% and Q%: the study samples of all batches in
+concentrations); grey, removed before calibration. DF% and QF%: the study samples of all batches in
 which the compound is detected (signal at or above the LOD) and quantified (a measured value at or
 above the LLOQ), as in the summary sheet of the export.
 
@@ -258,8 +258,8 @@ htmltools::tagList(
     ".q-bdot-failed{background:#FDECEA;color:#B42318;border:1px solid #B42318}",
     ".q-bdot-removed,.q-bdot-none{background:#D9D9D9;color:#555}"))),
   # `q-c42`: the row of the compound clicked in 4.1 is marked (`qPickCompound()`)
-  dt(bs_tbl[, intersect(c("Chemical Name", "DF%", "Q%", "Calibration per batch"), names(bs_tbl))],
-     escape = intersect(c("Chemical Name", "DF%", "Q%"), names(bs_tbl)), class = "display q-c42")
+  dt(bs_tbl[, intersect(c("Chemical Name", "DF%", "QF%", "Calibration per batch"), names(bs_tbl))],
+     escape = intersect(c("Chemical Name", "DF%", "QF%"), names(bs_tbl)), class = "display q-c42")
 )
 ```
 

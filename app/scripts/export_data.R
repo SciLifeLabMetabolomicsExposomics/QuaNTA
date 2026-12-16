@@ -113,8 +113,8 @@ norm_methods <- unique(vapply(trimws(strsplit(arg("norm_method", "auto"), ",", f
   if (m != "auto") return(m)
   best <- to_report[["best normalization"]]
   if (is.null(best)) {   # Processed with an older version; re-run processing to update
-    cat("No best normalization method found in the processed data. Using `loess_norm`.\n")
-    return("loess_norm")
+    cat("No best normalization method found in the processed data. Using `closest_norm`.\n")
+    return("closest_norm")
   }
   # cat("Best normalization method (lowest median RSD% of replicates):", best, "\n")   # Not shown for now
   best

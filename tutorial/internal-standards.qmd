@@ -14,10 +14,10 @@ is_out <- tr[["is outlier sample"]]
 is_rd <- SumExp::row_df(is_se)
 # The IS shown in 3.2 and 3.5: the first one, as preselected in the app
 i_sel <- 1L
-# The normalization method of 3.8 (bottom), the app's default: LOESS ("best normalization" is not
-# used for now)
+# The normalization method of 3.8 (bottom), the app's default: Closest RT ("best normalization" is
+# not used for now)
 # best <- tr[["best normalization"]]
-best <- "loess_norm"
+best <- "closest_norm"
 ```
 
 Page 3 of the app, **Quality control and normalization**, facilitates quality control through evaluation of internal standards : which ones fail, which samples are
