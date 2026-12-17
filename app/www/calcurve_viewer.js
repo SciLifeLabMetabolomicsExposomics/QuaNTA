@@ -71,7 +71,16 @@
     ".qcv-global:disabled { opacity: .35; filter: grayscale(1); cursor: default; }",
     // The plot with the IS badge on it, right after the title
     ".qcv-plotwrap { position: relative; }",
-    ".qcv-is { position: absolute; z-index: 2; display: none; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #1A0DF2; color: #1A0DF2; background: #fff; font: 700 9px/1 Lato, sans-serif; cursor: help; box-sizing: border-box; }"
+    ".qcv-is { position: absolute; z-index: 2; display: none; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #1A0DF2; color: #1A0DF2; background: #fff; font: 700 9px/1 Lato, sans-serif; cursor: help; box-sizing: border-box; }",
+    // Its box: below the badge, about as wide as high; the RTs in a small table, side by side
+    ".qcv-is-tip { display: none; position: absolute; top: 24px; left: -10px; width: max-content; max-width: 240px; padding: 8px 10px; background: #fff; color: #0D121C; border: 1px solid #C9CEDA; border-radius: 6px; box-shadow: 0 4px 14px rgba(13, 18, 28, .15); font: 400 12.5px/1.4 Lato, sans-serif; text-align: left; cursor: default; }",
+    ".qcv-is:hover .qcv-is-tip, .qcv-is:focus .qcv-is-tip { display: block; }",
+    ".qcv-is-tip b { display: block; margin-bottom: 4px; overflow-wrap: anywhere; }",
+    ".qcv-is-tip table { border-collapse: collapse; margin: 0 0 4px; }",
+    ".qcv-is-tip td { padding: 1px 10px 1px 0; white-space: nowrap; }",
+    ".qcv-is-tip td + td { text-align: right; font-variant-numeric: tabular-nums; }",
+    ".qcv-is-tip tr:first-child td { color: #667085; font-size: 11px; }",
+    ".qcv-is-tip div { color: #475467; }"
   ].join("\n");
   // The globe of the global curve (as the note icon of table 4.1), 36 px
   var GLOBE = '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" aria-hidden="true">' +
@@ -193,6 +202,11 @@
     var isBadge = document.createElement("span");
     isBadge.className = "qcv-is";
     isBadge.textContent = "IS";
+    isBadge.tabIndex = 0;
+    // Its box on hover (or focus): a small table, `compounds[].is` (HTML, show.R `is_badge_text()`)
+    var isTip = document.createElement("div");
+    isTip.className = "qcv-is-tip";
+    isBadge.appendChild(isTip);
     plotWrap.appendChild(plot);
     plotWrap.appendChild(isBadge);
     el.appendChild(bar);
@@ -545,12 +559,12 @@
       globalBtn.title = !canGlobal ? "Global curve: not available here" :
         "Hold down: the global curve" + (opts.keys ? " (or hold G)" : "");
     }
-    // The "IS" badge right after the title of the plot, with the compound's text on hover
+    // The "IS" badge right after the title of the plot, with the compound's box on hover
     function placeBadge(text) {
       var t = text ? plot.querySelector(".gtitle") : null;
       if (!t) { isBadge.style.display = "none"; return; }
       var pr = plotWrap.getBoundingClientRect(), tr = t.getBoundingClientRect();
-      isBadge.title = text;
+      isTip.innerHTML = text;
       isBadge.style.left = Math.round(tr.right - pr.left + 8) + "px";
       isBadge.style.top = Math.round(tr.top - pr.top + tr.height / 2 - 10) + "px";
       isBadge.style.display = "inline-flex";

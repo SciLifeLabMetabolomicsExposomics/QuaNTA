@@ -264,7 +264,6 @@ settings_table <- function(tr, mat_id) {
     "Enforce ULOQ" = yn(p$enforce_linear_range),
     "Minimum R²" = if (isTRUE(p$r2_filter)) sprintf("%.3f", p$min_r2) else "None"
   )
-  # "Best normalization" is not shown for now (wonky normalizations from collapsing IS)
   tibble::tibble(Setting = names(rows), Value = unname(unlist(rows)))
 }
 

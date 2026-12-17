@@ -395,9 +395,11 @@ runProcessUI_2 <- function(uiId) {
 #' A Shiny server module
 #'
 #' @param serverId A string that identifies the server module.
+#' @param on_start A function called when a processing starts (not when it is refused because
+#'   another step runs), before it starts
 #' @export
 runProcessServer <- function(serverId, data_info, ws, clear = NULL, data_caps = shiny::reactive(NULL),
-                             param_notes = NULL) {
+                             param_notes = NULL, on_start = NULL) {
   start <- shiny::reactiveVal(NULL)   # Starts the processing (see "Process data" below)
 
   shiny::moduleServer(serverId, function(input, output, session) {
@@ -693,9 +695,11 @@ runProcessServer <- function(serverId, data_info, ws, clear = NULL, data_caps = 
       start(Sys.time())
     })
     # The notes of a loaded parameters file are shown once: until processing starts
+    # Before the run starts (higher priority than its observer in runScript.R)
     shiny::observeEvent(start(), {
       if (!is.null(param_notes)) param_notes(NULL)
-    }, ignoreInit = TRUE)
+      if (!is.null(on_start) && !session_busy(session)()) on_start()
+    }, ignoreInit = TRUE, priority = 100)
     # The minimum number of calibration points is 3 unless set: the hidden field must not keep
     # another value (also one from a loaded parameters file, when the box is not ticked)
     shiny::observe({

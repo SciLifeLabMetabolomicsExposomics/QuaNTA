@@ -109,6 +109,13 @@ chapters_dir <- file.path(app_root, "reports", "chapters")
   table.dataTable.q-click tbody tr { cursor: pointer; }
   /* The search box of table 4.1 on the left, next to the buttons, where it is seen */
   #lim-tbl .dataTables_wrapper .dataTables_filter { float: left; text-align: left; margin-left: 12px; }
+  /* Compound names on one line, in place while the other columns scroll (`dt(freeze = TRUE)`); the
+     frozen cell takes its row's colour, the rows a white ground so that nothing shows through */
+  table.dataTable td.q-name-col, table.dataTable th.q-name-col { white-space: nowrap; }
+  table.dataTable tbody tr { background-color: #fff; }
+  table.dataTable tbody tr > .dtfc-fixed-left { background-color: inherit !important; }
+  /* The filter row is not pinned by FixedColumns: its first cell, likewise */
+  table.dataTable thead:has(th.dtfc-fixed-left) tr > td:first-child { position: sticky; left: 0; z-index: 2; background-color: #fff; }
   /* The row selected in a table that drives other figures */
   table.dataTable tbody tr.q-picked > td { box-shadow: inset 0 0 0 9999px rgba(26, 13, 242, .10); }
   /* Plots: a light grey plot area with grey grid lines, as in the app */
@@ -324,7 +331,8 @@ norm_desc <- c(
                     "removed from every feature [@surowiec2017].")
 )
 # Batch IDs of the data; "all" in one-batch mode
-batch_label <- function(b) ifelse(b == "all", "All samples", paste("Batch", b))
+# Always text (`ifelse()` gives logical(0) without batches, e.g. no study sample concentrations)
+batch_label <- function(b) as.character(ifelse(b == "all", "All samples", paste("Batch", b)))
 
 # Features
 feat <- SumExp::row_df(raw) |>
@@ -432,16 +440,23 @@ kpi <- function(value, label, warn = FALSE, href = NULL) {
 # many rows draw only the visible rows (Scroller), so that the report stays fast. `search = FALSE`:
 # no table-wide search box; `filter = FALSE`: no column filters; `scroll = FALSE`: all rows
 # without a scroll bar; `opts`: more DataTables options
-# `width`: inside a tagList (not printed directly by knitr) a widget is otherwise 960 px wide
-dt <- function(df, ..., search = TRUE, scroll = TRUE, filter = TRUE, opts = list(), width = "100%") {
+# `width`: inside a tagList (not printed directly by knitr) a widget is otherwise 960 px wide.
+# `freeze = TRUE`: the first column (compound names) on one line and in place while the others
+# scroll sideways, as in the app
+dt <- function(df, ..., search = TRUE, scroll = TRUE, filter = TRUE, opts = list(), width = "100%", freeze = FALSE) {
   big <- nrow(df) > 1000
   o <- list(scrollX = TRUE, dom = if (search) "Bfrti" else "Brti", buttons = c("copy", "csv"))
   if (scroll || big) o <- c(o, list(scrollY = "400px", scrollCollapse = TRUE))   # Scroller needs it
   o <- if (big) c(o, list(deferRender = TRUE, scroller = TRUE)) else c(o, list(paging = FALSE))
   o[names(opts)] <- opts
+  if (freeze) {
+    o$fixedColumns <- list(left = 1)
+    o$columnDefs <- c(o$columnDefs, list(list(targets = 0L, className = "q-name-col")))
+  }
   # No row selection by DataTables (tables that drive figures handle clicks themselves)
   DT::datatable(df, rownames = FALSE, filter = if (filter) "top" else "none", selection = "none",
-                extensions = c("Buttons", if (big) "Scroller"), options = o, width = width, ...)
+                extensions = c("Buttons", if (big) "Scroller", if (freeze) "FixedColumns"), options = o,
+                width = width, ...)
 }
 sig <- function(v) signif(v, 4)
 FAILED_BG <- "#F8D0D0"   # Background of table rows with a failed IS or calibration
@@ -728,7 +743,7 @@ class_cols <- function(r) {
 is_status <- ifelse(is_tbl$failed, "Failed (removed)", "OK")
 # The table: `n_lead` columns of the IS, then those of the classes ("–" for NA, sorted as empty)
 dt31 <- function(df, n_lead) {
-  dt(df, class = "display q-click",
+  dt(df, class = "display q-click", freeze = TRUE,
      callback = DT::JS("table.on('click', 'tbody tr', function () { var d = table.row(this).data(); if (d && window.qPickIS) qPickIS(d[0], this, false); });"),
      opts = list(columnDefs = list(list(targets = seq(n_lead, ncol(df) - 1L),
                                         render = DT::JS("function (d, type) { return d === null && type === 'display' ? '–' : d; }"))))) |>
@@ -823,7 +838,7 @@ normalization. Click a row to show the IS in 3.5.
 
 ```{r}
 if (!any(is_failed)) note("No failed internal standards.") else
-  is_tbl |> filter(failed) |> is_cols() |> dt(search = FALSE, filter = FALSE, class = "display q-click",
+  is_tbl |> filter(failed) |> is_cols() |> dt(search = FALSE, filter = FALSE, class = "display q-click", freeze = TRUE,
     callback = DT::JS("table.on('click', 'tbody tr', function () { var d = table.row(this).data(); if (d && window.qPickIS) qPickIS(d[0], this, true); });"))
 ```
 
@@ -1115,8 +1130,7 @@ rsd_cmp_all <- if (!is.null(qc_long) && has_qc_rep && nrow(norm_se) > 0) {
 ```{r}
 #| results: asis
 # The median RSD% of each method: of the values of the violins below (without them, e.g. no QC
-# replicates: the medians of process.R, before the blank filter). "Best normalization" is not shown
-# for now (wonky normalizations from collapsing IS)
+# replicates: the medians of process.R, before the blank filter)
 med <- if (!is.null(rsd_df)) {
   m <- rsd_df |> group_by(method) |> summarise(rsd = median_na(rsd), .groups = "drop") |> filter(!is.na(rsd))
   stats::setNames(m$rsd, as.character(m$method))
@@ -1197,7 +1211,7 @@ if (is.null(rem_m) || !any(rem_m$targeted)) {
       left_join(select(feat, feature_id, label), by = "feature_id") |>
       transmute(Compound = coalesce(label, feature_name), `Removed by` = reason, `QC RSD%` = round(qc_rsd, 1)) |>
       arrange(Compound) |>
-      mutate(`Removed by` = factor(`Removed by`)) |> dt()   # Searchable, a filter per column
+      mutate(`Removed by` = factor(`Removed by`)) |> dt(freeze = TRUE)   # Searchable, a filter per column
   )
 }
 ```
@@ -1267,8 +1281,9 @@ The study samples **as one experiment**: groups compared over all batches.
 
 ```{r}
 #| results: asis
-# Compound summary: the status of the targeted compounds (only with calibration)
-if (HAS_CALIB) cat(knitr::knit_child(file.path(chapters_dir, "internal-status.qmd"), quiet = TRUE))
+# Compound summary: the status of the targeted compounds in the study samples (only with
+# calibration and study samples)
+if (HAS_CALIB && nrow(study_long) > 0) cat(knitr::knit_child(file.path(chapters_dir, "internal-status.qmd"), quiet = TRUE))
 ```
 
 ## PCA [(5.2)]{.q-num}

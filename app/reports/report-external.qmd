@@ -60,7 +60,6 @@ box::use(
   SumExp, # Light SummarizedExperiment, `[`
   projlib/msdial, # Handle MS-Dial files
   util = projlib/msdial_utils, # Utility functions for MS-Dial data
-  projlib/proc, # QC RSD%
   projlib/show, # Functions to present data
   io = projlib/check_io_exist, # Check input/output files
   patchwork, # Combine ggplot objects. `+`
@@ -220,37 +219,10 @@ ggplot(map_df, aes(.rt, mz, colour = outcome, shape = outcome)) +
 ```{r}
 #| label: 'norm-effect-setup'
 norm_all <- to_report[["normalized"]]
-norm_se <- norm_all[util$is_targeted_feature(norm_all), ]
-has_qc_rep <- proc$has_qc_replicates(raw_se)
 NORMALIZED <- MAT != "raw"
 ```
 
-`r if (!NORMALIZED) "This report uses the raw peak areas (no normalization): there is nothing to compare." else paste0("The raw peak areas compared with the normalization of this report (", METHOD_LABEL[[MAT]], "), as in the app. **QC RSD%**: each point is one targeted compound, its RSD% among the QC replicates before (x-axis) and after this normalization (y-axis), before blank filtering and blank subtraction; points below the dashed diagonal (green) became more precise. The axes end at 150%. **PCA**: the study samples and QCs (no blanks or calibration samples) on all features except the internal standards, before blank filtering; left the raw peak areas, right this normalization. Each panel is its own PCA of log(value + 1), every feature scaled to unit variance. A good normalization brings the batches together and the QCs close to each other.")`
-
-```{r}
-#| label: 'qc-rsd-raw-vs-norm'
-#| results: 'asis'
-#| fig-width: 8
-#| fig-height: 4
-#| out-width: 70%
-if (NORMALIZED && has_qc_rep && nrow(norm_se) > 0) {
-  d <- data.frame(raw = proc$qc_rsd_per_feature(norm_se, "raw"), norm = proc$qc_rsd_per_feature(norm_se, MAT))
-  d <- d[is.finite(d$raw) & is.finite(d$norm), ]
-  lim <- c(0, min(150, max(c(d$raw, d$norm))))
-  ggplot(d, aes(raw, norm)) +
-    geom_abline(slope = 1, intercept = 0, colour = "grey60", linetype = "dashed") +
-    geom_point(aes(colour = norm < raw), size = 2, alpha = 0.8) +
-    scale_colour_manual(values = c(`TRUE` = "#009E73", `FALSE` = "#D55E00"),
-                        labels = c(`TRUE` = "Improved", `FALSE` = "Not improved"), name = NULL) +
-    coord_cartesian(xlim = lim, ylim = lim) +
-    labs(x = "QC RSD% raw", y = paste0("QC RSD% ", METHOD_LABEL[[MAT]]),
-         # No arrow: the PDF device cannot draw it
-         title = sprintf("Median QC RSD%%: raw %.1f%%, %s %.1f%%", stats::median(d$raw), METHOD_LABEL[[MAT]], stats::median(d$norm)),
-         subtitle = sprintf("Improved for %d of %d compounds", sum(d$norm < d$raw), nrow(d)))
-} else if (NORMALIZED) {
-  cat("No QC replicates (or no targeted compounds): no QC RSD%.\n\n")
-}
-```
+`r if (!NORMALIZED) "This report uses the raw peak areas (no normalization): there is nothing to compare." else paste0("The raw peak areas compared with the normalization of this report (", METHOD_LABEL[[MAT]], "), as in the app. **PCA**: the study samples and QCs (no blanks or calibration samples) on all features except the internal standards, before blank filtering; left the raw peak areas, right this normalization. Each panel is its own PCA of log(value + 1), every feature scaled to unit variance. A good normalization brings the batches together and the QCs close to each other.")`
 
 ```{r}
 #| label: 'pca-raw-vs-norm'
@@ -383,7 +355,8 @@ One page per compound, with the curves of all batches, as in the app. Each colum
 batch's own curve, or the global curve (fitted on the calibration points of all batches) for the
 batches that use it; batches without a reported value are named above the curves. The boxes give
 the model and the limits. Grey areas: below the LLOQ (light) and the LOD (dark); dashed olive line:
-the ULOQ. Black points: the calibration points of the curve, open grey points: those left out. QCs
+the ULOQ. Black points: the calibration points of the curve, open grey points: those left out (the
+axis ends at the highest level of the curve or the highest sample, so higher levels are not shown). QCs
 (blue) and study samples (by class) at their peak area; open circles: values replaced by the
 LOD/LLOQ rules. Below: the concentrations of the study samples of these batches, by class.
 
@@ -445,8 +418,8 @@ smp_df <- function(v, i, bs) {
   d[d$batch %in% bs, , drop = FALSE]
 }
 
-#' A calibration curve as in the app's "Final calibration model" mode; `zoom`: the 3 lowest levels
-gg_curve <- function(v, i, d, zoom = FALSE) {
+#' A calibration curve as in the app's "Final calibration model" mode
+gg_curve <- function(v, i, d) {
   e <- v$rd[i, ]
   cal <- data.frame(x = v$cal$conc, y = v$cal$sig[i, ], used = v$cal$used[i, ] %in% TRUE)
   cal <- cal[is.finite(cal$y), ]
@@ -476,14 +449,14 @@ gg_curve <- function(v, i, d, zoom = FALSE) {
     geom_point(aes(xp, y, colour = grp), data = ds[ds$replaced, ], shape = 1, stroke = 0.8, size = 1.6, show.legend = FALSE) +
     scale_colour_manual(values = GROUP_COLORS, name = NULL) +
     labs(x = paste0("Concentration", if (nzchar(UNIT)) paste0(" [", UNIT, "]")), y = "Peak area",
-         title = if (zoom) "Zoom-in (3 lowest calibration levels)" else "Full range")
+         title = "Calibration curve")
   p <- p + if (log_scale) list(scale_x_log10(), scale_y_log10(labels = show$label_e)) else
     scale_y_continuous(labels = show$label_e)
-  if (zoom && any(cal$used)) {
-    ub <- sort(unique(cal$x[cal$used]))[3]
-    if (is.na(ub)) ub <- max(cal$x[cal$used])
-    ymax <- max(cal$y[cal$used & cal$x <= ub])
-    p <- p + coord_cartesian(xlim = c(0, ub), ylim = c(0, ymax))
+  # Up to the highest level of the curve and the samples (higher, unused levels left out), so that
+  # the low end can be read
+  if (!log_scale && any(cal$used)) {
+    xmax <- max(cal$x[cal$used], ds$xp)
+    p <- p + coord_cartesian(xlim = c(0, xmax), ylim = c(0, max(cal$y[cal$x <= xmax], ds$y)))
   }
   p
 }
@@ -505,11 +478,9 @@ gg_conc <- function(d) {
     theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5))
 }
 
-#' Draw a figure into its own PDF file. knitr would keep every plot of this chunk in memory until
-#' the chunk ends, here one per compound and curve.
-fig_file <- function(p, width = 12, height = 2.9) {
-  dir.create("chempages", showWarnings = FALSE)
-  file <- sprintf("chempages/page%05d.pdf", length(list.files("chempages")) + 1L)
+#' Draw a figure into its own PDF file (`file`, named by compound: the files of parallel workers do
+#' not collide). knitr would keep every plot of this chunk in memory until the chunk ends.
+fig_file <- function(p, file, width = 12, height = 2.9) {
   grDevices::pdf(file, width = width, height = height)
   on.exit(grDevices::dev.off())
   print(p)
@@ -517,25 +488,31 @@ fig_file <- function(p, width = 12, height = 2.9) {
 }
 
 #' The curves of a compound side by side, one column each (at most 4 on a page): the label and chips
-#' above a column; the full range, the zoom-in and the concentrations below, one legend at the bottom
+#' above a column; the curve and the concentrations below, one legend at the bottom. A single curve
+#' takes a third of the page, as one column of three.
 #' @param curves A list of curves: `v` (view), `i` (row of the compound), `bs` (batches), `label`
-curve_cols <- function(curves) {
-  for (grp in split(curves, ceiling(seq_along(curves) / 4))) {
+#' @param key The compound's number, for the names of its figure files
+curve_cols <- function(curves, key) {
+  grps <- split(curves, ceiling(seq_along(curves) / 4))
+  for (g in seq_along(grps)) {
+    grp <- grps[[g]]
     k <- length(grp)
+    frac <- if (k == 1) 1 / 3 else 1   # The width of the figure, of the page
     plots <- unlist(lapply(grp, function(cv) {
       d <- smp_df(cv$v, cv$i, cv$bs)
-      c(list(gg_curve(cv$v, cv$i, d)), if (!log_scale) list(gg_curve(cv$v, cv$i, d, zoom = TRUE)), list(gg_conc(d)))
+      list(gg_curve(cv$v, cv$i, d), gg_conc(d))
     }), recursive = FALSE)
     n_row <- length(plots) / k
     # One legend for all, in LaTeX below the figure (`LEGEND_TEX`)
     p <- patchwork::wrap_plots(plots, ncol = k, byrow = FALSE) & theme(legend.position = "none")
     heads <- vapply(grp, function(cv) {
       sprintf("\\begin{minipage}[t]{%.3f\\linewidth}\\raggedright\\textbf{%s}\\par %s\\end{minipage}",
-              0.97 / k, tex_esc(cv$label), chips_tex(cv$v$rd[cv$i, ]))
+              0.97 * frac / k, tex_esc(cv$label), chips_tex(cv$v$rd[cv$i, ]))
     }, "")
+    file <- fig_file(p, sprintf("chempages/c%05d_%d.pdf", key, g), width = 12 * frac, height = 1.85 * n_row + 0.2)
     cat("\n\n```{=latex}\n\\par\\noindent\\begin{minipage}{\\linewidth}", paste(heads, collapse = "\\hfill"),
-        "\\par\\smallskip\\centering\\includegraphics[width=\\linewidth]{", fig_file(p, height = 1.85 * n_row + 0.2),
-        "}\\par\\smallskip\\raggedright\\small ", LEGEND_TEX, "\\end{minipage}\\par\\medskip\n```\n\n", sep = "")
+        sprintf("\\par\\smallskip\\includegraphics[width=%.3f\\linewidth]{%s}", frac, file),
+        "\\par\\smallskip\\raggedright\\small ", LEGEND_TEX, "\\end{minipage}\\par\\medskip\n```\n\n", sep = "")
   }
 }
 
@@ -555,41 +532,112 @@ batch_label <- function(b) if (multi) paste("Batch", b) else "All samples"
 names_of <- unlist(lapply(unname(lst), \(x) stats::setNames(SumExp::row_df(x$concn)$feature_name, rownames(x$concn))))
 names_of <- names_of[!duplicated(names(names_of))]
 ids <- reported_ids[order(names_of[reported_ids])]
-for (id in ids) {
-  cat("\n\n\\clearpage\n\n### ", show$md_text(names_of[[id]]), "\n\n", sep = "")
-  # The curve each batch uses: its own, the global one, or none (not reported)
-  state <- vapply(names(lst), function(b) {
-    r <- calib_rows[calib_rows$batch == b & calib_rows$feature_id == id, ]
-    if (nrow(r) == 0 || !isTRUE(r$to_export)) return(if (nrow(r) > 0 && isTRUE(r$has_proper_range)) "below" else "none")
-    src <- SumExp::row_df(lst[[b]]$concn)[id, "src_calcurve"]
-    if (src %in% "Global") "global" else "own"
-  }, "")
-  if (multi) {
-    lines <- c(
-      if (any(state == "own")) paste("Own curve:", paste(names(lst)[state == "own"], collapse = ", ")),
-      if (any(state == "global")) paste("Global curve:", paste(names(lst)[state == "global"], collapse = ", ")),
-      if (any(state == "below")) paste("Not reported (below the LLOQ in all samples):", paste(names(lst)[state == "below"], collapse = ", ")),
-      if (any(state == "none")) paste("Not reported (no valid curve):", paste(names(lst)[state == "none"], collapse = ", "))
-    )
-    cat("Batches — ", paste(lines, collapse = ". "), ".\n\n", sep = "")
-  }
-  curves <- lapply(names(lst)[state == "own"], function(b) {
-    v <- views[[b]]
-    list(v = v, i = match(id, v$rd$feature_id), bs = unique(v$smp$info$batch), label = batch_label(b))
-  })
-  if (any(state == "global")) {
-    gb <- names(lst)[state == "global"]
-    i <- if (!is.null(gview)) match(id, gview$rd$feature_id) else NA
-    if (is.na(i)) {
-      cat("The global curve is not available in the processed data.\n\n")
-    } else {
-      curves[[length(curves) + 1]] <- list(
-        v = gview, i = i, bs = unique(unlist(lapply(gb, \(b) views[[b]]$smp$info$batch))),
-        label = paste0("Global curve (batch", if (length(gb) > 1) "es", " ", paste(gb, collapse = ", "), ")"))
+BATCHES <- names(lst)
+# The calibration source of each compound per batch ("Global" for the global curve)
+src_of <- lapply(lst, \(x) stats::setNames(SumExp::row_df(x$concn)$src_calcurve, rownames(x$concn)))
+
+#' The page of compound number `k` (`id`): its heading, batches and curves, as text for the report
+compound_page <- function(k, id) {
+  paste(utils::capture.output({
+    cat("\n\n\\clearpage\n\n### ", show$md_text(names_of[[id]]), "\n\n", sep = "")
+    # The curve each batch uses: its own, the global one, or none (not reported)
+    state <- vapply(BATCHES, function(b) {
+      r <- calib_rows[calib_rows$batch == b & calib_rows$feature_id == id, ]
+      if (nrow(r) == 0 || !isTRUE(r$to_export)) return(if (nrow(r) > 0 && isTRUE(r$has_proper_range)) "below" else "none")
+      if (src_of[[b]][[id]] %in% "Global") "global" else "own"
+    }, "")
+    if (multi) {
+      lines <- c(
+        if (any(state == "own")) paste("Own curve:", paste(BATCHES[state == "own"], collapse = ", ")),
+        if (any(state == "global")) paste("Global curve:", paste(BATCHES[state == "global"], collapse = ", ")),
+        if (any(state == "below")) paste("Not reported (below the LLOQ in all samples):", paste(BATCHES[state == "below"], collapse = ", ")),
+        if (any(state == "none")) paste("Not reported (no valid curve):", paste(BATCHES[state == "none"], collapse = ", "))
+      )
+      cat("Batches — ", paste(lines, collapse = ". "), ".\n\n", sep = "")
     }
-  }
-  if (length(curves) > 0) curve_cols(curves)
+    curves <- lapply(BATCHES[state == "own"], function(b) {
+      v <- views[[b]]
+      list(v = v, i = match(id, v$rd$feature_id), bs = unique(v$smp$info$batch), label = batch_label(b))
+    })
+    if (any(state == "global")) {
+      gb <- BATCHES[state == "global"]
+      i <- if (!is.null(gview)) match(id, gview$rd$feature_id) else NA
+      if (is.na(i)) {
+        cat("The global curve is not available in the processed data.\n\n")
+      } else {
+        curves[[length(curves) + 1]] <- list(
+          v = gview, i = i, bs = unique(unlist(lapply(gb, \(b) views[[b]]$smp$info$batch))),
+          label = paste0("Global curve (batch", if (length(gb) > 1) "es", " ", paste(gb, collapse = ", "), ")"))
+      }
+    }
+    if (length(curves) > 0) curve_cols(curves, k)
+  }), collapse = "\n")
 }
+
+#' The number of worker processes that draw the pages: `QUANTA_PDF_WORKERS` if set; otherwise the
+#' cores (of the container's CPU limit) minus one, at most 4, as many as fit in the free memory
+#' (each worker gets a copy of the curve data), and about 10 compounds or more each
+pdf_workers <- function(data_bytes) {
+  set <- suppressWarnings(as.integer(Sys.getenv("QUANTA_PDF_WORKERS")))
+  if (!is.na(set)) return(max(1L, set))
+  cores <- parallel::detectCores(logical = FALSE)
+  # Linux container (cgroup v2): the CPU limit, e.g. "200000 100000" = 2 cores; "max": none
+  cpu <- tryCatch(strsplit(readLines("/sys/fs/cgroup/cpu.max", warn = FALSE)[1], " ")[[1]], error = \(e) "max")
+  if (cpu[1] != "max") cores <- min(cores, floor(as.numeric(cpu[1]) / as.numeric(cpu[2])))
+  n <- min(4L, max(1L, cores - 1L, na.rm = TRUE), length(ids) %/% 10L + 1L)
+  # Free memory (Linux): of the container, else of the computer. shortcut: no check on Windows /
+  # macOS (a PC with a few workers has room for them); add one if large data runs out there
+  lines <- tryCatch(readLines("/proc/meminfo", warn = FALSE), error = \(e) character(0))
+  free <- as.numeric(sub("\\D*(\\d+).*", "\\1", grep("^MemAvailable", lines, value = TRUE))) * 1024
+  lim <- suppressWarnings(as.numeric(tryCatch(readLines("/sys/fs/cgroup/memory.max", warn = FALSE)[1], error = \(e) NA)))
+  used <- suppressWarnings(as.numeric(tryCatch(readLines("/sys/fs/cgroup/memory.current", warn = FALSE)[1], error = \(e) NA)))
+  if (is.finite(lim) && is.finite(used)) free <- min(free, lim - used)
+  # A worker: R with ggplot2 (~300 MB) and its copy of the data (twice: received, then used)
+  if (length(free) == 1 && is.finite(free)) n <- min(n, floor(0.7 * free / (300e6 + 2 * data_bytes)))
+  max(1L, n)
+}
+
+dir.create("chempages", showWarnings = FALSE)
+pages <- NULL
+rep_env <- environment()
+n_work <- pdf_workers(as.numeric(utils::object.size(list(views, gview))))
+if (n_work > 1) {
+  # Worker processes at "below normal" priority (the rest of the computer comes first) and with one
+  # maths thread each; on any problem the pages are drawn here, one after the other
+  pages <- tryCatch({
+    Sys.setenv(OPENBLAS_NUM_THREADS = "1", OMP_NUM_THREADS = "1", MKL_NUM_THREADS = "1")
+    cl <- parallel::makePSOCKcluster(n_work)
+    tryCatch({
+      parallel::clusterCall(cl, function(wd, box_path) {
+        tools::psnice(value = 15L)
+        setwd(wd)
+        options(box.path = box_path)
+        NULL
+      }, getwd(), getOption("box.path"))
+      parallel::clusterEvalQ(cl, box::use(projlib/show, patchwork, ggplot2[...]))   # In the workers' global env
+      # The functions and data of the pages (functions without the report's environment, which
+      # would be copied with them)
+      objs <- mget(c("tex_esc", "num", "with_unit", "chip", "chips_tex", "curve_df", "smp_df", "gg_curve",
+                     "gg_conc", "fig_file", "curve_cols", "compound_page", "batch_label", "LEGEND_TEX", "UNIT",
+                     "log_scale", "GROUP_COLORS", "views", "gview", "multi", "names_of", "BATCHES", "src_of",
+                     "calib_rows", "ids"), envir = rep_env)
+      objs <- lapply(objs, \(o) { if (is.function(o)) environment(o) <- globalenv(); o })
+      parallel::clusterCall(cl, function(objs, th) {
+        list2env(objs, globalenv())
+        ggplot2::theme_set(th)
+        NULL
+      }, objs, theme_get())
+      one_page <- function(k) compound_page(k, ids[[k]])
+      environment(one_page) <- globalenv()
+      unlist(parallel::parLapplyLB(cl, seq_along(ids), one_page))
+    }, finally = parallel::stopCluster(cl))
+  }, error = function(e) {
+    message("Drawing the compound pages in one process (parallel drawing failed: ", conditionMessage(e), ")")
+    NULL
+  })
+}
+if (is.null(pages)) pages <- vapply(seq_along(ids), \(k) compound_page(k, ids[[k]]), "")
+cat(pages, sep = "\n")
 ```
 
 # Methods and references

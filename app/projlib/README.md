@@ -37,7 +37,7 @@ Handles **reading and writing** MS-DIAL raw and processed data:
 **Core data processing** and normalization functions:
 
 - **Zero imputation**: `impute_zeros_with_mean_of_same_type()` and `count_zeros_per_feature()`
-- **Quality control**: `identify_outliers()` and `count_outliers_per_sample()`
+- **Quality control**: `identify_outliers()`, `count_outliers_per_sample()` and `rsd_perc()` (the one RSD% definition)
 - **Internal standard normalization**: `get_data_of_closest_istd()` finds closest internal standards by retention time
 - **LOESS normalization**: `get_loess_fit()` performs retention time-based normalization
 - **Blank subtraction**: `add_blank_subtracted_sumexp()` subtracts batch-specific blank sample averages
@@ -59,7 +59,7 @@ Handles **reading and writing** MS-DIAL raw and processed data:
 
 Functions for generating **plots and tables** for reports:
 
-- **Quality metrics**: `compute_rsd_per_feature()` and `rsd_perc()`
+- **Quality metrics**: `compute_rsd_per_feature()`
 - **Color schemes**: `get_colors_of_classes()` manages consistent color palettes for control categories and classes
 - **QC visualization**: `extract_quant_qc()` extracts quantitative standards from QC samples for performance monitoring
 - **Calibration curve plots**: `ggplot_calcurve_samples()` creates visualizations with sample points and fitted lines (external report)

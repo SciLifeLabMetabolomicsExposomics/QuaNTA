@@ -276,8 +276,12 @@ div.dt-buttons .dt-button:hover, .q-data-btn:hover { background: var(--q-blue-li
 .q-order-item.q-dragging { opacity: .45; border-style: dashed; cursor: grabbing; }
 /* A narrow table column whose title wraps (table 4.1: "Highest cal. conc.", app.R) */
 table.dataTable th.q-col-wrap { white-space: normal; }
-/* Table 4.1: chemical names wrap, also inside long words */
-table.dataTable td.q-name-wrap, table.dataTable th.q-name-wrap { overflow-wrap: anywhere; min-width: 130px; }
+/* Tables with compound names (app.R `q_datatable(freeze = )`): the names on one line, in place
+   while the other columns scroll sideways; the frozen cell takes its row's colour (hover, stripes) */
+table.dataTable td.q-name-col, table.dataTable th.q-name-col { white-space: nowrap; }
+table.dataTable tbody tr > .dtfc-fixed-left { background-color: inherit !important; }
+/* The filter row (`filter = "top"`) is not pinned by FixedColumns: its first cell, likewise */
+table.dataTable thead:has(th.dtfc-fixed-left) tr > td:first-child { position: sticky; left: 0; z-index: 2; background-color: #FFFFFF; }
 /* A light tint per injection type (app.R, `export_order_ui`), with a left border in the full
    colour, so that the types stay apart also for colour-blind users (Okabe-Ito: QC blue and blank
    vermillion as in the figures, calibration points green, samples orange) */
@@ -471,8 +475,6 @@ pre[id$='script_output'] { max-height: 35vh; overflow-y: auto; }
 .q-log .nav-link.active { color: var(--q-blue) !important; border-bottom-color: var(--q-blue) !important; }
 .q-log .tab-content { padding-top: 10px; }
 
-/* Note on the best normalization method (pages 3 and 4) */
-.q-best-norm { color: var(--q-blue); font-weight: 600; margin: 4px 0 8px; }
 
 /* ---------- Tables ---------- */
 table.dataTable { background-color: #FFFFFF !important; color: var(--q-text) !important; }
@@ -609,9 +611,6 @@ table.dataTable tbody tr.selected a { color: #FFFFFF !important; }
   background: repeating-linear-gradient(90deg, #D0D5DD 0 6px, transparent 6px 10px); }
 .q-table-resize:hover::before { top: 2px; height: 4px; background: #98A2B3; }
 body.q-resizing, body.q-resizing * { cursor: ns-resize !important; user-select: none !important; }
-
-/* The best method in the frozen head of page 4: close to the normalization buttons */
-.q-sticky-head .q-best-norm { margin: 0 0 2px 0 !important; padding-top: 2px; padding-bottom: 2px; }
 
 /* The head of every card of the analysis pages (Tables, Figures) ends with the same thin grey line
    as the frozen head of the Tables cards (.q-sticky-head), so that it is clear where the fixed part

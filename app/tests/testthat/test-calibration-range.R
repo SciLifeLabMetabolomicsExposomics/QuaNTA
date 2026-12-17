@@ -133,3 +133,26 @@ test_that("a quadratic curve that bends down caps the signals above its peak at 
   expect_equal(as.character(show$imputed_kind(c(5, cap, cap), lloq = 1, cap = cap)),
                c("Measured", "Capped (peak of the curve)", "Capped (peak of the curve)"))
 })
+
+test_that("concentrations of a single injection (one blank in a batch) keep the matrix shape", {
+  m <- matrix(c(10, 20), 2, 1, dimnames = list(c("a", "b"), "blank1"))
+  rd <- data.frame(feature_name = c("a", "b"), row.names = c("a", "b"))
+  rd$calcurve_model <- list(list(best_model = function(v) v / 2), NA)
+  se <- SumExp::SumExp(sig = m, col_df = data.frame(batch_id = "1", row.names = "blank1"), row_df = rd)
+  conc <- proc$compute_concentration(se, "sig")
+  expect_equal(dimnames(conc), dimnames(m))
+  expect_equal(conc[, 1], c(a = 5, b = NA))
+})
+
+test_that("LOESS normalization with fewer than 3 internal standards: a flat fit, no error", {
+  m <- matrix(c(100, 200, 110, 190, 90, 210), 2, 3, dimnames = list(c("is1", "is2"), c("s1", "s2", "s3")))
+  se <- SumExp::SumExp(raw = m, col_df = data.frame(.ctrl_cat = rep("", 3), row.names = colnames(m)),
+                       row_df = data.frame(.rt = c(2, 8), row.names = rownames(m)))
+  fit <- proc$get_loess_fit(se, excl_cat = c("Blank", "CalCurve"), span = 1, mat_id = "raw")
+  expect_true(all(vapply(fit, is.numeric, logical(1))))
+  expect_equal(fit[["s1"]], mean(log(m[, "s1"]) - rowMeans(log(m))))
+})
+
+test_that("one targeted compound gets the same limits as among several", {
+  expect_equal(limits(se["A", ]), limits(se)["A", , drop = FALSE], ignore_attr = "label")   # Labels: dropped by `[`
+})

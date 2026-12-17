@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------------------- #
 # Functions to show in reports
 # ------------------------------------------------------------------------------------------- #
-box::use(util = ./msdial_utils)
+box::use(util = ./msdial_utils, ./proc[rsd_perc])
 
 
 
@@ -81,16 +81,6 @@ label_if_has <- function(x, default = deparse1(substitute(x))) {
     return(lab)
   }
   default
-}
-
-#' Calculate RSD%
-#'
-#' @param x A numeric vector
-#' @param na.rm A logical value indicating whether to remove NA values
-#' @returns A numeric value of RSD%
-#' @export
-rsd_perc <- function(x, na.rm = FALSE) {
-  100 * stats::sd(x, na.rm = na.rm) / mean(x, na.rm = na.rm)
 }
 
 #' RSD% across all samples (zero values included)
@@ -689,10 +679,11 @@ page4_batches <- function(lst, tr, m) {
   c(if (length(lst) > 1 && !is.null(gcal)) "Global", names(lst))
 }
 
-#' The hover text of the "IS" badge of the calibration curve viewer, per compound: the internal
-#' standard of Closest RT normalization (with both RTs and how it was chosen), or where the compound
-#' elutes relative to the RT range of the IS for LOESS (as the note of table 4.1); `NA` for the other
-#' methods (multivariate, none) and for data processed without this information
+#' The hover box of the "IS" badge of the calibration curve viewer, per compound (HTML, a small
+#' table): for Closest RT the internal standard with both RTs next to each other (and how it was
+#' chosen, unless simply by the closest RT); for LOESS and multivariate the compound's RT and the RT
+#' range of the IS, and where it elutes relative to it (as the note of table 4.1). `NA` without
+#' normalization and for data processed without this information
 #'
 #' @param tr The `to_report` of process.R (`normalized`, `LOESS fit`)
 #' @param norm_method The normalization method (e.g. "closest_norm")
@@ -702,30 +693,50 @@ page4_batches <- function(lst, tr, m) {
 is_badge_text <- function(tr, norm_method, ids) {
   none <- rep(NA_character_, length(ids))
   norm <- tr[["normalized"]]
-  if (is.null(norm) || !norm_method %in% c("closest_norm", "loess_norm")) return(none)
+  if (is.null(norm) || !norm_method %in% c("closest_norm", "loess_norm", "mvis_norm")) return(none)
   rd <- SumExp::row_df(norm)
   i <- match(ids, rownames(norm))
   rt <- rd$.rt[i]
   f <- function(x) sprintf("%.2f", x)
+  esc <- htmltools::htmlEscape
+  row <- function(label, value) paste0("<tr><td>", label, "</td><td>", value, "</td></tr>")
+  box <- function(title, rows, foot = "") {
+    paste0("<b>", title, "</b><table>", rows, "</table>", ifelse(nzchar(foot), paste0("<div>", foot, "</div>"), ""))
+  }
   if (norm_method == "closest_norm") {
     if (is.null(rd$closest_istd)) return(none)
     is <- rd$closest_istd[i]
-    how <- if (is.null(rd$closest_istd_how)) rep(NA_character_, length(ids)) else rd$closest_istd_how[i]
-    return(ifelse(is.na(is), NA_character_,
-                  paste0("Closest RT normalization: ", is, " (RT ", f(rd$closest_istd_rt[i]), " min) for this compound (RT ",
-                         f(rt), " min)", ifelse(is.na(how), "", paste0("; ", tolower(substr(how, 1, 1)), substring(how, 2))))))
+    how <- if (is.null(rd$closest_istd_how)) none else rd$closest_istd_how[i]
+    how <- ifelse(is.na(how) | how == "Closest RT", "", paste0("Chosen by ", tolower(substr(how, 1, 1)), substring(how, 2)))
+    return(ifelse(is.na(is) | is.na(rt), NA_character_, box(
+      paste("Closest RT:", esc(is)),
+      paste0(row("", "RT [min]"), row("Compound", f(rt)), row("IS", f(rd$closest_istd_rt[i])),
+             row("Difference", sprintf("%+.2f", rd$closest_istd_rt[i] - rt))),
+      esc(how))))
   }
   rng <- attr(tr[["LOESS fit"]], "is_rt_range")
   if (length(rng) != 2) return(none)
-  # The note of table 4.1 (more than the extrapolation limit outside), else where it elutes
-  note <- if (is.null(rd$is_rt_note)) none else rd$is_rt_note[i]
-  dplyr::case_when(
-    is.na(rt) ~ NA_character_,
-    !is.na(note) ~ note,
-    rt < rng[1] ~ sprintf("Elutes %.1f min before the first IS (%s min): the LOESS trend is extrapolated", rng[1] - rt, f(rng[1])),
-    rt > rng[2] ~ sprintf("Elutes %.1f min after the last IS (%s min): the LOESS trend is extrapolated", rt - rng[2], f(rng[2])),
-    TRUE ~ sprintf("RT %s min: within the RT range of the IS (%s-%s min)", f(rt), f(rng[1]), f(rng[2]))
+  # Where it elutes; for LOESS how the trend is read there (extrapolated at most
+  # LOESS_MAX_EXTRAPOLATION min, then held flat; see `proc$loess_rt()`)
+  out_by <- pmax(rng[1] - rt, rt - rng[2])
+  where <- dplyr::case_when(
+    rt < rng[1] ~ sprintf("Elutes %.1f min before the first IS", rng[1] - rt),
+    rt > rng[2] ~ sprintf("Elutes %.1f min after the last IS", rt - rng[2]),
+    TRUE ~ "Within the RT range of the IS"
   )
+  box::use(./proc[LOESS_MAX_EXTRAPOLATION])
+  max_ex <- LOESS_MAX_EXTRAPOLATION
+  where <- if (norm_method == "loess_norm") {
+    dplyr::case_when(out_by > max_ex ~ paste0(where, ": the trend is extrapolated ", max_ex, " min, then held flat"),
+                     out_by > 0 ~ paste0(where, ": the trend is extrapolated"),
+                     TRUE ~ where)
+  } else {
+    paste0(where, ". One factor per injection, the same at every RT")
+  }
+  ifelse(is.na(rt), NA_character_, box(
+    c(loess_norm = "LOESS", mvis_norm = "Multivariate (PCA)")[[norm_method]],
+    paste0(row("", "RT [min]"), row("Compound", f(rt)), row("IS range", paste0(f(rng[1]), "–", f(rng[2])))),
+    esc(where)))
 }
 
 #' The data of the calibration curve viewer (`www/calcurve_viewer.js`)
@@ -2042,7 +2053,7 @@ vis_rsd_table <- function(mat, names, smp) {
       cols <- g[[3]] & g[[2]] == k
       if (sum(cols) < 2) return(NULL)
       tibble::tibble(vIS = names, Grouping = g[[1]], Group = k, n = sum(cols),
-                     `RSD%` = round(apply(mat[, cols, drop = FALSE], 1, rsd_perc, na.rm = TRUE), 1))
+                     `RSD%` = round(apply(mat[, cols, drop = FALSE], 1, rsd_perc), 1))
     })
   })
 }

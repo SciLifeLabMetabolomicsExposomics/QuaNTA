@@ -1,8 +1,7 @@
 # ------------------------------------------------------------------------------------------- #
 # Export the tables of one or more normalization methods, given by
 # `--norm_method=<matrix ID>[,<matrix ID>...]` (e.g. `loess_norm`, `closest_norm`, `mvis_norm`,
-# `raw`) or `--norm_method=auto` (default: the method with the lowest median QC RSD%, determined
-# by `process.R`). Per method:
+# `raw`; default: `closest_norm`, as in the app). Per method:
 # 1. Normalized data of overall features including non-targets
 # 2. Blank subtracted normalized data of overall features (the blanks, when kept, not subtracted)
 # 3. Concentration data of targeted features (blank subtracted)
@@ -107,18 +106,8 @@ arg_lgl <- function(name, default) {
   v == "TRUE"
 }
 
-# Normalization methods to export: `--norm_method=<matrix ID>[,...]` or `auto` (default), the
-# method with the lowest median QC RSD% determined by `process.R`
-norm_methods <- unique(vapply(trimws(strsplit(arg("norm_method", "auto"), ",", fixed = TRUE)[[1]]), function(m) {
-  if (m != "auto") return(m)
-  best <- to_report[["best normalization"]]
-  if (is.null(best)) {   # Processed with an older version; re-run processing to update
-    cat("No best normalization method found in the processed data. Using `closest_norm`.\n")
-    return("closest_norm")
-  }
-  # cat("Best normalization method (lowest median RSD% of replicates):", best, "\n")   # Not shown for now
-  best
-}, character(1), USE.NAMES = FALSE))
+# Normalization methods to export: `--norm_method=<matrix ID>[,...]` (default: `closest_norm`)
+norm_methods <- unique(trimws(strsplit(arg("norm_method", "closest_norm"), ",", fixed = TRUE)[[1]]))
 not_available <- setdiff(norm_methods, mat_ids_to_export)
 if (length(not_available) > 0) {
   stop("Normalization method(s) not available: ", paste0("`", not_available, "`", collapse = ", "),

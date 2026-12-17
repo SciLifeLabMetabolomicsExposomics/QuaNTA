@@ -15,13 +15,10 @@ b1 <- names(lst)[1]
 batch <- lst[[b1]]
 ```
 
-Page 4 of the app, **Calibration and quantification**, is where signals of targeted analytes have been turned into concentrations.
-In top left corner you choose the **normalization method** (`r tut$method_labels[[best]]`
-is preselected) and the **batch**, the tables and figures show the current selections.
-The examples below show batch `r b1`. With several batches, the batch choice also has **Global**: the
-global curve of every analyte (fitted on the calibration points of all batches) in table 4.1 and
-figure 4.5, for comparison to batch calibration. When batch calibration has failed, the global calibration is used as a fallback.
-The concentrations are calculated per batch, so figures 4.6 and 4.7 are always empty in global mode (even though the global curve was used for a batch).
+Page 4 of the app, **Calibration and quantification**, is where signals of targeted analytes are converted to concentrations.
+In top left corner you choose the **normalization method** and the **batch**. The tables and figures show the current selections.
+The examples below show batch `r b1`. With several batches, the batch choice also has a **Global** option. The global curve is  fitted on the calibration points of all batches. When batch calibration of an analyte has failed, the global calibration is used as a fallback.
+The concentrations are calculated per batch, so to not be confusing, figures 4.6 and 4.7 are always empty in global mode (even though the global curve was used for a batch).
 
 How a calibration curve is made, in short:
 

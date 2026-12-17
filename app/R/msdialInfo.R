@@ -291,8 +291,6 @@ msdialInfoServer <- function(serverId, ws, processing_params = shiny::reactive(l
     })
 
     shiny::observeEvent(input$input_file_upload, {
-      n_uploads <<- n_uploads + 1
-      this_upload <- n_uploads
       up <- input$input_file_upload
       if (refuse_if_busy("uploading a new data file")) return()
       # Only the accepted types (the file inside a .gz / .zip is checked when it is unpacked);
@@ -314,6 +312,9 @@ msdialInfoServer <- function(serverId, ws, processing_params = shiny::reactive(l
         }
         as_is <- !fmt$needs_rewrite
       }
+      # Counted only when used: a refused file leaves an earlier one that is still being prepared
+      n_uploads <<- n_uploads + 1
+      this_upload <- n_uploads
       # A new file makes all earlier results stale (data, exported tables, reports, and their
       # tables and figures)
       unlink(list.files(ws$input, full.names = TRUE), recursive = TRUE)

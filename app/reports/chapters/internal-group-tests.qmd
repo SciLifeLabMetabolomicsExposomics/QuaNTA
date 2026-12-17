@@ -94,7 +94,7 @@ cmp_all |> arrange(Significant, q, Feature) |>
   transmute(Feature, Type = factor(Type), Significant, !!paste("Median", grp[1]) := signif(med1, 3),
             !!paste("Median", grp[2]) := signif(med2, 3),
             `log2 FC` = round(log2fc, 2), p = signif(p, 2), q = signif(q, 2)) |>
-  dt()
+  dt(freeze = TRUE)
 ```
 
 :::

@@ -1030,7 +1030,7 @@ detection_counts <- function(sumexp) {
   counted <- if (is.null(out_flag)) rep(TRUE, ncol(mat_signal)) else is.na(out_flag) | !nzchar(as.character(out_flag))
   lod_signal <- SumExp::row_df(sumexp)$lod_signal
   tibble::tibble(
-    chem_id = rownames(mat_signal),
+    chem_id = as.character(rownames(mat_signal)),   # Also without rows (NULL would drop the column)
     n_det = rowSums(util$is_detected(mat_signal[, counted, drop = FALSE], lod_signal), na.rm = TRUE),
     n_quant = rowSums(!is.na(measured_conc(sumexp)[, counted, drop = FALSE])),
     n_samples = sum(counted)
@@ -1510,8 +1510,7 @@ export_concentration_xlsx <- function(sumexp_lst, file, is_closest_norm = FALSE,
   with_calibrants <- !is.null(calcurve_lst)
   reorder <- function(se) .order_samples(.keep_samples(se, layout), layout)
   # Leave only the features to export in any batch
-  in_any <- sapply(sumexp_lst, \(se) SumExp::row_df(se)$to_export)
-  in_any <- rowSums(in_any) > 0L
+  in_any <- Reduce(`|`, lapply(sumexp_lst, \(se) SumExp::row_df(se)$to_export %in% TRUE))
   sumexp_lst <- lapply(sumexp_lst, \(se) se[in_any, ])
   # The data to write per batch, with the replaced values (`imputed`) for the colours
   data_lst <- lapply(stats::setNames(nm = names(sumexp_lst)), function(b) {

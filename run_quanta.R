@@ -104,9 +104,9 @@ processing <- list(
 
 ## ---- 3. Steps and outputs -------------------------------------------------------------------
 steps <- c(read = TRUE, process = TRUE, export = TRUE, internal_report = TRUE, external_report = FALSE)
-# Normalization of the exported tables and the reports: "auto" (the method with the lowest
-# median QC RSD%), "loess_norm", "closest_norm", "mvis_norm" or "raw"
-norm_method <- "auto"
+# Normalization of the exported tables and the reports: "closest_norm" (the app's default),
+# "loess_norm", "mvis_norm" or "raw"
+norm_method <- "closest_norm"
 # Also export the features detected in no study sample (FALSE: left out of the tables; listed in
 # the processing history as "Not detected")
 keep_excluded <- FALSE
@@ -189,14 +189,8 @@ run <- function(what, script, args = character()) {
 if (steps[["read"]]) run("Reading the data file", "read-msdial.R")
 if (steps[["process"]]) run("Processing", "process.R")
 
-# The normalization method: "auto" is the best one found by processing
 base <- tools::file_path_sans_ext(basename(data_file))
 method <- norm_method
-if (identical(method, "auto") && (steps[["internal_report"]] || steps[["external_report"]])) {
-  tr <- readRDS(file.path(dirs[["intermediate"]], paste0(base, "to_report.rds")))
-  method <- tr[["best normalization"]]
-  cat("\nNormalization of the exports and reports:", method, "\n")
-}
 if (steps[["export"]]) run("Exporting the tables", "export_data.R", c(paste0("--norm_method=", norm_method),
                                                                       paste0("--keep_excluded=", keep_excluded)))
 

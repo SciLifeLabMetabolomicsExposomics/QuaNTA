@@ -248,8 +248,11 @@ is_name_match <- function(name, is_name, rt_is, rt, pool = rep(TRUE, length(is_n
 #' @param span A numeric value for the span of the LOESS fit
 #' @param mat_id The name of a matrix in `istd_se`
 #'
-#' @returns A list of the LOESS fit models, one per sample; attribute `is_rt_range`: the RT range
-#'   of the internal standards
+#' A sample with fewer than 3 internal standards with values gets a flat fit instead (a number: the
+#' mean of its log(IS / mean)), as the LOESS fit fails with 2 points and is flat at 0 with 1.
+#'
+#' @returns A list of the LOESS fit models (or flat fits, numbers), one per sample; attribute
+#'   `is_rt_range`: the RT range of the internal standards
 #' @md
 #' @export
 get_loess_fit <- function(istd_se, excl_cat, span, mat_id) {
@@ -275,6 +278,7 @@ get_loess_fit <- function(istd_se, excl_cat, span, mat_id) {
     y <- fr_m_log[, ii]
     y[is.finite(y) == FALSE] <- NA
     stopifnot(identical(names(y), rownames(istd_se)))
+    if (sum(!is.na(y)) < 3) return(mean(y, na.rm = TRUE))   # Flat (see above)
     suppressWarnings(stats::loess(y ~ rt_istd, span = span, degree = 1, family = "symmetric",
                                   surface = "direct"))
     # suppressWarnings(stats::loess(y ~ c(overall_rt_range, rt_istd), span = span))   # Earlier
@@ -373,6 +377,18 @@ multivariate_is_pca_normalization <- function(se, istd_se, mat_id) {
 
 ##  COMPARISON OF NORMALIZATION METHODS  -------------------
 
+#' RSD% of a vector (100 × SD / mean): missing values left out; `NA` with fewer than 2 values or a
+#' mean of 0 or less. The one definition used by the app, the reports and the QC filter.
+#'
+#' @param x A numeric vector
+#' @returns A number
+#' @export
+rsd_perc <- function(x) {
+  x <- x[!is.na(x)]
+  m <- mean(x)
+  if (length(x) < 2 || !is.finite(m) || m <= 0) NA_real_ else 100 * stats::sd(x) / m
+}
+
 #' Median RSD% of replicate samples per matrix
 #'
 #' RSD% is computed per feature within each class (replicate group, e.g. a QC class or a
@@ -392,7 +408,6 @@ median_rsd_per_matrix <- function(se, mat_ids, cat = "QC") {
   is_tgt <- util$is_targeted_feature(qc_se)
   qc_se <- if (any(is_tgt)) qc_se[is_tgt, ] else qc_se[!util$is_internal_std(qc_se), ]
   qc_class <- SumExp::col_df(qc_se)$Class
-  rsd_perc <- function(x) 100 * stats::sd(x) / mean(x)
   vapply(stats::setNames(nm = mat_ids), function(mat_id) {
     rsd <- unlist(lapply(unique(qc_class), function(cl) {
       apply(qc_se[[mat_id]][, qc_class == cl, drop = FALSE], 1, rsd_perc)
@@ -443,10 +458,6 @@ qc_rsd_per_feature <- function(se, mat_id, by_batch = FALSE) {
 .qc_rsd_median_over_classes <- function(qc_se, mat_id) {
   qc_class <- SumExp::col_df(qc_se)$Class
   classes <- names(which(table(qc_class) >= 2))
-  rsd_perc <- function(x) {
-    m <- mean(x, na.rm = TRUE)
-    if (!is.finite(m) || m == 0) NA_real_ else 100 * stats::sd(x, na.rm = TRUE) / m
-  }
   if (length(classes) == 0) return(rep(NA_real_, nrow(qc_se)))
   per_class <- vapply(classes, function(cl) {
     apply(qc_se[[mat_id]][, qc_class == cl, drop = FALSE], 1, rsd_perc)
@@ -492,20 +503,6 @@ qc_rsd_by_group <- function(m, qc_class, batch, by_batch = FALSE) {
                           rsd = numeric(), n = integer(), n_zero = integer())
   }
   out
-}
-
-#' Select the normalization method with the lowest median RSD%
-#'
-#' @param median_rsd A named numeric vector from [median_rsd_per_matrix()]
-#' @param candidates Matrix IDs eligible to be selected
-#' @param fallback Matrix ID returned when no candidate has a valid RSD%
-#' @returns A single matrix ID
-#' @md
-#' @export
-select_best_normalization <- function(median_rsd, candidates, fallback = "loess_norm") {
-  v <- median_rsd[intersect(candidates, names(median_rsd))]
-  v <- v[!is.na(v)]
-  if (length(v) == 0) fallback else names(v)[which.min(v)]
 }
 
 #  -----  BLANK FILTERING  -----------------------------------------------------
@@ -720,7 +717,11 @@ apply_per_spiked_conc <- function(cc_se, mat_id, MARGIN, FUN, ..., simplify = TR
     }
   }
 
-  sapply(cc_lst, apply, MARGIN, FUN, ..., simplify = TRUE)
+  out <- sapply(cc_lst, apply, MARGIN, FUN, ..., simplify = TRUE)
+  # One chemical: a vector of the points; kept a matrix (one row)
+  # (its names are then "<level>.<chemical>": the levels from the list)
+  if (MARGIN == 1 && nrow(cc_se) == 1 && !is.matrix(out)) out <- matrix(out, 1, dimnames = list(rownames(cc_se), names(cc_lst)))
+  out
 }
 
 #' Get the values of the given concentration points

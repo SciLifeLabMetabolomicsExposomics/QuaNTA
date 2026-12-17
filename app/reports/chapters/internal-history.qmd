@@ -59,7 +59,7 @@ before). Filter the columns to find a feature or a status.
 ```{r}
 fh |>
   mutate(across(c(Type, Status), factor)) |>
-  dt() |>
+  dt(freeze = TRUE) |>
   DT::formatStyle("Status", backgroundColor = DT::styleEqual(
     c("Removed (failed IS)", "Removed (blank filter)", "Removed (QC RSD% filter)", "Not quantified",
       "Not detected (not exported)"),

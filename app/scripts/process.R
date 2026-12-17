@@ -273,7 +273,9 @@ FILE <- rlang::list2(
   app = msdial$get_raw_data_file_name(user_inputs, suffix = "app"),
 )
 # Those of an earlier run go first: a run that stops would otherwise leave them next to new results
-unlink(c(FILE$app, unlist(lapply(c("norm", "blk"), \(k) Sys.glob(sub("\\.rds$", "*.rds", msdial$full_matrix_file(user_inputs, k, "")))))))
+unlink(c(FILE$proc, FILE$to_rep, FILE$app,
+         Sys.glob(sub("\\.rds$", "*.rds", msdial$get_raw_data_file_name(user_inputs, suffix = "page4_"))),
+         unlist(lapply(c("norm", "blk"), \(k) Sys.glob(sub("\\.rds$", "*.rds", msdial$full_matrix_file(user_inputs, k, "")))))))
 progress <- util$progress   # How far the processing has come, for the progress bar of the app
 cat("\nProcessing steps are started.\n")
 progress(1)
@@ -316,10 +318,7 @@ stopifnot(!is.null(IS_NON_TARGET_MODE))
 # - `multivariate IS-PCA`: Factor, loadings, etc. of `proc$multivariate_is_pca_normalization()`
 #       (absent when it could not be computed)
 # - `median RSD% per normalization`: Named vector of the median RSD% of replicates per matrix ID
-# - `median RSD% basis`: Sample category of those replicates: "QC", "CalCurve" or NA (none)
-# - `best normalization`: Matrix ID of the normalization with the lowest median RSD%
-#       (`loess_norm` when it cannot be computed)
-# - `normalized`: `SumExp` object of the internal standards and targeted compounds after
+# - `median RSD% basis`: Sample category of those replicates: "QC", "CalCurve" or NA (none)# - `normalized`: `SumExp` object of the internal standards and targeted compounds after
 #       normalization (before blank filtering), all data versions. All features of a version are
 #       in the files of `msdial$full_matrix_file()`; see `msdial$read_full_normalized()` and
 #       `msdial$read_full_blank_subtracted()`
@@ -563,6 +562,11 @@ loess_fit <- proc$get_loess_fit(
   mat_id = "raw"
 )
 to_report[["LOESS fit"]] <- loess_fit
+n_flat <- sum(vapply(loess_fit, is.numeric, logical(1)))
+if (n_flat > 0) {
+  cat("LOESS normalization: ", n_flat, " injection(s) with fewer than 3 internal standards with values: ",
+      "a flat correction (the mean of their internal standards) instead of a LOESS curve.\n", sep = "")
+}
 rt <- util$retention_time(proc_sumexp)
 # The RT at which the LOESS fit is read: beyond the RT range of the IS at most
 # `proc$LOESS_MAX_EXTRAPOLATION` min. Features further out are noted (table 4.1, exports, history):
@@ -705,7 +709,7 @@ if (params$blank_filter) {
   }
 }
 
-# Without targeted compounds, the best normalization is chosen from all features but the IS: their
+# Without targeted compounds, the median RSD% per method is of all features but the IS: their
 # replicates (QCs, calibration levels) are kept for that
 nt_rsd_se <- if (!has_targets) proc_sumexp[!is_is_row, util$ctrl_smpl_cat(proc_sumexp) %in% c("QC", "CalCurve")]
 
@@ -754,7 +758,8 @@ for (mat_id in to_blk_subt) {
       colnames(proc_sumexp), function(sample_id) {
         # Beyond the RT range of the IS: at most `LOESS_MAX_EXTRAPOLATION` min extrapolated
         # norm_factor <- predict(loess_fit[[sample_id]], newdata = rt)   # Earlier versions
-        norm_factor <- predict(loess_fit[[sample_id]], newdata = loess_rt_used)
+        fit <- loess_fit[[sample_id]]   # A number: a flat fit (fewer than 3 IS)
+        norm_factor <- if (is.numeric(fit)) rep(fit, length(loess_rt_used)) else predict(fit, newdata = loess_rt_used)
         exp(log(proc_sumexp[["raw"]][, sample_id]) - norm_factor)
       }
     ) |>
@@ -880,9 +885,9 @@ for (m in intersect(c("closest_norm", "loess_norm", "mvis_norm"), norm_mat_ids))
 to_report[["normalized"]] <- normalized_se # Final internal standard normalized data
 invisible(gc(FALSE))
 
-##  BEST NORMALIZATION METHOD  -----------------------------
-# Lowest median RSD% of replicate QC samples (before blank filtering/subtraction). Without QC
-# replicates, the replicates of the calibration curve levels are used instead.
+##  MEDIAN RSD% PER NORMALIZATION METHOD  ------------------
+# Of the replicate QC samples (before blank filtering/subtraction); shown in the internal report.
+# Without QC replicates, the replicates of the calibration curve levels are used instead.
 rsd_input <- if (has_targets) normalized_se else nt_rsd_se
 rsd_basis <- "QC"
 median_rsd <- proc$median_rsd_per_matrix(rsd_input, c("raw", norm_mat_ids), cat = "QC")
@@ -891,20 +896,10 @@ if (all(is.na(median_rsd[norm_mat_ids]))) {
   median_rsd <- proc$median_rsd_per_matrix(rsd_input, c("raw", norm_mat_ids), cat = "CalCurve")
 }
 if (all(is.na(median_rsd[norm_mat_ids]))) rsd_basis <- NA_character_
-best_norm <- proc$select_best_normalization(median_rsd, candidates = norm_mat_ids)
-# "Best normalization" is not shown for now (wonky normalizations from collapsing IS); still computed
-# if (!identical(rsd_basis, "QC")) {
-#   log_event("Best normalization", "run", "Best normalization", "Chosen without QC replicates",
-#             if (is.na(rsd_basis)) paste0("No replicates for an RSD%: ", best_norm, " by default")
-#             else "No QC replicates: the replicates of the calibration levels are used", "fallback")
-# }
 to_report[["median RSD% per normalization"]] <- median_rsd
 to_report[["median RSD% basis"]] <- rsd_basis
-to_report[["best normalization"]] <- best_norm
 cat("Median RSD% of ", rsd_basis, " replicates per method: ",
-    paste0(names(median_rsd), " = ", round(median_rsd, 2), collapse = ", "), "\n",
-    # "Best normalization method: ", best_norm, "\n",   # Not shown for now
-    sep = "")
+    paste0(names(median_rsd), " = ", round(median_rsd, 2), collapse = ", "), "\n", sep = "")
 rm(rsd_input, nt_rsd_se)
 
 # The compounds after the blank filter, without the internal standards

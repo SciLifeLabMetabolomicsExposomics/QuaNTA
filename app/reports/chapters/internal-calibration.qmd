@@ -116,7 +116,7 @@ htmltools::tagList(
   ),
   # Red: no valid calibration curve for the compound (in that curve)
   dt(lim_tbl, escape = setdiff(names(lim_tbl), "Notes"),   # The note icons are HTML
-     class = "display q-click", callback = lim_js, elementId = "lim-tbl",
+     class = "display q-click", callback = lim_js, elementId = "lim-tbl", freeze = TRUE,
      caption = htmltools::HTML(show$calib_notes_legend_html(setdiff(names(util$calib_note_categories), "removed")))) |>
     DT::formatRound("R²", digits = 3) |>   # Always 3 decimals (also 0.950)
     DT::formatStyle("Status", target = "row",
@@ -233,7 +233,7 @@ stats_tbl <- bind_rows(
   arrange(Compound, Batch != "All batches", Batch) |>
   mutate(Batch = factor(Batch, levels = c("All batches", batch_label(batch_ids))))
 if (nrow(stats_tbl) == 0) note("No measured concentrations at or above the LLOQ in the study samples.") else
-  dt(stats_tbl, search = FALSE)
+  dt(stats_tbl, search = FALSE, freeze = TRUE)
 ```
 
 
@@ -259,7 +259,7 @@ htmltools::tagList(
     ".q-bdot-removed,.q-bdot-none{background:#D9D9D9;color:#555}"))),
   # `q-c42`: the row of the compound clicked in 4.1 is marked (`qPickCompound()`)
   dt(bs_tbl[, intersect(c("Chemical Name", "DF%", "QF%", "Calibration per batch"), names(bs_tbl))],
-     escape = intersect(c("Chemical Name", "DF%", "QF%"), names(bs_tbl)), class = "display q-c42")
+     escape = intersect(c("Chemical Name", "DF%", "QF%"), names(bs_tbl)), class = "display q-c42", freeze = TRUE)
 )
 ```
 

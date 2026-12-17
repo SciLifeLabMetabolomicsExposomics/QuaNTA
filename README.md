@@ -144,7 +144,7 @@ export QUANTA_PARAMS_FILE=/path/to/params.yml   # Windows (PowerShell): $env:QUA
 export R_BOX_PATH=$PWD/app
 Rscript app/scripts/read-msdial.R               # Read the data file
 Rscript app/scripts/process.R                   # Process the data
-Rscript app/scripts/export_data.R --norm_method=auto   # Export the tables (auto: the best method)
+Rscript app/scripts/export_data.R --norm_method=closest_norm   # Export the tables (one or more methods, comma-separated)
 ```
 
 The parameters file holds the paths (absolute) and the project information, and optionally the

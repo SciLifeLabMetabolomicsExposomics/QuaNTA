@@ -140,9 +140,17 @@ sec_num <- function(num) tags$span(class = "q-num", paste0("(", num, ")"))
 #' `DT::datatable()` with the Copy and CSV buttons at the top left (as the tables of the internal
 #' report). Server-side tables copy / save the rows the browser has, so these use `server = FALSE`
 #' or show all rows.
-q_datatable <- function(..., extensions = character(), options = list()) {
+#' `freeze`: the (0-based) column of the compound names, the first visible one. It stays in place
+#' while the other columns scroll sideways, its names on one line (www/quanta.css: .q-name-col).
+q_datatable <- function(..., extensions = character(), options = list(), freeze = NULL) {
   options$dom <- paste0("B", options$dom %||% "lfrtip")
   options$buttons <- options$buttons %||% c("copy", "csv")
+  if (!is.null(freeze)) {
+    extensions <- c(extensions, "FixedColumns")
+    options$scrollX <- TRUE
+    options$fixedColumns <- list(left = 1)   # Counts the visible columns only
+    options$columnDefs <- c(options$columnDefs, list(list(targets = freeze, className = "q-name-col")))
+  }
   DT::datatable(..., extensions = c("Buttons", extensions), options = options)
 }
 #' The info icon and the eye button of a title, centred on each other (www/quanta.css)
@@ -565,7 +573,6 @@ ui <-
                       p("Two independent views: choose the colouring and the values of each, e.g. raw and",
                         "normalized, or the same data in two colourings. Failed IS and outlier samples are",
                         "left out."),
-                      # uiOutput("best_norm_note_3"),   # "Best normalization": not for now
                       # For both panels; calibration samples have much higher values than the samples
                       checkboxInput("isbar_show_calibrants", "Show calibration samples", value = FALSE),
                       # Two panels side by side; below each other in a narrow window
@@ -682,11 +689,10 @@ ui <-
         id = "cal-split",
         class = "split-pane html-fill-item",   # Resizable, as pages 2 and 3
         quanta_card_resize("Tables", "cal-left",
-                    # Frozen at the top of the card while the tables scroll: the best method, the
+                    # Frozen at the top of the card while the tables scroll: the method, the
                     # normalization method and the batch (www/quanta.css: .q-sticky-head)
                     div(
                       class = "q-sticky-head",
-                      # uiOutput("best_norm_note_4"),   # "Best normalization": not for now
                       # The method shown, as the orange badge of the internal report: floated to
                       # the top right, the row below wraps beside it
                       shiny::uiOutput("norm_badge_4"),
@@ -1138,42 +1144,17 @@ server <- function(input, output, session) {
     ids <- to_report_r()[["matrix ids to blk subt"]]
     ids[order(match(ids, NORM_METHOD_LABELS))]
   })
-  # Method with the lowest median QC RSD% (`loess_norm` for data processed by older versions)
-  # "Best normalization" is not used for now (wonky normalizations from collapsing IS): Closest RT
-  # is the default method everywhere; the best method is still computed by process.R
-  best_norm_r <- shiny::reactive({
-    # best <- to_report_r()[["best normalization"]]
-    # if (is.null(best)) "loess_norm" else best
-    "closest_norm"
-  })
-  # Which normalization was best, in QuaNTA blue (pages 3 and 4; one output per place)
-  # (not shown for now: see `best_norm_r`)
-  best_norm_note <- shiny::reactive({
-    tr <- shiny::req(to_report_r())
-    rsd <- tr[["median RSD% per normalization"]]
-    basis <- tr[["median RSD% basis"]]
-    best <- best_norm_r()
-    lab <- names(NORM_METHOD_LABELS)[match(best, NORM_METHOD_LABELS)]
-    txt <- if (is.null(rsd) || is.null(basis) || is.na(basis) || is.na(rsd[best])) {
-      paste0("Best normalization: not determined (no replicates); ", lab, " is used by default.")
-    } else {
-      paste0("Best normalization: ", lab, " (lowest median RSD% of the ",
-             if (basis == "QC") "QC" else "calibration", " replicates: ", round(rsd[best], 1), "%).")
-    }
-    shiny::div(class = "q-best-norm", txt)
-  })
-  # output$best_norm_note_3 <- shiny::renderUI(best_norm_note())
-  # output$best_norm_note_4 <- shiny::renderUI(best_norm_note())
-  # The final method used for the report and the exported tables: "auto" resolves to the best
-  # Nothing is pre-selected: the user must choose (the report / export buttons stay disabled)
+  # The method shown first on pages 3-5 (the user can choose another)
+  default_norm <- "closest_norm"
+  # The final method used for the report: nothing is pre-selected, the user must choose (the
+  # report buttons stay disabled)
   final_norm_chosen_r <- shiny::reactive({
     sel <- input$final_norm_method
-    !is.null(sel) && length(sel) == 1 && (sel == "auto" || sel %in% available_norm_r())
+    !is.null(sel) && length(sel) == 1 && sel %in% available_norm_r()
   })
   final_norm_method_r <- shiny::reactive({
     shiny::req(final_norm_chosen_r())
-    sel <- input$final_norm_method
-    if (sel == "auto") best_norm_r() else sel
+    input$final_norm_method
   })
 
   # ---- 3. Child processes; each returns a reactive that changes when a run has finished ----
@@ -1181,8 +1162,15 @@ server <- function(input, output, session) {
   clear_log <- shiny::reactive(list(input$clear_log, results_reset()))
   read_done <- runReadMsdialServer("read_msdial", data_info = data_info, ws = ws, clear = clear_log)
   # `data_caps_r()` is defined below (reactives are evaluated lazily)
+  # A new processing makes the exported tables and the reports outdated: removed when it starts
   proc_done <- runProcessServer("proc", data_info = data_info, ws = ws, clear = clear_log,
-                                data_caps = shiny::reactive(data_caps_r()), param_notes = param_notes)
+                                data_caps = shiny::reactive(data_caps_r()), param_notes = param_notes,
+                                on_start = function() {
+                                  unlink(list.files(ws$tables, full.names = TRUE), recursive = TRUE)
+                                  unlink(list.files(ws$report, full.names = TRUE), recursive = TRUE)
+                                  shinyjs::disable("export_data-download_tables")
+                                  report_obj$reset()   # Defined below
+                                })
   # Show the log of the step that is started
   shiny::observeEvent(input[["read_msdial-run_button"]], {
     bslib::nav_select("log_tabs", "Data reading log")
@@ -1330,37 +1318,21 @@ server <- function(input, output, session) {
   })
   output$final_norm_ui <- shiny::renderUI({
     ids <- available_norm_r()
-    best <- best_norm_r()
-    basis <- to_report_r()[["median RSD% basis"]]
     label_of <- function(id) {
       l <- norm_labels_r()
       if (id %in% names(l)) l[[id]] else id
     }
-    basis_txt <- if (is.null(basis) || is.na(basis)) {
-      paste("could not be determined (no replicate QC or calibration samples, or data processed",
-            "by an older version), so Closest RT is used.")
-    } else if (basis == "QC") {
-      "is the method with the lowest median RSD% across the replicate QC samples."
-    } else {
-      paste("is the method with the lowest median RSD% across the replicates of each calibration",
-            "level (there are no replicate QC samples).")
-    }
-    # "Best" is not offered for now (see `best_norm_r`)
-    # choices <- c("auto", ids)
-    # names(choices) <- c(paste0("Best: ", label_of(best)), vapply(ids, label_of, character(1)))
     choices <- stats::setNames(ids, vapply(ids, label_of, character(1)))
     # Nothing pre-selected (forces a decision); keep an earlier choice when re-processed
     selected <- shiny::isolate(input$final_norm_method)
     if (is.null(selected) || !selected %in% choices) selected <- character(0)
     # A dropdown with nothing chosen at first ("Choose a method"): the generate buttons stay
-    # disabled until a method is chosen; the explanation of "Best" on mouse-over of the info icon
+    # disabled until a method is chosen
     shiny::tagList(
       shiny::selectInput(
         inputId = "final_norm_method",
         label = label_tip("Normalization method of the reports",
                           paste("The normalization method used in the reports.",
-                                # "\"Best\"", basis_txt, "RSD% is computed on the targeted features (all",
-                                # "non-internal-standard features in non-target mode) before blank subtraction.",
                                 if (!"mvis_norm" %in% ids)"Multivariate (PCA) normalization could not be computed for this data; see the processing messages.")),
         choices = c("Choose a method" = "", choices),
         selected = if (length(selected) == 0) "" else selected,
@@ -1407,7 +1379,7 @@ server <- function(input, output, session) {
   # `column_order`: "original" (as in the input file) or "rearrange" (the blocks of `group_order`);
   # `split`: the injection types shown as a block per group; `removed_groups`: the groups left out
   # ("<type>:<Class>")
-  EXPORT_DEFAULTS <- list(norm_methods = "best", column_order = "original", split = "Samples",
+  EXPORT_DEFAULTS <- list(norm_methods = default_norm, column_order = "original", split = "Samples",
                           group_order = c("QC", "Samples", "Blank", "CalCurve"), removed_groups = character(),
                           keep = c("Samples", "QC", "Blank", "CalCurve"), formats = "xlsx",
                           export_norm = FALSE, keep_excluded = FALSE)
@@ -1537,16 +1509,15 @@ server <- function(input, output, session) {
       shinyjs::toggleClass(id = "export_keep_box", class = paste0("q-partial-", t), condition = t %in% partial)
     }
   })
-  # The methods of the settings that were computed ("best": the best method), or the best one
+  # The methods of the settings that were computed ("best" of older parameters files: the default)
   export_selected_methods_r <- shiny::reactive({
     ids <- available_norm_r()
     m <- export_settings()$norm_methods
-    m <- unique(ifelse(m == "best", best_norm_r(), m))
+    m <- unique(ifelse(m == "best", default_norm, m))
     intersect(m, ids)
   })
   output$export_options_ui <- shiny::renderUI({
     ids <- available_norm_r()
-    best <- best_norm_r()
     labs <- norm_labels_r()
     types <- names(export_classes_r())
     s <- shiny::isolate(export_settings())
@@ -1561,8 +1532,7 @@ server <- function(input, output, session) {
       sec("Normalization methods (one set of tables each)",
           shiny::checkboxGroupInput(
             "export_norm_methods", NULL, inline = TRUE,
-            # choices = stats::setNames(ids, ifelse(ids == best, paste0(labs[ids], " (best)"), labs[ids])),
-            choices = stats::setNames(ids, labs[ids]),   # No "(best)" for now (see `best_norm_r`)
+            choices = stats::setNames(ids, labs[ids]),
             selected = sel, width = "100%"
           )),
       sec("Column order",
@@ -1724,13 +1694,13 @@ server <- function(input, output, session) {
     div(class = "q-method-badge", "Normalization on this page", tags$b(lab))
   })
 
-  # Calibration tab: offer only the computed methods; start from the best one after processing
+  # Calibration tab: offer only the computed methods; start from the default one after processing
   shiny::observeEvent(to_report_r(), {
     ids <- available_norm_r()
     shiny::updateRadioButtons(
       session, "norm_method",
       choices = NORM_METHOD_LABELS[NORM_METHOD_LABELS %in% ids],
-      selected = best_norm_r(),
+      selected = default_norm,
       inline = TRUE
     )
   })
@@ -1956,14 +1926,14 @@ server <- function(input, output, session) {
 
   # m/z vs retention time map, the same as in the internal report. Before processing, features
   # are coloured by type; after processing, targeted compounds by their outcome (for the final
-  # normalization method if chosen, otherwise the best one)
+  # normalization method if chosen, otherwise the default one)
   output$ggplot1_2_2 <- plotly::renderPlotly({
     se <- shiny::req(raw_se_r())   # Not inside `row_df()`: S4 dispatch turns `req()` into an error
     rd <- SumExp::row_df(se)
     quiet <- function(expr) tryCatch(expr, error = function(e) NULL)   # Not processed (yet)
     tr <- quiet(to_report_r())
     calib_rows <- removed <- NULL
-    m <- if (isTRUE(quiet(final_norm_chosen_r()))) quiet(final_norm_method_r()) else quiet(best_norm_r())
+    m <- if (isTRUE(quiet(final_norm_chosen_r()))) quiet(final_norm_method_r()) else default_norm
     if (!is.null(tr) && length(m) == 1) {
       blk <- util$mat_id_of_blank_subtracted(m)
       lst <- quiet(proc_r()[[blk]])
@@ -2063,6 +2033,7 @@ server <- function(input, output, session) {
       # The first IS is shown at once; a click on the selected row keeps it (see the header script)
       selection = list(mode = "single", selected = 1L),
       rownames = FALSE,
+      freeze = match("Internal standard", names(df)) - 1L,
 
       options = list(
         scrollX = TRUE,
@@ -2158,7 +2129,7 @@ server <- function(input, output, session) {
     )[is_failed_istd, , drop = FALSE]
     shiny::tagList(
       shiny::div(class = "q-note-line", sprintf("%d failed internal standard(s), removed before normalization. Click one to show it in 3.5:", nrow(failed))),
-      q_datatable(failed, rownames = FALSE, selection = "none", class = "display q-click",
+      q_datatable(failed, rownames = FALSE, selection = "none", class = "display q-click", freeze = 0L,
                     # A click on a row: that IS selected in table 3.1, so shown in 3.2 and 3.5
                     callback = JS("table.on('click', 'tbody tr', function () { var d = table.row(this).data();",
                                   "if (d) Shiny.setInputValue('failed_is_click', d[0], { priority: 'event' }); });"),
@@ -2321,7 +2292,7 @@ server <- function(input, output, session) {
     vis_raw <- SumExp::metadata(se)$vis_raw %||% se[["raw"]][vis, , drop = FALSE]
     rsd <- show$vis_rsd_table(vis_raw, SumExp::row_df(se)$feature_name[vis], cd) |>
       dplyr::mutate(Grouping = factor(Grouping), Group = factor(Group))
-    q_datatable(rsd, rownames = FALSE, filter = "top", selection = "none",
+    q_datatable(rsd, rownames = FALSE, filter = "top", selection = "none", freeze = 0L,
                   options = list(paging = FALSE, scrollY = "400px", scrollCollapse = TRUE, scrollX = TRUE,
                                  dom = "rt"))   # Column filters only; scrolls; no summary line
   })
@@ -2343,8 +2314,7 @@ server <- function(input, output, session) {
     choices <- stats::setNames(versions, dplyr::coalesce(unname(history$version_labels[versions]), versions))
     tagList(
       selectInput("history_version", "Data version", choices = choices,
-                  # selected = intersect(tr[["best normalization"]], versions)[1], width = "100%"),
-                  selected = intersect(best_norm_r(), versions)[1], width = "100%"),   # Closest RT for now
+                  selected = intersect(default_norm, versions)[1], width = "100%"),
       h5("Feature flow", class = "q-sub-title"),
       helpText("Where the features ended: from their type (left) to their status (right). Hover over",
                "a band for the number of features."),
@@ -2369,8 +2339,8 @@ server <- function(input, output, session) {
     ev[is.na(ev$mat_id) | ev$mat_id == m, ]
   })
 
-  history_dt <- function(df, status_col = NULL, bad = character()) {
-    out <- q_datatable(df, rownames = FALSE, filter = "top", selection = "none",
+  history_dt <- function(df, status_col = NULL, bad = character(), freeze = NULL) {
+    out <- q_datatable(df, rownames = FALSE, filter = "top", selection = "none", freeze = freeze,
                          options = list(paging = FALSE, scrollX = TRUE, scrollY = "60vh", scrollCollapse = TRUE,
                                         dom = "rti"))
     if (!is.null(status_col)) {
@@ -2423,7 +2393,7 @@ server <- function(input, output, session) {
     fh <- req(history_tr())[["feature history"]][[req(input$history_version)]]
     history_dt(dplyr::mutate(fh, dplyr::across(c(Type, Status), factor)), "Status",
                c("Removed (failed IS)", "Removed (blank filter)", "Removed (QC RSD% filter)", "Not quantified",
-                 "Not detected (not exported)"))
+                 "Not detected (not exported)"), freeze = 0L)   # Column 0: the feature names
   })
   output$history_samples_tbl <- DT::renderDataTable({
     sh <- req(history_tr())[["sample history"]]
@@ -2453,8 +2423,7 @@ server <- function(input, output, session) {
     labs <- c(raw = "Raw", closest_norm = "Closest RT", loess_norm = "LOESS", mvis_norm = "Multivariate (PCA)")
     avail <- labs[names(labs) %in% names(is_bars_se_r())]
     choices <- stats::setNames(names(avail), avail)
-    best <- tryCatch(best_norm_r(), error = function(e) NULL)
-    defaults <- c(a = "raw", b = if (!is.null(best) && best %in% choices) best else choices[[min(2, length(choices))]])
+    defaults <- c(a = "raw", b = if (default_norm %in% choices) default_norm else choices[[min(2, length(choices))]])
     for (k in c("a", "b")) {
       cur <- shiny::isolate(input[[paste0("isbar_values_", k)]])
       shiny::updateSelectInput(session, paste0("isbar_values_", k), choices = choices,
@@ -2678,7 +2647,7 @@ server <- function(input, output, session) {
       as.character(jsonlite::toJSON(list(msg = msg), auto_unbox = TRUE))
     } else {
       d <- show$rla_data(tr[["rla"]], SumExp::col_df(tr[["normalized"]]), METHOD_LABELS_3)
-      d$start <- I(c("raw", best_norm_r()))
+      d$start <- I(c("raw", default_norm))
       show$calib_viewer_json(d)
     }
     session$sendCustomMessage("rla_data", json)
@@ -2694,7 +2663,7 @@ server <- function(input, output, session) {
     shiny::updateSelectInput(
       session, "removed_method",
       choices = NORM_METHOD_LABELS[NORM_METHOD_LABELS %in% ids],
-      selected = if (!is.null(current) && current %in% ids) current else best_norm_r()
+      selected = if (!is.null(current) && current %in% ids) current else default_norm
     )
   })
 
@@ -2768,6 +2737,7 @@ server <- function(input, output, session) {
       show_df,
       selection = "none",   # Clicking a row has no effect
       rownames = FALSE,
+      freeze = 0L,   # Compound
       filter = "top",   # Searchable: a search box, and a filter per column (a dropdown of the reason)
       # At most 300 px high; shorter with few removed features. All rows (targeted compounds only),
       # so that the Copy / CSV buttons have them all
@@ -2994,6 +2964,7 @@ server <- function(input, output, session) {
         escape = setdiff(names(show_df), "Notes"),   # The note icons are HTML
         caption = htmltools::HTML(show$calib_notes_legend_html()),
         selection = list(mode = "single", selected = preselect),
+        freeze = i_name,
         options = list(
           scrollX = TRUE,
           paging = FALSE,
@@ -3006,14 +2977,13 @@ server <- function(input, output, session) {
 
           # Hide the helper columns; search in the chemical name only. "Highest cal. conc." narrow
           # (its title on two lines, www/quanta.css), the room to the notes. The widths are given,
-          # the browser fits the rest (DataTables' own sizing made the table 2 px too wide)
+          # the browser fits the rest (DataTables' own sizing made the table 2 px too wide). The
+          # names on one line, in place while the other columns scroll (`freeze`)
           autoWidth = FALSE,
           columnDefs = list(
             list(targets = c(0L, i_flag), visible = FALSE),   # 0: `.row`
             list(targets = setdiff(seq_along(show_df) - 1L, i_name), searchable = FALSE),
             list(targets = match("Highest cal. conc.", names(show_df)) - 1L, width = "90px", className = "q-col-wrap"),
-            # Long chemical names on several lines, so that the notes fit (www/quanta.css)
-            list(targets = i_name, width = "100px", className = "q-name-wrap"),
             list(targets = match("Notes", names(show_df)) - 1L, width = "25%")
           ),
 
@@ -3072,6 +3042,7 @@ server <- function(input, output, session) {
       escape = setdiff(names(df), "Calibration per batch"),   # The dots are HTML
       caption = htmltools::HTML(legend),
       selection = "none",
+      freeze = match("Chemical Name", names(df)) - 1L,
       options = list(
         paging = FALSE, scrollY = "300px", scrollCollapse = TRUE, scrollX = TRUE,
         # No search box of its own: the search of table 4.1 filters it too (`quantaSync42()`)
