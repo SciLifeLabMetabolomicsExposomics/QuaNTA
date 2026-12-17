@@ -34,7 +34,6 @@ test.*
 test_*
 # Accidentally created output files under `code` directory.
 # These files are supposed to be created somewhere else, e.g. `output` directory.
-*.html
 !tutorial/_sidebar-links.html
 *.pdf
 *.rds
