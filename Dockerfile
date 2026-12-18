@@ -77,6 +77,11 @@ USER shiny
 # machines is reached ("403 - Forbidden"); downloading a release file does not use the API. The same
 # bundle as Quarto installs ("TinyTeX"), in the same place (~/.TinyTeX), where Quarto finds it.
 # Update it deliberately: https://github.com/rstudio/tinytex-releases/releases
+# One fixed CTAN mirror for the whole build: "ctan" (mirror.ctan.org) sends every request to a
+# random mirror, and once tlmgr has updated itself from an up-to-date one, an older mirror is
+# refused ("Remote database ... seems to be older than the local installation"). The first of the
+# mirrors below that tlmgr can update itself from is kept (the redirector as the last resort); the
+# LaTeX packages of the smoke test then come from that same mirror.
 ARG TINYTEX_VERSION=v2026.11
 RUN set -e; \
     case "${TARGETARCH}" in \
@@ -93,10 +98,20 @@ RUN set -e; \
     mkdir -p "$HOME/bin"; \
     "$HOME/.TinyTeX/bin/${tt_bin}/tlmgr" option sys_bin "$HOME/bin"; \
     "$HOME/.TinyTeX/bin/${tt_bin}/tlmgr" path add; \
-    "$HOME/.TinyTeX/bin/${tt_bin}/tlmgr" option repository ctan
+    ok=""; \
+    for repo in https://mirrors.mit.edu/CTAN/systems/texlive/tlnet \
+                https://ctan.math.illinois.edu/systems/texlive/tlnet \
+                https://mirrors.rit.edu/CTAN/systems/texlive/tlnet \
+                ctan; do \
+      if "$HOME/.TinyTeX/bin/${tt_bin}/tlmgr" option repository "$repo" && \
+         "$HOME/.TinyTeX/bin/${tt_bin}/tlmgr" update --self; then ok="$repo"; break; fi; \
+      echo "CTAN mirror failed: $repo"; \
+    done; \
+    test -n "$ok"; \
+    echo "CTAN mirror used: $ok"
 ENV PATH="/home/shiny/bin:${PATH}"
 COPY --chown=shiny:shiny docker/latex-smoketest.qmd /tmp/latex-smoketest/latex-smoketest.qmd
-# Up to 3 tries: a CTAN mirror that is out of sync fails now and then
+# Up to 3 tries (on the mirror chosen above): a download that breaks off now and then
 RUN cd /tmp/latex-smoketest && \
     for i in 1 2 3; do \
       quarto render latex-smoketest.qmd --to pdf && break; \
