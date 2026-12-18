@@ -2531,8 +2531,12 @@ server <- function(input, output, session) {
     shiny::updateSelectInput(session, "blank_values", choices = stats::setNames(names(avail), avail),
                              selected = if (!is.null(cur) && cur %in% names(avail)) cur else "raw")
   })
-  # Features to choose from (server-side search in the dropdown)
+  # Features to choose from (server-side search in the dropdown). `blank_pick`: a compound clicked in
+  # table 3.11, selected once it is in the list; `blank_refill()`: refills on such a click
+  blank_pick <- NULL
+  blank_refill <- shiny::reactiveVal(0)
   shiny::observe({
+    blank_refill()
     f <- tryCatch(blank_features_r(), error = function(e) NULL)
     if (is.null(f)) {   # No data (e.g. a new dataset): no features of the earlier one
       shiny::updateSelectizeInput(session, "blank_feature", choices = character(0), selected = character(0),
@@ -2549,6 +2553,7 @@ server <- function(input, output, session) {
       return()
     }
     cur <- shiny::isolate(input$blank_feature)
+    if (!is.null(blank_pick) && blank_pick %in% f$feature_id) { cur <- blank_pick; blank_pick <<- NULL }
     shiny::updateSelectizeInput(session, "blank_feature", server = TRUE,
                                 choices = stats::setNames(f$feature_id, f$label),
                                 selected = if (!is.null(cur) && cur %in% f$feature_id) cur else f$feature_id[1],
@@ -2718,7 +2723,8 @@ server <- function(input, output, session) {
       `QC RSD%` = round(rem$qc_rsd, 1),
       check.names = FALSE
     )
-    list(df = df[order(df$Compound), , drop = FALSE], n_other = n_other)
+    o <- order(df$Compound)
+    list(df = df[o, , drop = FALSE], ids = rem$feature_id[o], n_other = n_other)   # `ids`: of the rows (3.12)
   })
   # The counts above the table (they follow the method; the table itself is updated in place)
   output$removed_count <- shiny::renderUI({
@@ -2735,14 +2741,15 @@ server <- function(input, output, session) {
     show_df <- shiny::isolate(removed_r())$df
     q_datatable(
       show_df,
-      selection = "none",   # Clicking a row has no effect
+      selection = "none",   # A click on a row shows the compound in 3.12 (`input$tb_3_2_4_cell_clicked`)
+      class = "display q-click",
       rownames = FALSE,
       freeze = 0L,   # Compound
-      filter = "top",   # Searchable: a search box, and a filter per column (a dropdown of the reason)
+      filter = "top",   # A filter per column (a dropdown of the reason); no search box
       # At most 300 px high; shorter with few removed features. All rows (targeted compounds only),
       # so that the Copy / CSV buttons have them all
       options = list(scrollX = TRUE, scrollY = "300px", scrollCollapse = TRUE, paging = FALSE,
-                     info = FALSE, dom = "ft",
+                     info = FALSE, dom = "t",
                      language = list(emptyTable = "No targeted compounds were removed for this normalization method."))
     )
   })
@@ -2750,6 +2757,19 @@ server <- function(input, output, session) {
     shiny::req(removed_ready())
     dt_replace("tb_3_2_4", removed_r()$df)
   }, ignoreInit = TRUE)
+  # A compound clicked in 3.11: shown in 3.12 with the values of the same method. The kind of
+  # features and "only removed by the blank filter" are reset if they hide it; the list of 3.12 is
+  # refilled then and takes the compound (`blank_pick`)
+  shiny::observeEvent(input$tb_3_2_4_cell_clicked, {
+    fid <- removed_r()$ids[input$tb_3_2_4_cell_clicked$row %||% NA]
+    shiny::req(length(fid) == 1, !is.na(fid))
+    blank_pick <<- fid
+    if (input$blank_type == "nontargeted") shiny::updateRadioButtons(session, "blank_type", selected = "targeted")
+    if (isTRUE(input$blank_removed_only)) shiny::updateCheckboxInput(session, "blank_removed_only", value = FALSE)
+    if (input$removed_method %in% blank_cmp_r()$methods) shiny::updateSelectizeInput(session, "blank_values", selected = input$removed_method)
+    blank_refill(blank_refill() + 1)
+    shinyjs::runjs("document.getElementById('blank_section').scrollIntoView({behavior: 'smooth', block: 'nearest'});")
+  })
 
   # ---- Calibration and Quantification: batch selection ----
   # Calibrated data of the selected normalization method: batch ID -> list(calcurve, concn)

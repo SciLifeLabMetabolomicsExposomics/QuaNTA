@@ -36,8 +36,9 @@ jobs:
           # The image knows its own name and tag (the app's "Run locally" instructions)
           build-args: QUANTA_IMAGE=${{ env.IMAGE }}:${{ env.TAG }}
       - name: Run the tests in the image
-        # testthat is not part of the app's packages: installed in this throwaway container only
+        # testthat is not part of the app's packages: installed in this throwaway container only (as
+        # root: the image runs as `shiny`, which cannot write to the R library)
         run: |
-          docker run --rm "$IMAGE:$TAG" Rscript -e 'install.packages("testthat"); testthat::test_dir("/srv/shiny-server/tests/testthat", stop_on_failure = TRUE)'
+          docker run --rm --user root "$IMAGE:$TAG" Rscript -e 'install.packages("testthat"); testthat::test_dir("/srv/shiny-server/tests/testthat", stop_on_failure = TRUE)'
       - name: Publish the image
         run: docker push "$IMAGE:$TAG"

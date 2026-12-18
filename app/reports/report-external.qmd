@@ -214,7 +214,7 @@ ggplot(map_df, aes(.rt, mz, colour = outcome, shape = outcome)) +
 
 # 3 Quality control and normalization
 
-## Effect of normalization on targeted compounds (3.9)
+## Effect of normalization of internal standards (3.8)
 
 ```{r}
 #| label: 'norm-effect-setup'
@@ -253,6 +253,72 @@ if (NORMALIZED && !is.null(rows_df)) {
   } else {
     cat("No PCA: it needs at least 2 study samples or QCs and 2 features without missing values.\n\n")
   }
+}
+```
+
+## Effect of normalization on targeted compounds (3.9)
+
+`r if (NORMALIZED) paste0("The QC RSD% of each targeted compound (one point each), with the raw peak areas and with the normalization of this report (", METHOD_LABEL[[MAT]], "), as in the app: after blank filtering and blank subtraction, zeros included; the median over the QC groups (processed per batch: then the median over the batches). The dashed line is at 20%, the dotted line at 30%; lower is more precise.")`
+
+```{r}
+#| label: 'qc-rsd-violins'
+#| results: 'asis'
+#| fig-width: 7
+#| fig-height: 4
+#| out-width: 65%
+# The data of the app's 3.9 (`show$qc_rsd_violin_df()`), the raw and this report's method only
+rsd_long <- to_report[["qc rsd per group"]]
+if (NORMALIZED && is.null(rsd_long)) {
+  cat("No QC RSD%: process the data again with this version of QuaNTA.\n\n")
+} else if (NORMALIZED) {
+  labs <- c(raw = METHOD_LABEL[["raw"]], stats::setNames(METHOD_LABEL[[MAT]], MAT))
+  d <- show$qc_rsd_violin_df(rsd_long, isTRUE(to_report[["qc rsd by batch"]]), labs)
+  d <- d[is.finite(d$rsd), ]
+  if (nrow(d) == 0) {
+    cat("No QC RSD%: no QC replicates, or no targeted compounds with values.\n\n")
+  } else {
+    med <- tapply(d$rsd, d$method, stats::median)
+    levels(d$method) <- sprintf("%s\n(median %.1f%%)", levels(d$method), med[levels(d$method)])
+    ggplot(d, aes(method, rsd, fill = method)) +
+      geom_hline(yintercept = 20, linetype = "dashed", colour = "grey40") +
+      geom_hline(yintercept = 30, linetype = "dotted", colour = "grey40") +
+      geom_violin(alpha = 0.65, colour = "grey30", scale = "width", trim = TRUE) +
+      geom_boxplot(width = 0.12, outlier.shape = NA, fill = "white", colour = "grey30") +
+      geom_jitter(width = 0.12, height = 0, size = 0.8, alpha = 0.45, colour = "grey20") +
+      scale_fill_manual(values = unname(show$method_colors[names(labs)]), guide = "none") +
+      scale_y_continuous(limits = c(0, NA)) +
+      labs(x = NULL, y = "QC RSD% (targeted compounds)")
+  }
+}
+```
+
+## Effect of normalization on all features (3.10)
+
+`r if (NORMALIZED) paste0("Each point is one study sample or QC: its relative log abundance (RLA) [@delivera2012], the median, over all features except the internal standards, of log2(the feature's value in this injection / the feature's median in all study samples and QCs). 0 means an injection of typical overall intensity; a shift of the whole injection (dilution, injection volume, signal drift) moves it up or down. Left the raw peak areas, right this normalization (", METHOD_LABEL[[MAT]], "), on the same y axis, as in the app. A good normalization brings all injections close to 0, in every batch.")`
+
+```{r}
+#| label: 'rla-raw-vs-norm'
+#| results: 'asis'
+#| fig-width: 11
+#| fig-height: 4.5
+# The data of the app's 3.10 (computed by process.R)
+rla <- to_report[["rla"]]
+if (NORMALIZED && is.null(rla)) {
+  cat("No relative log abundance: no study samples or QCs, or data processed by an older version of QuaNTA.\n\n")
+} else if (NORMALIZED) {
+  rd <- show$rla_data(rla, SumExp::col_df(norm_all), METHOD_LABEL[c("raw", MAT)])
+  # (Without the `I()` of the JSON: ggplot2 would not put such values on a scale)
+  d <- purrr::map_dfr(rd$keys, \(k) data.frame(method = rd$labels[[k]], rla = as.numeric(rd$v[[k]]),
+                                               inj = as.numeric(rd$smp$inj), group = as.character(rd$smp$grp)))
+  d <- d[is.finite(d$rla), ]
+  d$method <- factor(d$method, levels = unlist(rd$labels))   # Raw left
+  ggplot(d, aes(inj, rla, colour = group)) +
+    geom_hline(yintercept = 0, colour = "grey45") +
+    geom_point(size = 1.6, alpha = 0.85) +
+    facet_wrap(~method) +
+    scale_colour_manual(values = GROUP_COLORS, breaks = intersect(names(GROUP_COLORS), d$group), name = NULL) +
+    labs(x = "Injection order", y = "Median relative log2 abundance") +
+    theme(legend.position = "bottom")
 }
 ```
 

@@ -1195,6 +1195,7 @@ if (is.null(rla)) note("No study samples or QCs: no relative log abundance.") el
 
 Targeted compounds removed by the blank filter and, when selected, by the QC RSD% filter
 (thresholds as discussed by @broadhurst2018). The non-targeted features removed are only counted.
+Click a compound to show it in 3.12.
 
 ```{r}
 rem_m <- if (is.null(removed)) NULL else filter(removed, mat_id == MAT)
@@ -1211,7 +1212,10 @@ if (is.null(rem_m) || !any(rem_m$targeted)) {
       left_join(select(feat, feature_id, label), by = "feature_id") |>
       transmute(Compound = coalesce(label, feature_name), `Removed by` = reason, `QC RSD%` = round(qc_rsd, 1)) |>
       arrange(Compound) |>
-      mutate(`Removed by` = factor(`Removed by`)) |> dt(freeze = TRUE)   # Searchable, a filter per column
+      mutate(`Removed by` = factor(`Removed by`)) |>
+      # A filter per column (no search box); a click on a compound shows it in 3.12 (`qPickBlank`)
+      dt(search = FALSE, freeze = TRUE, class = "display q-click",
+         callback = DT::JS("table.on('click', 'tbody tr', function () { var d = table.row(this).data(); if (d && window.qPickBlank) qPickBlank(d[0]); });"))
   )
 }
 ```
@@ -1628,6 +1632,15 @@ window.addEventListener('load', function () {
       if (i >= 0 && i < s.options.length) { s.selectedIndex = i; drawB(); }
       return true;
     });
+    // A compound clicked in table 3.11: shown here (the search and "only removed" cleared if they hide it)
+    window.qPickBlank = function (name) {
+      var i = BV.f.findIndex(function (f) { return f.name === name; });
+      if (i < 0) return;
+      bsearch.value = '';
+      if (brem.checked && !BV.f[i].r) brem.checked = false;
+      fillB(); bsel.value = String(i); drawB();
+      bv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
     fillB(); drawB();
   }
 
