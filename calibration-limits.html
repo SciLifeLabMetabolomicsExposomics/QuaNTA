@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.25">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Calibration limits (4.1–4.4) – Introduction</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7b89279ff1a6dce999919e0e67d4d9ec.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-5ecfd09d8dc3e92f6fc0ae6f31631c73.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<link href="site_libs/htmltools-fill-0.5.8.1/fill.css" rel="stylesheet">
+<script src="site_libs/htmlwidgets-1.6.4/htmlwidgets.js"></script>
+<link href="site_libs/datatables-css-0.0.0/datatables-crosstalk.css" rel="stylesheet">
+<script src="site_libs/datatables-binding-0.34.0/datatables.js"></script>
+<script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<link href="site_libs/dt-core-1.13.6/css/jquery.dataTables.min.css" rel="stylesheet">
+<link href="site_libs/dt-core-1.13.6/css/jquery.dataTables.extra.css" rel="stylesheet">
+<script src="site_libs/dt-core-1.13.6/js/jquery.dataTables.min.js"></script>
+<link href="site_libs/crosstalk-1.2.2/css/crosstalk.min.css" rel="stylesheet">
+<script src="site_libs/crosstalk-1.2.2/js/crosstalk.min.js"></script>
+
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-sidebar docked fullcontent quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./calibration-limits.html">4 Calibration and quantification</a></li><li class="breadcrumb-item"><a href="./calibration-limits.html">Calibration limits (4.1–4.4)</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+      <a href="./index.html" class="sidebar-logo-link">
+      </a>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">QuaNTA tutorial</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="./data-and-upload.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1 Input data and processing</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="./data-and-upload.html#file-structure" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">File structure</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-and-upload.html#file-types" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">File types</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="./data-and-upload.html#ms-dial" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MS-DIAL</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-and-upload.html#the-four-sample-rows" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The four sample rows</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-and-upload.html#the-feature-columns" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The feature columns</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-and-upload.html#naming-conventions" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Naming conventions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-and-upload.html#example-dataset" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Example dataset</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-and-upload.html#other-software-tools" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Other software tools</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-and-upload.html#input-checks" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Input checks</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-and-upload.html#uploading-and-reading" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Uploading and reading</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-and-upload.html#processing-settings" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Processing settings</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="./data-overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2 Data overview</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-overview.html#samples-by-category" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2.1 Samples by category</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-overview.html#calibration-levels" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2.2 Calibration levels</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-overview.html#classes-of-analytes" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2.3 Classes of analytes</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-overview.html#the-distribution-of-analytes-across-mz-and-retention-time" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2.4 The distribution of analytes across m/z and retention time</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-overview.html#distribution-of-mz" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2.5 Distribution of m/z</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-overview.html#distribution-of-intensities" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2.6 Distribution of intensities</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
+ <span class="menu-text">3 Quality control and normalization</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="./internal-standards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Internal standards and outliers (3.1–3.8)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./internal-standards.html#internal-standards" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.1 Internal standards</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./internal-standards.html#raw-rsd" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.2 Raw RSD%</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./internal-standards.html#outlier-samples" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.3 Outlier samples</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./internal-standards.html#failed-internal-standards" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.4 Failed internal standards</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./internal-standards.html#distribution-of-intensities-of-the-internal-standards" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.5 Distribution of intensities of the internal standards</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./internal-standards.html#volumetric-internal-standards" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.6 Volumetric internal standards</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./internal-standards.html#rsd-of-the-volumetric-internal-standards" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.7 RSD% of the volumetric internal standards</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./internal-standards.html#internal-standards-over-the-sequence" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.8 Internal standards over the sequence</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="./normalization-and-blanks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Normalization, filters and blanks (3.9–3.12)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./normalization-and-blanks.html#comparison-of-normalization-methods" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.9 Comparison of normalization methods</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./normalization-and-blanks.html#rsd-values" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.10 RSD% values</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./normalization-and-blanks.html#removed-targeted-compounds" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.11 Removed targeted compounds</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./normalization-and-blanks.html#blanks-compared-to-samples" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.12 Blanks compared to samples</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true">
+ <span class="menu-text">4 Calibration and quantification</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="./calibration-limits.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Calibration limits (4.1–4.4)</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-9" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-9" class="collapse list-unstyled sidebar-section depth2 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calibration-limits.html#calibration-curve-limits" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4.1 Quantified analytes</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calibration-limits.html#calibration-per-batch" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4.2 Calibration per batch</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calibration-limits.html#calibration-curve-samples" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4.3 Calibration curve samples</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calibration-limits.html#quantified-compounds-per-batch" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4.4 Quantified analytes per batch</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calibration-curves.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4.5 Calibration curves per chemical</span></a>
+  </div>
+</li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="./concentrations.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Concentrations (4.6 and 4.7)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-10" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-10" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./concentrations.html#concentration" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4.6 Concentration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./concentrations.html#qc-samples" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4.7 QC samples</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-11" role="navigation" aria-expanded="false">
+ <span class="menu-text">5 Report export</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-11" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-11" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="./reports-and-exports.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Reports and exported tables</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-12" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-12" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./reports-and-exports.html#normalization-method-of-the-reports" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Normalization method of the reports</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./reports-and-exports.html#reports" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Reports</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./reports-and-exports.html#exported-tables" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Exported tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./reports-and-exports.html#processing-history" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Processing history</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./reports-and-exports.html#reuse-the-processing" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Reuse the processing</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./calibration-limits.html">4 Calibration and quantification</a></li><li class="breadcrumb-item"><a href="./calibration-limits.html">Calibration limits (4.1–4.4)</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Calibration limits (4.1–4.4)</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Page 4 of the app, <strong>Calibration and quantification</strong>, is where signals of targeted analytes are converted to concentrations. In top left corner you choose the <strong>normalization method</strong> and the <strong>batch</strong>. The tables and figures show the current selections. The examples below show batch 1. With several batches, the batch choice also has a <strong>Global</strong> option. The global curve is fitted on the calibration points of all batches. When batch calibration of an analyte has failed, the global calibration is used as a fallback. The concentrations are calculated per batch, so to not be confusing, figures 4.6 and 4.7 are always empty in global mode (even though the global curve was used for a batch).</p>
+<p>How a calibration curve is made, in short:</p>
+<ol type="1">
+<li>The <strong>zero calibrant</strong> (<code>Cal0</code>) gives two signal thresholds: 3× and 10× its mean signal (or its mean plus 3 and 10 standard deviations).</li>
+<li>The <strong>LOD</strong> is the lowest calibration level whose mean signal is above the 3x threshold, the <strong>LLOQ</strong> the lowest above the 10x threshold (and, with the RSD% option, with an RSD% of at most 20%).</li>
+<li>The curve is fitted from the LLOQ upwards: linear or quadratic, weighted 1, 1/x or 1/x², the combination with the highest R².</li>
+<li>The <strong>ULOQ</strong> is the top of the linear range of the calibration levels, looked for from the highest level down (see 4.1 and the next chapter).</li>
+</ol>
+<section id="quantified-analytes" class="level2">
+<h2 class="anchored" data-anchor-id="quantified-analytes">4.1 Quantified analytes</h2>
+<div class="cell">
+<div class="cell-output-display">
+<div class="datatables html-widget html-fill-item" id="htmlwidget-350437a17589b7400442" style="width:100%;height:auto;"></div>
+<script type="application/json" data-for="htmlwidget-350437a17589b7400442">{"x":{"filter":"none","vertical":false,"caption":"<caption><div class=\"q-note-legend\" style=\"font-size:12.5px;color:#555;margin:4px 0 6px\">Notes (hover an icon for the full note): <span style=\"white-space:nowrap;margin-right:14px\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" style=\"vertical-align:-3px;margin-right:4px\" aria-hidden=\"true\"><polygon points=\"7,1.5 17,1.5 22.5,7 22.5,17 17,22.5 7,22.5 1.5,17 1.5,7\" fill=\"#D55E00\"/><path d=\"M8 8l8 8M16 8l-8 8\" stroke=\"#fff\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><\/svg>No valid curve<\/span> <span style=\"white-space:nowrap;margin-right:14px\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" style=\"vertical-align:-3px;margin-right:4px\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#0072B2\"/><g fill=\"none\" stroke=\"#fff\" stroke-width=\"1.6\"><circle cx=\"12\" cy=\"12\" r=\"6.5\"/><ellipse cx=\"12\" cy=\"12\" rx=\"2.8\" ry=\"6.5\"/><path d=\"M5.5 12h13\"/><\/g><\/svg>Global curve used<\/span> <span style=\"white-space:nowrap;margin-right:14px\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" style=\"vertical-align:-3px;margin-right:4px\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"2\" transform=\"rotate(45 12 12)\" fill=\"#999933\"/><g stroke=\"#fff\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"M8 7.5h8\"/><path d=\"M12 17v-6.5M9 13.3l3-3 3 3\"/><\/g><\/svg>Linear range (ULOQ)<\/span> <span style=\"white-space:nowrap;margin-right:14px\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" style=\"vertical-align:-3px;margin-right:4px\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#7A7A7A\"/><g stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M5 12c2-3.5 4.4-5 7-5s5 1.5 7 5c-2 3.5-4.4 5-7 5s-5-1.5-7-5z\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 18L18 6\"/><\/g><\/svg>Detection in samples<\/span> <span style=\"white-space:nowrap;margin-right:14px\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" style=\"vertical-align:-3px;margin-right:4px\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#E69F00\"/><g stroke=\"#fff\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"10.5\" cy=\"12\" r=\"5.5\"/><path d=\"M10.5 9v3l2 1.5\"/><path d=\"M17 8.5l3.5 3.5-3.5 3.5\"/><\/g><\/svg>Outside the IS RT range<\/span> <span style=\"white-space:nowrap;margin-right:14px\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" style=\"vertical-align:-3px;margin-right:4px\" aria-hidden=\"true\"><rect x=\"1.5\" y=\"1.5\" width=\"21\" height=\"21\" rx=\"4\" fill=\"#CC79A7\"/><path d=\"M6 6.5h12l-4.5 5.5v5l-3 1.5v-6.5z\" fill=\"#fff\"/><\/svg>Removed before calibration<\/span><\/div><\/caption>","data":[["1-Methyl-1H-benzotriazole","1,3-benzothiazole","1,3-Di-o-tolylguanidine","1,3-Diphenylguanidine","1H-Benzimidazole","1H-Benzotriazole","2-Ethylhexyl diphenyl phosphate","2-Hydroxybenzimidazole","3'-Hydroxycotinine","4- &amp; 5-Methyl-1H-benzotriazole","4-(Methylnitrosamino)-1-(3-pyridyl)-1-butanol","4-Methyl Hippuric Acid","4-Methylbenzylidene camphor","5-Hydroxyindoleacetic acid","5,6-Dimethylbenzimidazole","Acetylcarnitine","Adenosine","Aldicarb","Amitriptyline","Amoxicillin","Arginine","Atenolol","Atorvastatin","Atrazine","Atrazine-2-hydroxy","Atrazine desethyl","Atrazine desisopropyl","Azoxystrobin","Benodanil","Benzenesulfonamide","Benzoic acid","Butocarboxim","Caffeine","Caprolactam","Carbamazepine","Carbamazepine-10,11-epoxide","Carbendazim","Carbofuran","Carnosine","Cefoperazone","Chlormequat","Chlorotoluron","Cholic acid","Clenbuterol","Clothianidin","Codeine","Corticosterone","Cortisol","Cotinine","Coumaphos","Creatine","Creatinine","Crystal violet","Cyclohexylamine","Cymoxanil","Cytidine","Daidzein","Decanoylcarnitine","DEET","Dehydrocostus lactone","Dexpanthenol","Diclofenac","Difenoconazole","Diltiazem","Dimethoate","Dimethomorph","Dimethylglycine","Diphenyl Phosphate","Disperse Orange 1","Diuron","Enterolactone","Erythromycin","Fenuron","Fexofenadine","Flamprop","Fluconazole","Fluoxetine","Flutriafol","Glycochenodeoxycholic acid","Glycocholic acid","Glycodeoxycholic acid","Guanosine","Hexanoylcarnitine","Hexazinone","Hippuric acid","Icaridin","Imazalil","Indigo Blue","Indole-3-acetic acid","Indole-3-propionic acid","Ipconazole","Irbesartan","Isoleucine","Isoproturon","Ivermectin B1a","Ketamine","Kynurenic acid","L-Carnitine","Lamotrigine","Leucine","Levetiracetam","Lorazepam","Lysine","LysoPC(18:0)","LysoPC(20:4)","Malaoxon","Malathion","Melamine","Memantine","Metalaxyl","Metformin","Methadone","Methamidophos","Methionine","Methomyl","Methoxyfenozide","Metoclopramide","Metronidazole","Mirtazapine","Morphine","Myclobutanil","N-Lauroylsarcosine","N-Methyldodecylamine","N-n-Butylbenzenesulfonamide","N,N-Diethyl-4-methoxybenzamide","N,N-Dimethyldecylamine N-oxide","Nicotinamide","Nicotine","Nigericin","Norharmane","O-Desmethylvenlafaxine","Octanoylcarnitine","Octocrylene","Ondansetron","Ornithine","Oxazepam","Oxybenzone","Palmitoylcarnitine","Pantothenic acid","Paracetamol","Paraxanthine","Phenylacetylglutamine","Phenylalanine","Phenylparaben","Primidone","Prochloraz","Progesterone","Proline","Propiconazole","Propoxur","Propranolol","Pyrazosulfuron ethyl","Pyridoxine","Pyrimethanil","Quetiapine","Quinoline","Red 2G","Rupestonic acid","Salbutamol","Serine","Serotonin","Sertraline","Sotalol","Spiroxamine","Sulfamethazine","Sulfamethoxazole","Sulfapyridine","Sulisobenzone","Taurocholic acid","TCMTB","Telmisartan","Temazepam","Tepraloxydim_1","Tepraloxydim_2","Terbuthylazine","Terbutryn","Testosterone","Thiacloprid","Thyroxine","Tri-N-butyl phosphate","Triclocarban","Trigonelline","Trimethoprim","Triphenyl phosphate","Tris(1-chloro-2-propyl) phosphate","Tris(2-chloroethyl) phosphate","Tylosin","Tyrosine","Valine","Valsartan","Venlafaxine","Xanthine","Arnicolide C","Disperse yellow 3","Cyprodinil","Riboflavin"],["0.1","0.01","0.05","0.2","1","0.005","0.05","0.5","0.05","5","1","0.01","0.02","0.05","0.2","0.01","0.01","2","0.5","0.05","0.01","0.1","0.005","0.2","10","0.2","0.02","0.1","2","2","0.005","0.005","0.01","0.02","0.005","0.2","0.2","0.2","0.02","0.5","0.05","0.5","0.01","0.1","0.02","0.005","0.5","0.005","0.005","0.02","0.01","0.02","0.5","0.005","0.05","0.02","0.02","0.05","10","0.1","1","0.2","0.05","0.05","0.01","0.01","0.005","0.5","0.05","2","0.02","0.02","0.1","1","0.2","0.2","0.01","0.01","0.02","0.02","0.02","0.02","0.005","0.02","0.02","0.1","1","0.5","0.02","0.005","5","0.02","0.01","0.05","0.01","0.02","0.02","0.02","0.1","0.02","0.05","0.1","0.005","0.02","0.01","0.05","0.1","0.5","0.05","0.005","0.2","0.1","2","0.01","5","0.02","0.5","0.2","0.005","0.02","5","0.01","0.05","0.1","1","0.1","0.02","0.5","0.005","0.02","0.005","0.02","2","0.1","0.005","0.005","0.01","0.005","0.05","0.2","0.02","0.02","0.02","0.5","0.01","0.1","0.05","0.005","0.05","0.1","0.2","0.02","0.02","1","0.05","0.05","0.05","50","0.05","0.01","0.02","0.05","0.05","0.5","0.005","0.1","0.005","50","0.02","0.02","5","0.2","0.02","0.005","0.1","0.005","5","5","0.2","0.005","0.01","0.02","20","0.5","0.5","0.005","0.02","0.01","0.01","0.5","1","0.005","","","",""],["0.1","0.01","0.05","1","1","0.005","0.05","5","0.1","20","1","0.01","0.1","0.1","0.2","0.05","0.05","2","5","0.05","0.05","0.1","0.005","1","50","0.2","0.02","0.1","2","2","0.005","0.005","0.01","0.02","0.005","0.2","0.2","0.2","0.1","0.5","0.05","2","0.05","0.1","0.02","0.005","2","0.005","0.005","0.05","0.05","0.1","2","0.005","0.05","0.1","0.1","0.2","50","1","5","0.2","0.2","0.05","0.01","0.01","0.02","2","0.05","2","0.1","0.02","0.1","1","0.2","0.2","0.01","0.01","0.1","0.1","0.1","0.1","0.05","0.02","0.1","0.1","1","0.5","0.1","0.02","20","0.02","0.05","0.05","0.01","0.02","0.1","0.1","0.1","0.1","0.05","0.1","0.05","0.1","0.05","0.05","0.1","1","0.05","0.005","0.2","0.1","2","0.05","20","0.02","0.5","0.2","0.005","0.02","5","0.01","0.05","0.5","1","0.1","0.1","0.5","0.005","0.1","0.005","0.1","2","0.5","0.02","0.005","0.01","0.02","0.1","0.2","0.1","0.1","0.1","0.5","0.01","0.5","0.05","0.02","0.05","0.1","0.5","0.05","0.1","1","0.2","0.05","0.2","No valid pts.","0.2","0.05","0.1","0.05","0.05","0.5","0.005","0.1","0.005","50","0.1","0.02","5","0.2","0.02","0.005","0.1","0.005","5","5","0.2","0.005","0.01","0.1","No valid pts.","0.5","0.5","0.005","0.02","0.05","0.05","0.5","5","0.02","","","",""],["2","1","0.5","50","10","2","1","50","1","","50","0.05","0.5","5","10","2","10","50","50","10","5","10","0.02","50","","50","50","2","50","50","1","50","1","50","50","1","10","10","20","50","1","10","50","50","5","20","50","2","0.02","20","2","20","20","0.05","50","10","0.5","2","","50","50","5","50","50","50","20","50","50","10","50","0.5","5","50","50","1","10","50","5","5","2","50","5","2","50","20","10","50","50","50","10","","0.1","5","50","20","20","2","10","50","5","10","10","50","10","2","5","10","10","50","0.05","50","10","50","50","","50","5","2","50","1","50","20","0.2","5","50","20","5","20","50","2","0.2","50","50","50","5","1","20","20","50","20","50","10","50","50","5","2","50","2","50","0.5","20","2","20","5","1","0.5","50","","50","10","50","50","5","50","5","2","0.05","","50","50","20","10","10","50","1","20","50","50","10","1","50","20","","50","50","1","5","50","10","20","20","2","","","",""],["50","50","50","50","50","50","50","50","50","","50","","50","50","50","50","50","50","50","50","50","50","","50","","50","50","50","50","","10","50","50","50","50","50","50","50","50","50","50","50","50","","50","","50","50","50","50","50","50","50","50","50","50","50","50","","50","50","20","50","50","50","50","50","50","50","50","50","50","50","50","50","50","50","50","50","50","50","50","50","50","50","50","50","50","50","50","","50","50","50","50","","50","50","50","50","50","50","50","50","50","50","50","50","","50","50","50","50","","","","50","","50","50","","20","","50","50","50","50","50","50","50","50","50","50","50","50","50","50","50","","50","50","50","50","50","50","50","50","50","50","","","50","50","","50","50","50","","50","50","50","50","50","50","50","50","","","50","50","50","50","50","","50","50","","50","50","50","50","50","","50","50","50","50","50","50","50","50","50","","","",""],["0.995","0.999","0.996","0.998","0.990","1.000","1.000","0.998","1.000","-","1.000","1.000","0.999","0.995","0.999","1.000","0.993","0.999","0.993","0.994","0.999","0.995","1.000","0.999","-","0.999","0.997","0.995","0.997","1.000","0.999","0.999","0.999","0.999","0.996","0.999","0.997","0.999","1.000","0.998","0.998","0.997","0.999","0.999","1.000","1.000","1.000","0.994","0.990","0.997","0.995","0.999","1.000","0.998","1.000","0.998","1.000","1.000","-","0.992","0.999","0.999","1.000","0.995","0.998","0.999","0.999","0.999","0.999","0.997","1.000","0.999","0.998","0.999","0.993","0.984","1.000","0.992","1.000","0.999","0.997","1.000","0.996","0.997","0.999","0.998","0.992","0.992","0.999","0.999","-","1.000","0.997","0.995","0.998","0.996","0.999","0.998","0.999","0.999","0.999","0.999","0.999","0.995","0.993","0.996","0.999","0.995","0.999","0.998","0.999","0.999","0.997","0.999","-","1.000","0.996","0.997","0.995","1.000","0.995","1.000","1.000","0.996","0.995","0.998","0.999","0.994","1.000","0.999","0.999","0.999","0.999","0.997","0.999","0.999","0.999","0.999","1.000","0.999","0.998","0.999","0.999","0.999","0.994","1.000","0.999","0.997","0.993","1.000","0.550","1.000","1.000","1.000","0.995","1.000","1.000","-","0.995","0.999","0.994","0.992","0.999","0.999","0.999","1.000","0.983","-","0.999","0.997","0.999","0.999","0.995","0.998","0.997","0.997","0.993","0.991","0.999","0.999","0.998","0.999","-","0.999","0.999","0.997","0.999","0.998","0.998","0.998","0.998","1.000","-","-","-","-"],["Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1/x²","Lin. 1","Lin. 1","Lin. 1","Lin. 1","","Lin. 1","Quad. 1","Lin. 1","Lin. 1/x²","Lin. 1","Lin. 1","Lin. 1/x²","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Quad. 1","Lin. 1","","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Quad. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Quad. 1","Lin. 1","Quad. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1/x²","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1/x²","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1/x²","Lin. 1","Lin. 1/x","Lin. 1","Lin. 1/x²","Lin. 1","Lin. 1/x²","Lin. 1","Lin. 1","Lin. 1","","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Quad. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1/x","Lin. 1/x","Lin. 1","Lin. 1","Lin. 1","Quad. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Quad. 1","","Quad. 1","Lin. 1","Quad. 1","Lin. 1","Lin. 1","Quad. 1","Lin. 1","Quad. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Quad. 1","Lin. 1","Lin. 1/x²","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1/x²","Lin. 1","Quad. 1","Quad. 1/x","Lin. 1","Lin. 1","Quad. 1","Lin. 1","Lin. 1","Lin. 1","","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Quad. 1","","Lin. 1","Lin. 1","Lin. 1","Lin. 1/x²","Lin. 1","Quad. 1","Lin. 1","Lin. 1","Quad. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","Lin. 1","","","",""],["","","","<span title=\"Detected but not quantified (no study sample ≥ LLOQ; not exported); no sample or QC at or above the LLOQ: the full calibration range is shown\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Detection in samples\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#7A7A7A\"/><g stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M5 12c2-3.5 4.4-5 7-5s5 1.5 7 5c-2 3.5-4.4 5-7 5s-5-1.5-7-5z\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 18L18 6\"/><\/g><\/svg><\/span><span style=\"display:none\">Detected but not quantified (no study sample ≥ LLOQ; not exported); no sample or QC at or above the LLOQ: the full calibration range is shown<\/span>","","","","","","<span title=\"Not valid: Only 2 calibration level(s) from the LLOQ upwards (minimum 3)\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"No valid curve\"><polygon points=\"7,1.5 17,1.5 22.5,7 22.5,17 17,22.5 7,22.5 1.5,17 1.5,7\" fill=\"#D55E00\"/><path d=\"M8 8l8 8M16 8l-8 8\" stroke=\"#fff\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><\/svg><\/span><span style=\"display:none\">Not valid: Only 2 calibration level(s) from the LLOQ upwards (minimum 3)<\/span>","","","","","","","","","","","<span title=\"Elutes 1.0 min before the first IS (1.88 min): no IS nearby; RT-based normalization (LOESS, Closest RT) is extrapolated\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Outside the IS RT range\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#E69F00\"/><g stroke=\"#fff\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"10.5\" cy=\"12\" r=\"5.5\"/><path d=\"M10.5 9v3l2 1.5\"/><path d=\"M17 8.5l3.5 3.5-3.5 3.5\"/><\/g><\/svg><\/span><span style=\"display:none\">Elutes 1.0 min before the first IS (1.88 min): no IS nearby; RT-based normalization (LOESS, Closest RT) is extrapolated<\/span>","","","<span title=\"Detected but not quantified (no study sample ≥ LLOQ; not exported); no sample or QC at or above the LLOQ: the full calibration range is shown\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Detection in samples\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#7A7A7A\"/><g stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M5 12c2-3.5 4.4-5 7-5s5 1.5 7 5c-2 3.5-4.4 5-7 5s-5-1.5-7-5z\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 18L18 6\"/><\/g><\/svg><\/span><span style=\"display:none\">Detected but not quantified (no study sample ≥ LLOQ; not exported); no sample or QC at or above the LLOQ: the full calibration range is shown<\/span>","<span title=\"Not valid: Only 1 calibration level(s) from the LLOQ upwards (minimum 3)\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"No valid curve\"><polygon points=\"7,1.5 17,1.5 22.5,7 22.5,17 17,22.5 7,22.5 1.5,17 1.5,7\" fill=\"#D55E00\"/><path d=\"M8 8l8 8M16 8l-8 8\" stroke=\"#fff\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><\/svg><\/span><span style=\"display:none\">Not valid: Only 1 calibration level(s) from the LLOQ upwards (minimum 3)<\/span>","","","","","","","","","","","","","","","","","","","","","","<span title=\"Detected but not quantified (no study sample ≥ LLOQ; not exported); no sample or QC at or above the LLOQ: the full calibration range is shown\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Detection in samples\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#7A7A7A\"/><g stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M5 12c2-3.5 4.4-5 7-5s5 1.5 7 5c-2 3.5-4.4 5-7 5s-5-1.5-7-5z\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 18L18 6\"/><\/g><\/svg><\/span><span style=\"display:none\">Detected but not quantified (no study sample ≥ LLOQ; not exported); no sample or QC at or above the LLOQ: the full calibration range is shown<\/span>","","","","","","","","","","<span title=\"Detected but not quantified (no study sample ≥ LLOQ; not exported)\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Detection in samples\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#7A7A7A\"/><g stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M5 12c2-3.5 4.4-5 7-5s5 1.5 7 5c-2 3.5-4.4 5-7 5s-5-1.5-7-5z\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 18L18 6\"/><\/g><\/svg><\/span><span style=\"display:none\">Detected but not quantified (no study sample ≥ LLOQ; not exported)<\/span>","","<span title=\"Not valid: Only 1 calibration level(s) from the LLOQ upwards (minimum 3)\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"No valid curve\"><polygon points=\"7,1.5 17,1.5 22.5,7 22.5,17 17,22.5 7,22.5 1.5,17 1.5,7\" fill=\"#D55E00\"/><path d=\"M8 8l8 8M16 8l-8 8\" stroke=\"#fff\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><\/svg><\/span><span style=\"display:none\">Not valid: Only 1 calibration level(s) from the LLOQ upwards (minimum 3)<\/span>","<span title=\"Detected but not quantified (no study sample ≥ LLOQ; not exported); no sample or QC at or above the LLOQ: the full calibration range is shown\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Detection in samples\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#7A7A7A\"/><g stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M5 12c2-3.5 4.4-5 7-5s5 1.5 7 5c-2 3.5-4.4 5-7 5s-5-1.5-7-5z\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 18L18 6\"/><\/g><\/svg><\/span><span style=\"display:none\">Detected but not quantified (no study sample ≥ LLOQ; not exported); no sample or QC at or above the LLOQ: the full calibration range is shown<\/span>","","","","","","","","<span title=\"Not detected in any study sample; no sample or QC at or above the LLOQ: the full calibration range is shown\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Detection in samples\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#7A7A7A\"/><g stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M5 12c2-3.5 4.4-5 7-5s5 1.5 7 5c-2 3.5-4.4 5-7 5s-5-1.5-7-5z\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 18L18 6\"/><\/g><\/svg><\/span><span style=\"display:none\">Not detected in any study sample; no sample or QC at or above the LLOQ: the full calibration range is shown<\/span>","","","","","","","<span title=\"Detected but not quantified (no study sample ≥ LLOQ; not exported)\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Detection in samples\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#7A7A7A\"/><g stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M5 12c2-3.5 4.4-5 7-5s5 1.5 7 5c-2 3.5-4.4 5-7 5s-5-1.5-7-5z\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 18L18 6\"/><\/g><\/svg><\/span><span style=\"display:none\">Detected but not quantified (no study sample ≥ LLOQ; not exported)<\/span>","","","","","","","","","","","","","","","","<span title=\"Not valid: Only 2 calibration level(s) from the LLOQ upwards (minimum 3)\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"No valid curve\"><polygon points=\"7,1.5 17,1.5 22.5,7 22.5,17 17,22.5 7,22.5 1.5,17 1.5,7\" fill=\"#D55E00\"/><path d=\"M8 8l8 8M16 8l-8 8\" stroke=\"#fff\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><\/svg><\/span><span style=\"display:none\">Not valid: Only 2 calibration level(s) from the LLOQ upwards (minimum 3)<\/span>","","","","","","","","","","","","<span title=\"Elutes 1.0 min before the first IS (1.88 min): no IS nearby; RT-based normalization (LOESS, Closest RT) is extrapolated\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Outside the IS RT range\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#E69F00\"/><g stroke=\"#fff\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"10.5\" cy=\"12\" r=\"5.5\"/><path d=\"M10.5 9v3l2 1.5\"/><path d=\"M17 8.5l3.5 3.5-3.5 3.5\"/><\/g><\/svg><\/span><span style=\"display:none\">Elutes 1.0 min before the first IS (1.88 min): no IS nearby; RT-based normalization (LOESS, Closest RT) is extrapolated<\/span>","","","","","","","","","","","","<span title=\"Not valid: Only 2 calibration level(s) from the LLOQ upwards (minimum 3)\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"No valid curve\"><polygon points=\"7,1.5 17,1.5 22.5,7 22.5,17 17,22.5 7,22.5 1.5,17 1.5,7\" fill=\"#D55E00\"/><path d=\"M8 8l8 8M16 8l-8 8\" stroke=\"#fff\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><\/svg><\/span><span style=\"display:none\">Not valid: Only 2 calibration level(s) from the LLOQ upwards (minimum 3)<\/span>","","","","","","","","","","","","","","","","","","","","<span title=\"Elutes 1.0 min before the first IS (1.88 min): no IS nearby; RT-based normalization (LOESS, Closest RT) is extrapolated\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Outside the IS RT range\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#E69F00\"/><g stroke=\"#fff\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"10.5\" cy=\"12\" r=\"5.5\"/><path d=\"M10.5 9v3l2 1.5\"/><path d=\"M17 8.5l3.5 3.5-3.5 3.5\"/><\/g><\/svg><\/span><span style=\"display:none\">Elutes 1.0 min before the first IS (1.88 min): no IS nearby; RT-based normalization (LOESS, Closest RT) is extrapolated<\/span>","","","","","","","","","","","<span title=\"Detected but not quantified (no study sample ≥ LLOQ; not exported)\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Detection in samples\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#7A7A7A\"/><g stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M5 12c2-3.5 4.4-5 7-5s5 1.5 7 5c-2 3.5-4.4 5-7 5s-5-1.5-7-5z\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 18L18 6\"/><\/g><\/svg><\/span><span style=\"display:none\">Detected but not quantified (no study sample ≥ LLOQ; not exported)<\/span>","","","","","<span title=\"Batch curve not valid (Only 2 calibration level(s) from the LLOQ upwards (minimum 3)): the global curve is used\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Global curve used\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#0072B2\"/><g fill=\"none\" stroke=\"#fff\" stroke-width=\"1.6\"><circle cx=\"12\" cy=\"12\" r=\"6.5\"/><ellipse cx=\"12\" cy=\"12\" rx=\"2.8\" ry=\"6.5\"/><path d=\"M5.5 12h13\"/><\/g><\/svg><\/span><span style=\"display:none\">Batch curve not valid (Only 2 calibration level(s) from the LLOQ upwards (minimum 3)): the global curve is used<\/span>","","","","","","<span title=\"Detected but not quantified (no study sample ≥ LLOQ; not exported); no sample or QC at or above the LLOQ: the full calibration range is shown\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Detection in samples\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#7A7A7A\"/><g stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M5 12c2-3.5 4.4-5 7-5s5 1.5 7 5c-2 3.5-4.4 5-7 5s-5-1.5-7-5z\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 18L18 6\"/><\/g><\/svg><\/span><span style=\"display:none\">Detected but not quantified (no study sample ≥ LLOQ; not exported); no sample or QC at or above the LLOQ: the full calibration range is shown<\/span>","<span title=\"Not valid: No calibration level above the LLOQ signal\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"No valid curve\"><polygon points=\"7,1.5 17,1.5 22.5,7 22.5,17 17,22.5 7,22.5 1.5,17 1.5,7\" fill=\"#D55E00\"/><path d=\"M8 8l8 8M16 8l-8 8\" stroke=\"#fff\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><\/svg><\/span><span style=\"display:none\">Not valid: No calibration level above the LLOQ signal<\/span>","","<span title=\"Elutes 1.1 min before the first IS (1.88 min): no IS nearby; RT-based normalization (LOESS, Closest RT) is extrapolated\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Outside the IS RT range\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#E69F00\"/><g stroke=\"#fff\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"10.5\" cy=\"12\" r=\"5.5\"/><path d=\"M10.5 9v3l2 1.5\"/><path d=\"M17 8.5l3.5 3.5-3.5 3.5\"/><\/g><\/svg><\/span><span style=\"display:none\">Elutes 1.1 min before the first IS (1.88 min): no IS nearby; RT-based normalization (LOESS, Closest RT) is extrapolated<\/span>","<span title=\"Detected but not quantified (no study sample ≥ LLOQ; not exported); no sample or QC at or above the LLOQ: the full calibration range is shown\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Detection in samples\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#7A7A7A\"/><g stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M5 12c2-3.5 4.4-5 7-5s5 1.5 7 5c-2 3.5-4.4 5-7 5s-5-1.5-7-5z\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 18L18 6\"/><\/g><\/svg><\/span><span style=\"display:none\">Detected but not quantified (no study sample ≥ LLOQ; not exported); no sample or QC at or above the LLOQ: the full calibration range is shown<\/span>","","","","","","","<span title=\"Not valid: Only 1 calibration level(s) from the LLOQ upwards (minimum 3)\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"No valid curve\"><polygon points=\"7,1.5 17,1.5 22.5,7 22.5,17 17,22.5 7,22.5 1.5,17 1.5,7\" fill=\"#D55E00\"/><path d=\"M8 8l8 8M16 8l-8 8\" stroke=\"#fff\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><\/svg><\/span><span style=\"display:none\">Not valid: Only 1 calibration level(s) from the LLOQ upwards (minimum 3)<\/span>","","","<span title=\"Detected but not quantified (no study sample ≥ LLOQ; not exported)\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Detection in samples\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#7A7A7A\"/><g stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M5 12c2-3.5 4.4-5 7-5s5 1.5 7 5c-2 3.5-4.4 5-7 5s-5-1.5-7-5z\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 18L18 6\"/><\/g><\/svg><\/span><span style=\"display:none\">Detected but not quantified (no study sample ≥ LLOQ; not exported)<\/span>","","","","","","","","","","","","<span title=\"Not valid: No calibration level above the LLOQ signal\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"No valid curve\"><polygon points=\"7,1.5 17,1.5 22.5,7 22.5,17 17,22.5 7,22.5 1.5,17 1.5,7\" fill=\"#D55E00\"/><path d=\"M8 8l8 8M16 8l-8 8\" stroke=\"#fff\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><\/svg><\/span><span style=\"display:none\">Not valid: No calibration level above the LLOQ signal<\/span>","","","","","","","","","","<span title=\"Removed: blank filter\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Removed before calibration\"><rect x=\"1.5\" y=\"1.5\" width=\"21\" height=\"21\" rx=\"4\" fill=\"#CC79A7\"/><path d=\"M6 6.5h12l-4.5 5.5v5l-3 1.5v-6.5z\" fill=\"#fff\"/><\/svg><\/span><span style=\"display:none\">Removed: blank filter<\/span>","<span title=\"Removed: blank filter\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Removed before calibration\"><rect x=\"1.5\" y=\"1.5\" width=\"21\" height=\"21\" rx=\"4\" fill=\"#CC79A7\"/><path d=\"M6 6.5h12l-4.5 5.5v5l-3 1.5v-6.5z\" fill=\"#fff\"/><\/svg><\/span><span style=\"display:none\">Removed: blank filter<\/span>","<span title=\"Removed: blank filter\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Removed before calibration\"><rect x=\"1.5\" y=\"1.5\" width=\"21\" height=\"21\" rx=\"4\" fill=\"#CC79A7\"/><path d=\"M6 6.5h12l-4.5 5.5v5l-3 1.5v-6.5z\" fill=\"#fff\"/><\/svg><\/span><span style=\"display:none\">Removed: blank filter<\/span>","<span title=\"Removed: blank filter\" style=\"display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"Removed before calibration\"><rect x=\"1.5\" y=\"1.5\" width=\"21\" height=\"21\" rx=\"4\" fill=\"#CC79A7\"/><path d=\"M6 6.5h12l-4.5 5.5v5l-3 1.5v-6.5z\" fill=\"#fff\"/><\/svg><\/span><span style=\"display:none\">Removed: blank filter<\/span>"],["","","","","","","","","","bad","","","","","","","","","","","","","","","bad","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","bad","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","bad","","","","","","","","","","","","","","","","","","","","","","","","bad","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","global","","","","","","","bad","","","","","","","","","","bad","","","","","","","","","","","","","","","bad","","","","","","","","","","removed","removed","removed","removed"]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>Chemical Name<\/th>\n      <th>LOD<\/th>\n      <th>LLOQ<\/th>\n      <th>Highest cal. conc.<\/th>\n      <th>ULOQ<\/th>\n      <th>R²<\/th>\n      <th>Model<\/th>\n      <th>Notes<\/th>\n      <th>state<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"dom":"ft","paging":false,"scrollX":true,"scrollY":"420px","scrollCollapse":true,"columnDefs":[{"targets":8,"visible":false},{"name":"Chemical Name","targets":0},{"name":"LOD","targets":1},{"name":"LLOQ","targets":2},{"name":"Highest cal. conc.","targets":3},{"name":"ULOQ","targets":4},{"name":"R²","targets":5},{"name":"Model","targets":6},{"name":"Notes","targets":7},{"name":"state","targets":8}],"order":[],"autoWidth":false,"orderClasses":false,"rowCallback":"function(row, data, displayNum, displayIndex, dataIndex) {\nvar value=data[8]; $(row).css({'background-color':value == \"bad\" ? \"lightcoral\" : value == \"global\" ? \"lightblue\" : value == \"removed\" ? \"#D9D9D9\" : null});\n}"}},"evals":["options.rowCallback"],"jsHooks":[]}</script>
+</div>
+</div>
+<p>One row per targeted analyte with its limits in the chosen batch. In the app, <strong>select a row</strong> (or step with the arrow keys ↑ / ↓) to show that analyte in figures 4.5–4.7.</p>
+<p><strong>How to read it</strong></p>
+<ul>
+<li><p><strong>The row colour</strong> <br> – <code>White</code>the batch’s own curve. <br> – <code>Blue</code> global curve was used instead of batch calibration.<br> – <code>Grey</code> filtered out prior to calibration.<br> – <code>Red</code> the curve failed, both in batch and the global curve.<br></p></li>
+<li><p><strong>LOD and LLOQ</strong> are calibration levels; values below them are replaced or reported as <em>n.d.</em> / <em>n.q.</em> (see 4.6).</p></li>
+<li><p><strong>Highest cal. conc.</strong> is the highest level the curve is fitted on. The <strong>ULOQ</strong> is the top of the linear range, which is always calculated. ULOQ is lower than highest calibration level when the option <em>Enforce ULOQ</em> is not checked and calibration levels above it are included in curve. ULOQ is higher when <em>Optimize calibration curves</em> ended the curve below the top level (the curve only needs to reach the highest sample). A quadratic curve has no ULOQ.</p></li>
+<li><p><strong>R²</strong> of the curve used for the analyte in this batch (global curve if batch failed).</p></li>
+<li><p><strong>Notes</strong> show an icon for various categories of notes on an analyte. <strong>Hover an icon</strong> for the full text:</p>
+<ul>
+<li><span title="No valid curve" style="display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewbox="0 0 24 24" role="img" aria-label="No valid curve"><polygon points="7,1.5 17,1.5 22.5,7 22.5,17 17,22.5 7,22.5 1.5,17 1.5,7" fill="#D55E00"></polygon><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"></path></svg></span> <strong>No valid curve</strong>: E.g. too few levels above the LLOQ, no signal, or R² below the minimum. The row is red.</li>
+<li><span title="Global curve used" style="display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewbox="0 0 24 24" role="img" aria-label="Global curve used"><circle cx="12" cy="12" r="11" fill="#0072B2"></circle><g fill="none" stroke="#fff" stroke-width="1.6"><circle cx="12" cy="12" r="6.5"></circle><ellipse cx="12" cy="12" rx="2.8" ry="6.5"></ellipse><path d="M5.5 12h13"></path></g></svg></span> <strong>Global curve used</strong>: The batch’s own curve is not valid, or the batch has too few replicates: the global curve was used.</li>
+<li><span title="Linear range (ULOQ)" style="display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewbox="0 0 24 24" role="img" aria-label="Linear range (ULOQ)"><rect x="3.5" y="3.5" width="17" height="17" rx="2" transform="rotate(45 12 12)" fill="#999933"></rect><g stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M8 7.5h8"></path><path d="M12 17v-6.5M9 13.3l3-3 3 3"></path></g></svg></span> <strong>Linear range (ULOQ)</strong>: Levels above the ULOQ in the calibration curve.</li>
+<li><span title="Detection in samples" style="display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewbox="0 0 24 24" role="img" aria-label="Detection in samples"><circle cx="12" cy="12" r="11" fill="#7A7A7A"></circle><g stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"><path d="M5 12c2-3.5 4.4-5 7-5s5 1.5 7 5c-2 3.5-4.4 5-7 5s-5-1.5-7-5z"></path><circle cx="12" cy="12" r="2"></circle><path d="M6 18L18 6"></path></g></svg></span> <strong>Detection in samples</strong>: Not detected in any study sample, or detected but below the LLOQ (not exported).</li>
+<li><span title="Outside the IS RT range" style="display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewbox="0 0 24 24" role="img" aria-label="Outside the IS RT range"><circle cx="12" cy="12" r="11" fill="#E69F00"></circle><g stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="12" r="5.5"></circle><path d="M10.5 9v3l2 1.5"></path><path d="M17 8.5l3.5 3.5-3.5 3.5"></path></g></svg></span> <strong>Outside the IS RT range</strong>: Elutes more than 1 min outside the retention time range of the internal standards. RT-based normalizations (LOESS, Closest RT) are extrapolated.</li>
+<li><span title="Removed before calibration" style="display:inline-block;margin-right:3px;vertical-align:middle;line-height:0;cursor:help"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewbox="0 0 24 24" role="img" aria-label="Removed before calibration"><rect x="1.5" y="1.5" width="21" height="21" rx="4" fill="#CC79A7"></rect><path d="M6 6.5h12l-4.5 5.5v5l-3 1.5v-6.5z" fill="#fff"></path></svg></span> <strong>Removed before calibration</strong>: Removed before calibration by the blank filter or the QC RSD% filter. The row is grey.</li>
+</ul></li>
+</ul>
+<p>The exported tables have the same notes in full, as text.</p>
+</section>
+<section id="calibration-per-batch" class="level2">
+<h2 class="anchored" data-anchor-id="calibration-per-batch">4.2 Calibration per batch</h2>
+<div class="cell">
+<div class="cell-output-display">
+<style>.q-bdot{display:inline-flex;align-items:center;justify-content:center;gap:1px;min-width:18px;height:18px;padding:0 4px;margin:1px 2px 1px 0;border-radius:9px;font-size:11px;font-weight:600;line-height:1;box-sizing:border-box;cursor:help;vertical-align:middle} .q-bdot-ok{background:#12B76A;color:#fff} .q-bdot-global{background:#E0F0FA;color:#0072B2;border:1px solid #0072B2} .q-bdot-failed{background:#FDECEA;color:#B42318;border:1px solid #B42318} .q-bdot-removed,.q-bdot-none{background:#D9D9D9;color:#555}</style>
+<div class="datatables html-widget html-fill-item" id="htmlwidget-591b569835c61e997603" style="width:100%;height:auto;"></div>
+<script type="application/json" data-for="htmlwidget-591b569835c61e997603">{"x":{"filter":"none","vertical":false,"data":[["1-Methyl-1H-benzotriazole","1,3-benzothiazole","1,3-Di-o-tolylguanidine","1,3-Diphenylguanidine","1H-Benzimidazole","1H-Benzotriazole","2-Ethylhexyl diphenyl phosphate","2-Hydroxybenzimidazole","3'-Hydroxycotinine","4- &amp; 5-Methyl-1H-benzotriazole","4-(Methylnitrosamino)-1-(3-pyridyl)-1-butanol","4-Methyl Hippuric Acid","4-Methylbenzylidene camphor","5-Hydroxyindoleacetic acid","5,6-Dimethylbenzimidazole","Acetylcarnitine","Adenosine","Aldicarb","Amitriptyline","Amoxicillin","Arginine","Atenolol","Atorvastatin","Atrazine","Atrazine-2-hydroxy","Atrazine desethyl","Atrazine desisopropyl","Azoxystrobin","Benodanil","Benzenesulfonamide","Benzoic acid","Butocarboxim","Caffeine","Caprolactam","Carbamazepine","Carbamazepine-10,11-epoxide","Carbendazim","Carbofuran","Carnosine","Cefoperazone","Chlormequat","Chlorotoluron","Cholic acid","Clenbuterol","Clothianidin","Codeine","Corticosterone","Cortisol","Cotinine","Coumaphos","Creatine","Creatinine","Crystal violet","Cyclohexylamine","Cymoxanil","Cytidine","Daidzein","Decanoylcarnitine","DEET","Dehydrocostus lactone","Dexpanthenol","Diclofenac","Difenoconazole","Diltiazem","Dimethoate","Dimethomorph","Dimethylglycine","Diphenyl Phosphate","Disperse Orange 1","Diuron","Enterolactone","Erythromycin","Fenuron","Fexofenadine","Flamprop","Fluconazole","Fluoxetine","Flutriafol","Glycochenodeoxycholic acid","Glycocholic acid","Glycodeoxycholic acid","Guanosine","Hexanoylcarnitine","Hexazinone","Hippuric acid","Icaridin","Imazalil","Indigo Blue","Indole-3-acetic acid","Indole-3-propionic acid","Ipconazole","Irbesartan","Isoleucine","Isoproturon","Ivermectin B1a","Ketamine","Kynurenic acid","L-Carnitine","Lamotrigine","Leucine","Levetiracetam","Lorazepam","Lysine","LysoPC(18:0)","LysoPC(20:4)","Malaoxon","Malathion","Melamine","Memantine","Metalaxyl","Metformin","Methadone","Methamidophos","Methionine","Methomyl","Methoxyfenozide","Metoclopramide","Metronidazole","Mirtazapine","Morphine","Myclobutanil","N-Lauroylsarcosine","N-Methyldodecylamine","N-n-Butylbenzenesulfonamide","N,N-Diethyl-4-methoxybenzamide","N,N-Dimethyldecylamine N-oxide","Nicotinamide","Nicotine","Nigericin","Norharmane","O-Desmethylvenlafaxine","Octanoylcarnitine","Octocrylene","Ondansetron","Ornithine","Oxazepam","Oxybenzone","Palmitoylcarnitine","Pantothenic acid","Paracetamol","Paraxanthine","Phenylacetylglutamine","Phenylalanine","Phenylparaben","Primidone","Prochloraz","Progesterone","Proline","Propiconazole","Propoxur","Propranolol","Pyrazosulfuron ethyl","Pyridoxine","Pyrimethanil","Quetiapine","Quinoline","Red 2G","Rupestonic acid","Salbutamol","Serine","Serotonin","Sertraline","Sotalol","Spiroxamine","Sulfamethazine","Sulfamethoxazole","Sulfapyridine","Sulisobenzone","Taurocholic acid","TCMTB","Telmisartan","Temazepam","Tepraloxydim_1","Tepraloxydim_2","Terbuthylazine","Terbutryn","Testosterone","Thiacloprid","Thyroxine","Tri-N-butyl phosphate","Triclocarban","Trigonelline","Trimethoprim","Triphenyl phosphate","Tris(1-chloro-2-propyl) phosphate","Tris(2-chloroethyl) phosphate","Tylosin","Tyrosine","Valine","Valsartan","Venlafaxine","Xanthine","Arnicolide C","Disperse yellow 3","Cyprodinil","Riboflavin"],["99.1","95.7","19.8","4.3","18.1","100","25","98.3","100","3.4","100","5.2","92.2","100","100","100","100","94.8","100","98.3","100","100","11.2","39.7","7.8","100","100","77.6","99.1","79.3","25","100","23.3","100","100","21.6","100","99.1","100","100","27.6","67.2","100","77.6","94","100","47.4","100","10.3","21.6","100","100","20.7","81","100","100","14.7","100","9.5","19","88.8","23.3","100","100","100","100","100","0.9","100","83.6","69.8","98.3","100","99.1","5.2","100","100","25","100","100","100","100","100","100","100","100","100","100","100","100","1.7","11.2","100","100","100","100","100","100","100","100","100","100","100","100","100","96.6","100","97.4","100","85.3","100","100","98.3","100","61.2","100","96.6","18.1","100","100","73.3","100","9.5","53.4","97.4","100","100","97.4","100","100","16.4","100","85.3","100","100","100","100","100","100","97.4","100","100","100","100","100","10.3","100","100","100","8.6","13.8","23.3","100","9.5","100","83.6","38.8","0.9","100","100","1.7","100","99.1","100","100","93.1","17.2","5.2","100","100","18.1","84.5","100","100","90.5","100","97.4","65.5","0.9","99.1","100","100","5.2","100","100","17.2","98.3","100","100","96.6","3.4","100","-","-","-","-"],["99.1","78.4","19","0.9","6.9","100","19","8.6","98.3","0","100","3.4","19","100","100","100","100","94","94","97.4","100","100","11.2","1.7","0","100","100","77.6","99.1","79.3","25","100","23.3","100","100","21.6","100","99.1","100","100","19.8","4.3","100","73.3","76.7","100","0.9","100","8.6","19","100","99.1","11.2","79.3","100","100","0","100","0","3.4","31","23.3","100","100","100","100","100","0.9","100","76.7","8.6","96.6","100","99.1","0.9","100","92.2","24.1","100","100","100","100","100","100","100","100","100","100","100","100","0","10.3","100","100","100","100","99.1","100","100","100","100","100","100","100","100","96.6","97.4","59.5","100","73.3","100","100","98.3","100","0","100","96.6","17.2","100","100","72.4","100","3.4","1.7","97.4","94","100","97.4","100","97.4","16.4","100","74.1","100","100","100","100","100","100","96.6","100","100","100","100","98.3","0.9","100","100","100","6","4.3","17.2","100","9.5","87.9","83.6","0","0","100","100","0","99.1","99.1","100","100","90.5","16.4","0","100","100","0","75","100","100","90.5","100","97.4","64.7","0.9","94","100","100","0","100","100","17.2","98.3","100","100","96.6","0.9","100","-","-","-","-"],["<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-failed\" title=\"Batch 1: the batch curve and the global curve are not valid (Only 2 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>1<\/span><span class=\"q-bdot q-bdot-failed\" title=\"Batch 2: the batch curve and the global curve are not valid (Only 2 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>2<\/span><span class=\"q-bdot q-bdot-failed\" title=\"Batch 3: the batch curve and the global curve are not valid (Only 2 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-failed\" title=\"Batch 1: the batch curve and the global curve are not valid (Only 1 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>1<\/span><span class=\"q-bdot q-bdot-failed\" title=\"Batch 2: the batch curve and the global curve are not valid (Only 1 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>2<\/span><span class=\"q-bdot q-bdot-failed\" title=\"Batch 3: the batch curve and the global curve are not valid (Only 1 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-failed\" title=\"Batch 1: the batch curve and the global curve are not valid (Only 1 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>1<\/span><span class=\"q-bdot q-bdot-failed\" title=\"Batch 2: the batch curve and the global curve are not valid (Only 1 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>2<\/span><span class=\"q-bdot q-bdot-failed\" title=\"Batch 3: the batch curve and the global curve are not valid (Only 1 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-failed\" title=\"Batch 1: the batch curve and the global curve are not valid (Only 2 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>1<\/span><span class=\"q-bdot q-bdot-failed\" title=\"Batch 2: the batch curve and the global curve are not valid (Only 2 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>2<\/span><span class=\"q-bdot q-bdot-failed\" title=\"Batch 3: the batch curve and the global curve are not valid (Only 1 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-failed\" title=\"Batch 1: the batch curve and the global curve are not valid (Only 2 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>1<\/span><span class=\"q-bdot q-bdot-failed\" title=\"Batch 2: the batch curve and the global curve are not valid (Only 2 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>2<\/span><span class=\"q-bdot q-bdot-failed\" title=\"Batch 3: the batch curve and the global curve are not valid (Only 2 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-global\" title=\"Batch 1: the global curve is used; the batch curve is not valid (Only 2 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#0072B2\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>1<\/span><span class=\"q-bdot q-bdot-global\" title=\"Batch 2: the global curve is used; the batch curve is not valid (Only 2 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#0072B2\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>2<\/span><span class=\"q-bdot q-bdot-global\" title=\"Batch 3: the global curve is used; the batch curve is not valid (Only 1 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#0072B2\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-failed\" title=\"Batch 1: the batch curve and the global curve are not valid (No calibration level above the LLOQ signal)\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>1<\/span><span class=\"q-bdot q-bdot-failed\" title=\"Batch 2: the batch curve and the global curve are not valid (No calibration level above the LLOQ signal)\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>2<\/span><span class=\"q-bdot q-bdot-failed\" title=\"Batch 3: the batch curve and the global curve are not valid (No calibration level above the LLOQ signal)\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-failed\" title=\"Batch 1: the batch curve and the global curve are not valid (Only 1 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>1<\/span><span class=\"q-bdot q-bdot-failed\" title=\"Batch 2: the batch curve and the global curve are not valid (Only 2 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>2<\/span><span class=\"q-bdot q-bdot-failed\" title=\"Batch 3: the batch curve and the global curve are not valid (Only 2 calibration level(s) from the LLOQ upwards (minimum 3))\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-failed\" title=\"Batch 1: the batch curve and the global curve are not valid (No calibration level above the LLOQ signal)\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>1<\/span><span class=\"q-bdot q-bdot-failed\" title=\"Batch 2: the batch curve and the global curve are not valid (No calibration level above the LLOQ signal)\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>2<\/span><span class=\"q-bdot q-bdot-failed\" title=\"Batch 3: the batch curve and the global curve are not valid (No calibration level above the LLOQ signal)\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#B42318\" stroke-width=\"2.6\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.3\" ry=\"10\"/><path d=\"M2 12h20\"/><\/g><\/svg>3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-ok\" title=\"Batch 1: its own curve\">1<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 2: its own curve\">2<\/span><span class=\"q-bdot q-bdot-ok\" title=\"Batch 3: its own curve\">3<\/span>","<span class=\"q-bdot q-bdot-removed\" title=\"Batch 1: Removed: blank filter\">1<\/span><span class=\"q-bdot q-bdot-removed\" title=\"Batch 2: Removed: blank filter\">2<\/span><span class=\"q-bdot q-bdot-removed\" title=\"Batch 3: Removed: blank filter\">3<\/span>","<span class=\"q-bdot q-bdot-removed\" title=\"Batch 1: Removed: blank filter\">1<\/span><span class=\"q-bdot q-bdot-removed\" title=\"Batch 2: Removed: blank filter\">2<\/span><span class=\"q-bdot q-bdot-removed\" title=\"Batch 3: Removed: blank filter\">3<\/span>","<span class=\"q-bdot q-bdot-removed\" title=\"Batch 1: Removed: blank filter\">1<\/span><span class=\"q-bdot q-bdot-removed\" title=\"Batch 2: Removed: blank filter\">2<\/span><span class=\"q-bdot q-bdot-removed\" title=\"Batch 3: Removed: blank filter\">3<\/span>","<span class=\"q-bdot q-bdot-removed\" title=\"Batch 1: Removed: blank filter\">1<\/span><span class=\"q-bdot q-bdot-removed\" title=\"Batch 2: Removed: blank filter\">2<\/span><span class=\"q-bdot q-bdot-removed\" title=\"Batch 3: Removed: blank filter\">3<\/span>"]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>Chemical Name<\/th>\n      <th>DF%<\/th>\n      <th>QF%<\/th>\n      <th>Calibration per batch<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"dom":"ft","paging":false,"ordering":false,"scrollY":"300px","scrollCollapse":true,"columnDefs":[{"name":"Chemical Name","targets":0},{"name":"DF%","targets":1},{"name":"QF%","targets":2},{"name":"Calibration per batch","targets":3}],"order":[],"autoWidth":false,"orderClasses":false}},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+<p>One row per targeted analyte with the calibration of every batch represented as colored dots (hover a dot for the details). <strong>DF%</strong> (detection frequency) and <strong>QF%</strong> (quantification frequency) are the percentages of the study samples of all batches in which the analyte is detected ≥ LOD and &gt; LLOQ.</p>
+<p><strong>How to read it</strong></p>
+<ul>
+<li><strong>Green</strong>: The batch’s own curve is used.</li>
+<li><strong>Blue globe</strong>: The batch’s curve is not valid, global curve is used.</li>
+<li><strong>Red globe</strong>: Neither the batch’s curve nor the global curve is valid, no concentrations.</li>
+<li><strong>Grey</strong>: removed before calibration (blank filter or QC RSD% filter).</li>
+</ul>
+</section>
+<section id="calibration-curve-samples" class="level2">
+<h2 class="anchored" data-anchor-id="calibration-curve-samples">4.3 Calibration curve samples</h2>
+<div class="cell">
+<div class="cell-output-display">
+<div class="datatables html-widget html-fill-item" id="htmlwidget-3c11d40ec833aad9f6da" style="width:100%;height:auto;"></div>
+<script type="application/json" data-for="htmlwidget-3c11d40ec833aad9f6da">{"x":{"filter":"none","vertical":false,"data":[["0","0.005","0.01","0.02","0.05","0.1","0.2","0.5","1","2","5","10","20","50"],[1,1,1,1,1,1,1,1,1,1,1,1,1,1]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>Concentration<\/th>\n      <th>Samples<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"dom":"t","paging":false,"scrollX":true,"scrollY":"300px","scrollCollapse":true,"columnDefs":[{"className":"dt-center","targets":"_all"},{"name":"Concentration","targets":0},{"name":"Samples","targets":1}],"order":[],"autoWidth":false,"orderClasses":false}},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+<p>The number of calibration samples per concentration level in the chosen batch.</p>
+</section>
+<section id="quantified-analytes-per-batch" class="level2">
+<h2 class="anchored" data-anchor-id="quantified-analytes-per-batch">4.4 Quantified analytes per batch</h2>
+<div class="cell">
+<div class="cell-output-display">
+<div class="datatables html-widget html-fill-item" id="htmlwidget-7e9563a17f1ec034241b" style="width:100%;height:auto;"></div>
+<script type="application/json" data-for="htmlwidget-7e9563a17f1ec034241b">{"x":{"filter":"none","vertical":false,"data":[["1","2","3"],["173 / 192","173 / 192","173 / 192"]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>Batch<\/th>\n      <th>Compounds<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"dom":"t","paging":false,"scrollX":true,"scrollY":"200px","scrollCollapse":true,"columnDefs":[{"className":"dt-center","targets":"_all"},{"name":"Batch","targets":0},{"name":"Compounds","targets":1}],"order":[],"autoWidth":false,"orderClasses":false}},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+<p>The number of compounds per batch with a valid calibration curve <strong>and</strong> concentrations in the samples, of all targeted compounds. Compounds without any study sample ≥ LLOQ are not quantified and not exported.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<!-- "View source" and "Report an issue" (Quarto puts them in the footer when there is no table
+     of contents) moved to the end of the menu on the left -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var actions = document.querySelector(".nav-footer .toc-actions");
+  var menu = document.querySelector("#quarto-sidebar .sidebar-menu-container");
+  if (!actions || !menu) return;
+  actions.classList.add("sidebar-repo-actions");
+  menu.appendChild(actions);
+});
+</script>
+
+<!-- The menu on the left between pages (each page is a file of its own, with a new menu):
+     - the menu of the open page is expanded, and the link of its section shown last is highlighted
+       (the links point to headings, which Quarto does not take as links to the page);
+     - the menus opened or closed by the user stay so (in this browser tab) -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var sidebar = document.getElementById("quarto-sidebar");
+  if (!sidebar) return;
+  var KEY = "quanta-tutorial-menus";
+  var saved = {};
+  try { saved = JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch (e) { saved = {}; }
+
+  // Opened or closed without Bootstrap's animation (and without being saved as the user's choice)
+  function setOpen(ul, open) {
+    ul.classList.toggle("show", open);
+    sidebar.querySelectorAll('[data-bs-target="#' + ul.id + '"]').forEach(function (t) {
+      t.classList.toggle("collapsed", !open);
+      t.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+  var sections = sidebar.querySelectorAll("ul.collapse[id]");
+  sections.forEach(function (ul) {
+    if (ul.id in saved) setOpen(ul, saved[ul.id]);
+  });
+
+  // The links of the open page: their menus (and the menus around them) are expanded
+  var links = Array.prototype.filter.call(sidebar.querySelectorAll("a.sidebar-link[href]"), function (a) {
+    var u = new URL(a.href, location.href);
+    return u.pathname === location.pathname && u.hash;
+  });
+  links.forEach(function (a) {
+    for (var ul = a.closest("ul.collapse"); ul; ul = ul.parentElement.closest("ul.collapse")) {
+      setOpen(ul, true);
+    }
+  });
+  function highlight() {
+    links.forEach(function (a) {
+      a.classList.toggle("active", new URL(a.href, location.href).hash === location.hash);
+    });
+  }
+  highlight();
+  window.addEventListener("hashchange", highlight);
+
+  // The user's clicks on the menus
+  function remember(e) {
+    if (!e.target.matches || !e.target.matches("ul.collapse[id]")) return;
+    saved[e.target.id] = e.type === "shown.bs.collapse";
+    try { sessionStorage.setItem(KEY, JSON.stringify(saved)); } catch (err) { /* Not kept */ }
+  }
+  sidebar.addEventListener("shown.bs.collapse", remember);
+  sidebar.addEventListener("hidden.bs.collapse", remember);
+});
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/SciLifeLabMetabolomicsExposomics\.github\.io\/QuaNTA\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions"><ul><li><a href="https://github.com/SciLifeLabMetabolomicsExposomics/QuaNTA/blob/main/tutorial/calibration-limits.qmd" class="toc-action"><i class="bi bi-github"></i>View source</a></li><li><a href="https://github.com/SciLifeLabMetabolomicsExposomics/QuaNTA/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>

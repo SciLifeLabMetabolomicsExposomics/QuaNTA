@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.25">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>1. Input data and processing – Introduction</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7b89279ff1a6dce999919e0e67d4d9ec.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-5ecfd09d8dc3e92f6fc0ae6f31631c73.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
+<link href="site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
+<link href="site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="site_libs/kePrint-0.0.1/kePrint.js"></script>
+<link href="site_libs/lightable-0.0.1/lightable.css" rel="stylesheet">
+<link href="site_libs/htmltools-fill-0.5.8.1/fill.css" rel="stylesheet">
+<script src="site_libs/htmlwidgets-1.6.4/htmlwidgets.js"></script>
+<link href="site_libs/datatables-css-0.0.0/datatables-crosstalk.css" rel="stylesheet">
+<script src="site_libs/datatables-binding-0.34.0/datatables.js"></script>
+<script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<link href="site_libs/dt-core-1.13.6/css/jquery.dataTables.min.css" rel="stylesheet">
+<link href="site_libs/dt-core-1.13.6/css/jquery.dataTables.extra.css" rel="stylesheet">
+<script src="site_libs/dt-core-1.13.6/js/jquery.dataTables.min.js"></script>
+<link href="site_libs/crosstalk-1.2.2/css/crosstalk.min.css" rel="stylesheet">
+<script src="site_libs/crosstalk-1.2.2/js/crosstalk.min.js"></script>
+
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-sidebar docked fullcontent quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./data-and-upload.html">1 Input data and processing</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+      <a href="./index.html" class="sidebar-logo-link">
+      </a>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">QuaNTA tutorial</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="./data-and-upload.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">1 Input data and processing</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="./data-and-upload.html#file-structure" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">File structure</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-and-upload.html#file-types" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">File types</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="./data-and-upload.html#ms-dial" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MS-DIAL</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-and-upload.html#the-four-sample-rows" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The four sample rows</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-and-upload.html#the-feature-columns" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The feature columns</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-and-upload.html#naming-conventions" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Naming conventions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-and-upload.html#example-dataset" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Example dataset</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-and-upload.html#other-software-tools" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Other software tools</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-and-upload.html#input-checks" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Input checks</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-and-upload.html#uploading-and-reading" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Uploading and reading</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-and-upload.html#processing-settings" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Processing settings</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="./data-overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2 Data overview</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-overview.html#samples-by-category" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2.1 Samples by category</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-overview.html#calibration-levels" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2.2 Calibration levels</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-overview.html#classes-of-analytes" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2.3 Classes of analytes</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-overview.html#the-distribution-of-analytes-across-mz-and-retention-time" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2.4 The distribution of analytes across m/z and retention time</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-overview.html#distribution-of-mz" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2.5 Distribution of m/z</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data-overview.html#distribution-of-intensities" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2.6 Distribution of intensities</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
+ <span class="menu-text">3 Quality control and normalization</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="./internal-standards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Internal standards and outliers (3.1–3.8)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./internal-standards.html#internal-standards" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.1 Internal standards</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./internal-standards.html#raw-rsd" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.2 Raw RSD%</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./internal-standards.html#outlier-samples" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.3 Outlier samples</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./internal-standards.html#failed-internal-standards" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.4 Failed internal standards</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./internal-standards.html#distribution-of-intensities-of-the-internal-standards" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.5 Distribution of intensities of the internal standards</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./internal-standards.html#volumetric-internal-standards" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.6 Volumetric internal standards</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./internal-standards.html#rsd-of-the-volumetric-internal-standards" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.7 RSD% of the volumetric internal standards</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./internal-standards.html#internal-standards-over-the-sequence" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.8 Internal standards over the sequence</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="./normalization-and-blanks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Normalization, filters and blanks (3.9–3.12)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./normalization-and-blanks.html#comparison-of-normalization-methods" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.9 Comparison of normalization methods</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./normalization-and-blanks.html#rsd-values" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.10 RSD% values</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./normalization-and-blanks.html#removed-targeted-compounds" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.11 Removed targeted compounds</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./normalization-and-blanks.html#blanks-compared-to-samples" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3.12 Blanks compared to samples</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="false">
+ <span class="menu-text">4 Calibration and quantification</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="./calibration-limits.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Calibration limits (4.1–4.4)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-9" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-9" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calibration-limits.html#calibration-curve-limits" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4.1 Quantified analytes</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calibration-limits.html#calibration-per-batch" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4.2 Calibration per batch</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calibration-limits.html#calibration-curve-samples" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4.3 Calibration curve samples</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calibration-limits.html#quantified-compounds-per-batch" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4.4 Quantified analytes per batch</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calibration-curves.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4.5 Calibration curves per chemical</span></a>
+  </div>
+</li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="./concentrations.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Concentrations (4.6 and 4.7)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-10" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-10" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./concentrations.html#concentration" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4.6 Concentration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./concentrations.html#qc-samples" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4.7 QC samples</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-11" role="navigation" aria-expanded="false">
+ <span class="menu-text">5 Report export</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-11" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-11" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="./reports-and-exports.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Reports and exported tables</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-12" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-12" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./reports-and-exports.html#normalization-method-of-the-reports" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Normalization method of the reports</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./reports-and-exports.html#reports" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Reports</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./reports-and-exports.html#exported-tables" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Exported tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./reports-and-exports.html#processing-history" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Processing history</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./reports-and-exports.html#reuse-the-processing" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Reuse the processing</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">1. Input data and processing</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>The start page of QuaNTA where the user can fill in metadata, upload their data and process using their processing settings. All processing and export settings, as well as metadata, can be saved as a parameters file for ease of reprocessing at a later time or process new data with the same settings. <br></p>
+<section id="file-structure" class="level2">
+<h2 class="anchored" data-anchor-id="file-structure">File structure</h2>
+<p>QuaNTA reads two input formats (chosen next to <em>Data file</em> on page 1):</p>
+<ul>
+<li><p><a href="#ms-dial-format"><strong>MS-DIAL</strong></a>: the <a href="https://systemsomicslab.github.io/compms/msdial/main.html">MS-DIAL</a> <strong>alignment result</strong> format (described below).</p></li>
+<li><p><a href="#other-software-tools"><strong>Other tools</strong></a> (software-agnostic): two tables, a feature table and an injection table, with the same column names as an MS-DIAL file.</p></li>
+</ul>
+<p>Upload the example file as it is, or compressed as <code>.zip</code> or <code>.gz</code>.</p>
+<section id="file-types" class="level3">
+<h3 class="anchored" data-anchor-id="file-types">File types</h3>
+<p>The file types supported by QuaNTA (for the MS-DIAL file and for the tables of other tools):</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>File type</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>.txt</code></td>
+<td>the standard output format of MS-DIAL, as it is or edited to hold the metadata needed for quantification and more</td>
+</tr>
+<tr class="even">
+<td><code>.xlsx</code></td>
+<td>an Excel workbook with one or several sheets (QuaNTA asks which sheet has the data)</td>
+</tr>
+<tr class="odd">
+<td><code>.tsv</code>, <code>.csv</code></td>
+<td>text separated by tabs, semicolons or commas, also with decimal commas (e.g.&nbsp;<code>1,5</code>) or saved as <em>Unicode text</em></td>
+</tr>
+<tr class="even">
+<td><code>.zip</code>, <code>.gz</code></td>
+<td>compressed: a <code>.zip</code> must contain exactly one <code>.txt</code>, <code>.xlsx</code> or <code>.csv</code> file; a <code>.gz</code> only compressed text, with a name ending in <code>.txt.gz</code> or <code>.csv.gz</code></td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="ms-dial-format" class="level2">
+<h2 class="anchored" data-anchor-id="ms-dial-format">MS-DIAL format</h2>
+<p>The legacy MS-DIAL output format of a single <code>.txt</code> file containing feature metadata, sample columns and peak areas / heights in every intesected cell between rows and columns.</p>
+<section id="the-four-sample-rows" class="level3">
+<h3 class="anchored" data-anchor-id="the-four-sample-rows">The four sample rows</h3>
+<p>The MS-DIAL data layout consists of four rows of <strong>sample information</strong> at the top as well as one row of injection names above all <strong>feature</strong> rows. Peak areas are read from the intersection between sample columns and feature rows. <br></p>
+</section>
+<section id="the-feature-columns" class="level3">
+<h3 class="anchored" data-anchor-id="the-feature-columns">The feature columns</h3>
+<p>The following feature metadata columns are required to use QuaNTA: <code>Alignment ID</code>, <code>Average Rt(min)</code>, <code>Average Mz</code>, <code>Metabolite name</code> and <code>Comment</code>. Duplicates of these will cause QuaNTA to reject the file and warn the user. Other columns are not used, but are carried through and appended to the QuaNTA results in the exported tables.</p>
+<p>A <code>Comment</code> with a <code>;</code> is split: the part before the first <code>;</code> is the Comment (e.g.&nbsp;<code>Quant</code> in <code>Quant; checked by AR</code>), and the rest goes into a new column <code>Comments2</code> of the exported tables. <br><br></p>
+<p>This is the top-left corner of the example file:</p>
+<div class="cell">
+<div class="cell-output-display">
+<div style="border: 1px solid #ddd; padding: 5px; overflow-x: scroll; width:100%; ">
+<table class="table caption-top table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;" data-quarto-table-cell-role="th"></th>
+<th style="text-align: left;" data-quarto-table-cell-role="th"></th>
+<th style="text-align: left;" data-quarto-table-cell-role="th"></th>
+<th style="text-align: left;" data-quarto-table-cell-role="th"></th>
+<th style="text-align: left;" data-quarto-table-cell-role="th"></th>
+<th style="text-align: left;" data-quarto-table-cell-role="th"></th>
+<th style="text-align: left;" data-quarto-table-cell-role="th"></th>
+<th style="text-align: left;" data-quarto-table-cell-role="th"></th>
+<th style="text-align: left;" data-quarto-table-cell-role="th"></th>
+<th style="text-align: left;" data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">Class</td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">Blk</td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">C0</td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">C0-005</td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">C0-01</td>
+</tr>
+<tr class="even">
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">File type</td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">Blank</td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">Standard</td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">Standard</td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">Standard</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">Injection order</td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">1</td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">2</td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">3</td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;"></td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">Batch ID</td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">1</td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">1</td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">1</td>
+<td style="text-align: left; background-color: rgba(244, 246, 251, 255) !important;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left; font-weight: bold;">Alignment ID</td>
+<td style="text-align: left; font-weight: bold;">Average Rt(min)</td>
+<td style="text-align: left; font-weight: bold;">Average Mz</td>
+<td style="text-align: left; font-weight: bold;">Metabolite name</td>
+<td style="text-align: left; font-weight: bold;">Comment</td>
+<td style="text-align: left; font-weight: bold;">MS/MS spectrum</td>
+<td style="text-align: left; font-weight: bold;">PROCBLK2_B1_1</td>
+<td style="text-align: left; font-weight: bold;">Cal0_E_B1_2</td>
+<td style="text-align: left; font-weight: bold;">Cal0-005_E_B1_3</td>
+<td style="text-align: left; font-weight: bold;">Cal0-01_E_B1_4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">13269</td>
+<td style="text-align: left;">14.284</td>
+<td style="text-align: left;">250.01625</td>
+<td style="text-align: left;">Clothianidin</td>
+<td style="text-align: left;">Quant</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">1238727</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">45814</td>
+<td style="text-align: left;">11.361</td>
+<td style="text-align: left;">136.02191</td>
+<td style="text-align: left;">1,3-benzothiazole</td>
+<td style="text-align: left;">Quant</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">443954</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">81516</td>
+<td style="text-align: left;">13.456</td>
+<td style="text-align: left;">240.14986</td>
+<td style="text-align: left;">1,3-Di-o-tolylguanidine</td>
+<td style="text-align: left;">Quant</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">28890</td>
+<td style="text-align: left;">7.381</td>
+<td style="text-align: left;">212.11844</td>
+<td style="text-align: left;">1,3-Diphenylguanidine</td>
+<td style="text-align: left;">Quant</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">768964</td>
+<td style="text-align: left;">555725</td>
+<td style="text-align: left;">485155</td>
+<td style="text-align: left;">491464</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<p><br></p>
+<p>The four sample rows (shaded above) describe each injection column:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Row</th>
+<th>Content</th>
+<th>In QuaNTA</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Class</code></td>
+<td>the group of the sample, e.g.&nbsp;<code>Healthy</code>, <code>QC1</code>, <code>C0-5</code></td>
+<td>the groups in figures and statistics</td>
+</tr>
+<tr class="even">
+<td><code>File type</code></td>
+<td><code>Sample</code>, <code>QC</code>, <code>Standard</code> or <code>Blank</code></td>
+<td>study sample, QC, calibration injection or method blank</td>
+</tr>
+<tr class="odd">
+<td><code>Injection order</code></td>
+<td>a number</td>
+<td>the order of injection</td>
+</tr>
+<tr class="even">
+<td><code>Batch ID</code></td>
+<td>a number</td>
+<td>used for processing</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="naming-conventions" class="level3">
+<h3 class="anchored" data-anchor-id="naming-conventions">Naming conventions</h3>
+<p>The <strong><code>Comment</code></strong> column tells QuaNTA what each feature is:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Comment</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Quant</code></td>
+<td>a targeted compound, quantified with a calibration curve</td>
+</tr>
+<tr class="even">
+<td><code>Quant\&lt;group&gt;</code></td>
+<td>a targeted compound with a compound group after the backslash, e.g.&nbsp;<code>Quant\ATZ</code> (exported as the column <em>Compound group</em>)</td>
+</tr>
+<tr class="odd">
+<td><code>IS</code></td>
+<td>an isotope-labelled internal standard</td>
+</tr>
+<tr class="even">
+<td><code>IS\&lt;group&gt;</code></td>
+<td>an internal standard with a compound group, e.g.&nbsp;<code>IS\ATZ</code></td>
+</tr>
+<tr class="odd">
+<td><code>vIS</code></td>
+<td>the volumetric internal standard</td>
+</tr>
+<tr class="even">
+<td><code>R</code></td>
+<td>removed from the data during “Read” step of QuaNTA</td>
+</tr>
+<tr class="odd">
+<td>empty or anything else</td>
+<td>a non-targeted feature</td>
+</tr>
+</tbody>
+</table>
+<p><br> <strong>Calibration injections</strong> (<code>File type</code> = <code>Standard</code>) carry their concentration in the sample name, after <code>Cal</code>, with a dash instead of decimal point: <code>Cal0</code> (the zero calibrant), <code>Cal0-005</code> (0.005), <code>Cal0-5</code> (0.5), <code>Cal10</code> (10). <br> <strong>QC injections</strong> with the same <code>Class</code> are replicates of one QC material; several QC materials (e.g.&nbsp;<code>QC-low</code>, <code>QC-high</code>) are possible.</p>
+<p>When the file is read, QuaNTA checks the names of the calibration injections (see <a href="#input-checks">Input checks</a>).</p>
+</section>
+<section id="example-dataset" class="level3">
+<h3 class="anchored" data-anchor-id="example-dataset">Example dataset</h3>
+<p>The example dataset provided with the QuaNTA app is fully synthetic (generated from rules by <code>example_data/make_example_data.R</code>) and has 196 targeted compounds, 22 internal standards, 1 volumetric internal standard and 1000 non-targeted features, measured in 299 injections in 3 batches. It is provided both as an MS-DIAL file and as the two tables of other tools (see below).</p>
+</section>
+</section>
+<section id="other-software-tools" class="level2">
+<h2 class="anchored" data-anchor-id="other-software-tools">Other software tools</h2>
+<p>Software agnostic data is uploaded as two tables: choose <strong>Other tools</strong> next to <em>Data file</em> on page 1, and upload the <strong>feature table</strong> and the <strong>injection table</strong>.</p>
+<p><strong>The feature table</strong> has one row per feature: the five feature columns above (<code>Alignment ID</code>, <code>Metabolite name</code>, <code>Average Rt(min)</code>, <code>Average Mz</code>, <code>Comment</code>, with the <a href="#naming-conventions">naming conventions</a>), then one column of peak areas per injection, named by the injection. Other columns are kept as feature information.</p>
+<p><strong>The injection table</strong> has one row per injection, with the four sample rows of an MS-DIAL file as columns, and the injection name:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>File name</code></td>
+<td>identical name as its corresponding column in the feature table</td>
+</tr>
+<tr class="even">
+<td><code>Class</code></td>
+<td>the group, e.g.&nbsp;<code>Healthy</code>, <code>QC1</code> (empty: its <code>File type</code> is used)</td>
+</tr>
+<tr class="odd">
+<td><code>File type</code></td>
+<td><code>Sample</code>, <code>QC</code>, <code>Standard</code> or <code>Blank</code></td>
+</tr>
+<tr class="even">
+<td><code>Injection order</code></td>
+<td>a whole number</td>
+</tr>
+<tr class="odd">
+<td><code>Batch ID</code></td>
+<td>a whole number</td>
+</tr>
+<tr class="even">
+<td><code>Concentration</code></td>
+<td>optional: the concentration of a calibration standard (File type <code>Standard</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>A calibration standard with a <code>Concentration</code> does not need the <code>Cal&lt;number&gt;</code> name; without one, the concentration is read from its name as above.</p>
+<p>The link <strong>Download a template</strong> under each upload field downloads an empty template table with only the required columns and some made-up examplary fake rows (for MS-DIAL a <code>.txt</code> file, for other tools a <code>.csv</code> feature table and injection table).</p>
+<p>This is the top-left corner of the two tables of the example dataset (<code>example_data/generic_format/</code>):</p>
+<div class="cell">
+<div class="cell-output-display">
+<div style="border: 1px solid #ddd; padding: 5px; overflow-x: scroll; width:100%; ">
+<table class="table caption-top table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;" data-quarto-table-cell-role="th">Alignment ID</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Metabolite name</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Average Rt(min)</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Average Mz</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Comment</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">PROCBLK2_B1_1</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Cal0_E_B1_2</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Cal0-005_E_B1_3</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">13269</td>
+<td style="text-align: left;">Clothianidin</td>
+<td style="text-align: left;">14.284</td>
+<td style="text-align: left;">250.01625</td>
+<td style="text-align: left;">Quant</td>
+<td style="text-align: left;">1238727</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">45814</td>
+<td style="text-align: left;">1,3-benzothiazole</td>
+<td style="text-align: left;">11.361</td>
+<td style="text-align: left;">136.02191</td>
+<td style="text-align: left;">Quant</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">443954</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">81516</td>
+<td style="text-align: left;">1,3-Di-o-tolylguanidine</td>
+<td style="text-align: left;">13.456</td>
+<td style="text-align: left;">240.14986</td>
+<td style="text-align: left;">Quant</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">28890</td>
+<td style="text-align: left;">1,3-Diphenylguanidine</td>
+<td style="text-align: left;">7.381</td>
+<td style="text-align: left;">212.11844</td>
+<td style="text-align: left;">Quant</td>
+<td style="text-align: left;">768964</td>
+<td style="text-align: left;">555725</td>
+<td style="text-align: left;">485155</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">61276</td>
+<td style="text-align: left;">1H-Benzimidazole</td>
+<td style="text-align: left;">10.307</td>
+<td style="text-align: left;">119.06049</td>
+<td style="text-align: left;">Quant</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">5549</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">95244</td>
+<td style="text-align: left;">1H-Benzotriazole</td>
+<td style="text-align: left;">6.478</td>
+<td style="text-align: left;">120.05575</td>
+<td style="text-align: left;">Quant</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="cell-output-display">
+<div style="border: 1px solid #ddd; padding: 5px; overflow-x: scroll; width:100%; ">
+<table class="table caption-top table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;" data-quarto-table-cell-role="th">File name</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Class</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">File type</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Injection order</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Batch ID</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Concentration</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">PROCBLK2_B1_1</td>
+<td style="text-align: left;">Blk</td>
+<td style="text-align: left;">Blank</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Cal0_E_B1_2</td>
+<td style="text-align: left;">C0</td>
+<td style="text-align: left;">Standard</td>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Cal0-005_E_B1_3</td>
+<td style="text-align: left;">C0-005</td>
+<td style="text-align: left;">Standard</td>
+<td style="text-align: left;">3</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">0.005</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Cal0-01_E_B1_4</td>
+<td style="text-align: left;">C0-01</td>
+<td style="text-align: left;">Standard</td>
+<td style="text-align: left;">4</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">0.01</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Cal0-02_E_B1_5</td>
+<td style="text-align: left;">C0-02</td>
+<td style="text-align: left;">Standard</td>
+<td style="text-align: left;">5</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">0.02</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Cal0-05_E_B1_6</td>
+<td style="text-align: left;">C0-05</td>
+<td style="text-align: left;">Standard</td>
+<td style="text-align: left;">6</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">0.05</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</section>
+<section id="input-checks" class="level2">
+<h2 class="anchored" data-anchor-id="input-checks">Input checks</h2>
+<p>QuaNTA checks the data in two steps.</p>
+<p><strong>When you click Read data file</strong>, the problems below stop the reading, a popup lists all of them, and the data cannot be processed until you correct the file (or the tables) and upload it again. The two tables of <strong>Other tools</strong> are checked first, then read like an MS-DIAL file, with the same checks.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Problem</th>
+<th>Applies to</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>the file is not in the MS-DIAL format (e.g.&nbsp;without the <code>File type</code> row)</td>
+<td>MS-DIAL</td>
+</tr>
+<tr class="even">
+<td>the two tables uploaded the other way round</td>
+<td>Agnostic</td>
+</tr>
+<tr class="odd">
+<td>a required column missing or used twice (the names must match exactly, including upper/lower case)</td>
+<td>both</td>
+</tr>
+<tr class="even">
+<td>an empty or repeated <code>Alignment ID</code></td>
+<td>both</td>
+</tr>
+<tr class="odd">
+<td>an injection name used twice (or an empty <code>File name</code>)</td>
+<td>both</td>
+</tr>
+<tr class="even">
+<td>a <code>File type</code> other than <code>Sample</code>, <code>QC</code>, <code>Blank</code> or <code>Standard</code></td>
+<td>both</td>
+</tr>
+<tr class="odd">
+<td>an <code>Injection order</code> or <code>Batch ID</code> that is empty or not a whole number</td>
+<td>both</td>
+</tr>
+<tr class="even">
+<td>an injection order used twice in a batch</td>
+<td>both</td>
+</tr>
+<tr class="odd">
+<td>a class used both for QCs and for study samples</td>
+<td>both</td>
+</tr>
+<tr class="even">
+<td>a <code>Concentration</code> that is not a number of 0 or more, or given for an injection that is not a <code>Standard</code></td>
+<td>Agnostic</td>
+</tr>
+<tr class="odd">
+<td>an injection of the injection table without a column in the feature table, or named like a feature column</td>
+<td>Agnostic</td>
+</tr>
+<tr class="even">
+<td>no internal standard (<code>Comment</code> <code>IS</code> or <code>IS\&lt;group&gt;</code>)</td>
+<td>both</td>
+</tr>
+<tr class="odd">
+<td>an internal standard or targeted compound without a <code>Metabolite name</code></td>
+<td>both</td>
+</tr>
+<tr class="even">
+<td>an internal standard name used twice (also volumetric ones)</td>
+<td>both</td>
+</tr>
+<tr class="odd">
+<td>an empty or non-numeric retention time or m/z</td>
+<td>both</td>
+</tr>
+<tr class="even">
+<td>negative peak areas</td>
+<td>both</td>
+</tr>
+<tr class="odd">
+<td>a calibration name with two dashes in the concentration (<code>Cal0-5-1</code>) or a dash at its end</td>
+<td>both</td>
+</tr>
+<tr class="even">
+<td>a calibration name with a point or a comma instead of the dash (<code>Cal0.5</code>)</td>
+<td>both</td>
+</tr>
+<tr class="odd">
+<td>a <code>Standard</code> named with <code>cal</code> but not <code>Cal&lt;number&gt;</code> (<code>cal5</code>, <code>Cal_5</code>, <code>Cal 5</code>)</td>
+<td>both</td>
+</tr>
+<tr class="even">
+<td>no zero calibrant (<code>Cal0</code>, or <code>Concentration</code> 0)</td>
+<td>both</td>
+</tr>
+</tbody>
+</table>
+<p>The checks of the calibration names apply only to data with targeted compounds, and not to standards with a <code>Concentration</code> in the injection table.</p>
+<p><strong>When you click Process data</strong>, a popup lists what is probably, but not certainly, a mistake. You can proceed, or fix the file and upload it again:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Shown before processing</th>
+<th>Applies to</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Comment</code> values that do not follow the <a href="#naming-conventions">naming conventions</a> (e.g.&nbsp;<code>quant</code>, <code>IS-ATZ</code>); those that look like <code>Quant</code> or <code>IS</code> are in red, since they would be treated as non-targeted</td>
+<td>both</td>
+</tr>
+<tr class="even">
+<td>column names that look like a required one but are not exact (e.g.&nbsp;<code>Comment2</code>)</td>
+<td>both</td>
+</tr>
+<tr class="odd">
+<td>empty or non-numeric peak areas (read as 0, not detected)</td>
+<td>both</td>
+</tr>
+<tr class="even">
+<td>a <code>Standard</code> without <code>Cal</code> in its name (treated as a study sample)</td>
+<td>both</td>
+</tr>
+<tr class="odd">
+<td>a <code>Cal&lt;number&gt;</code> name of another <code>File type</code> (not used as a calibration standard)</td>
+<td>both</td>
+</tr>
+<tr class="even">
+<td>a concentration with a leading zero (<code>Cal05</code> is read as 5; 0.5 is <code>Cal0-5</code>)</td>
+<td>both</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="uploading-and-reading" class="level2">
+<h2 class="anchored" data-anchor-id="uploading-and-reading">Uploading and reading</h2>
+<p>The initial page has 3 sections: Input and metadata, reading and processing data and logs</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><a href="images/page1-start.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Starting page of app when opened."><img src="images/page1-start.png" class="screenshot img-fluid figure-img" alt="Starting page of app when opened."></a></p>
+<figcaption>Starting page of app when opened.</figcaption>
+</figure>
+</div>
+<section id="upload-file-read-and-process" class="level3">
+<h3 class="anchored" data-anchor-id="upload-file-read-and-process">Upload file, read and process</h3>
+<ol type="1">
+<li>If the user has previously saved a parameters file it contains metadata, processing settings and which dataset was uploaded at the time of saving it as well as export preferences.</li>
+<li>Without previous parameters saved fill in metadata (optional). For <strong>MS-DIAL format</strong> choose a <code>.txt</code>, <code>.csv</code>, <code>.tsv</code> or <code>.xlsx</code> file, or a <code>.zip</code> or <code>.gz</code> (containing one of them) by clicking “Browse” in lower left corner (the link <strong>Download a template</strong> under it downloads a template of the file). For software agnostic format, choose <strong>Other tools</strong> and upload the feature table and the injection table (<a href="#other-software-tools">Other software tools</a>).</li>
+<li>Choose whether to process batch-wise or globally and read file by clicking “Read data file”. Global here means combining all batches present in the dataset into one large dataset and disregarding batches.<br> Page 2 (<em>Data overview</em>) is now viewable. When the internal standards have compound groups (<code>IS\&lt;group&gt;</code>), a popup opens: choose which groups and IS the <em>Closest RT</em> normalization may also use for features outside their group. The default is for all of them to be available for other compounds as well. The popup can also be accessed from <strong>Select groups</strong> in the processing settings.</li>
+</ol>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><a href="images/page1-crt-groups.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="The popup of compound groups after reading the example data."><img src="images/page1-crt-groups.png" class="screenshot img-fluid figure-img" style="width:75.0%" alt="The popup of compound groups after reading the example data."></a></p>
+<figcaption>The popup of compound groups after reading the example data.</figcaption>
+</figure>
+</div>
+<p>Uploading a new dataset (or loading a parameters file) clears all results of the previous one: the tables and figures of pages 2–4 and the processing log are empty until the new data is read and processed.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><a href="images/page1-read.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Example parameters file and data loaded and read."><img src="images/page1-read.png" class="screenshot img-fluid figure-img" alt="Example parameters file and data loaded and read."></a></p>
+<figcaption>Example parameters file and data loaded and read.</figcaption>
+</figure>
+</div>
+</section>
+</section>
+<section id="processing-settings" class="level2">
+<h2 class="anchored" data-anchor-id="processing-settings">Processing settings</h2>
+<p>The settings are grouped as in the app. Hover the ⓘ next to each in the app for a brief summary and the supporting information of the publication for a full description. options that the data cannot support (e.g.&nbsp;a volumetric IS option without a vIS) are greyed out.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="datatables html-widget html-fill-item" id="htmlwidget-7e7f4291391eb0fbd5e1" style="width:100%;height:auto;"></div>
+<script type="application/json" data-for="htmlwidget-7e7f4291391eb0fbd5e1">{"x":{"filter":"none","vertical":false,"data":[["Reading","Quality control","Quality control","Quality control","Quality control","Quality control","Quality control","Quality control","Quality control","Quality control","Quality control","Quality control","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration","Calibration"],["Process data per batch","Pre-normalize by the volumetric IS","Remove outlier samples","Outliers among","Blank filter","Blank filter factor","Compare the blanks with","Blank subtraction","Remove features based on QC RSD%","Apply to","Maximum QC RSD% of targeted features","Maximum QC RSD% of non-targeted features","Optimize calibration curves based on sample range","Minimum calibration points per curve","Minimum n cal points per curve","Average calibration replicates per batch","Minimum R²","Minimum R² (0-1)","Linear models only","Enforce ULOQ","ULOQ: max error% from nominal conc.","Log scale calibration curve fitting","Weighting method","LOD/LLOQ method","Use RSD 20% precision threshold for LLOQ","Impute values below LOD/LLOQ"],["per_batch","vis_prenorm","rm_outlier","rm_outlier_scope","blank_filter","blank_filter_factor","blank_filter_stat","blank_subtract","rsd_filter","rsd_filter_scope","rsd_max_targeted","rsd_max_nontargeted","optimize_cal_points","set_minimum_number","min_cal_points","average_cal_reps","r2_filter","min_r2","linear_only","enforce_linear_range","linear_range_tol","log_calibration","weight","llox_method","use_rsd20","impute_llox"],["Yes","No","Yes","no_calib","Yes","5","max","Yes","No","both","30","30","Yes","No","3","Yes","No","0.99","No","No","20","No","largestR2","pt_signal_mean","No","No"],["Blank subtraction, calibration and QC rsd per batch (Batch ID), otherwise all batches together (Global).","Divide all peak areas (not of the IS) by the volumetric IS of each sample before normalization.","Remove samples in which more than 20% of the internal standards deviate by more than 3 SD in all injections (log scale). Unticked, they are only listed (3.3) and marked in the exported tables.","Which samples can be removed as outliers: all injections, or all but the calibration samples.","Remove features whose maximum (or mean) in the study sample injections is not above factor × the blank mean.","The factor of the blank filter.","Compare the blank mean with the maximum or the mean of the study samples (QCs and calibration standards do not count).","Subtract the blank mean (per batch, if selected) from the QCs and study samples. Unticked, the normalized or raw values are left untouched.","Remove features with a high RSD% among the QC replicates (after normalization and blank subtraction).","Targeted, non-targeted features or both.","Maximum QC RSD% of targeted compounds.","Maximum QC RSD% of non-targeted features.","End each curve just above the highest study sample (keeping at least 3 levels).","With *Optimize*: extend each curve to more levels than 3, when the data has them (a wish, not a requirement) ...","... namely this many. With *Enforce ULOQ*, a curve is not extended above its ULOQ: it takes levels below the LLOQ (above the LOD) instead, as far as there are.","Average the replicates of each calibration level within a batch: per batch, each batch's own curve on its averages; otherwise one global curve with one point per level and batch.","Curves with a lower R² than the minimum are not valid ...","... namely this R².","Fit linear curves only (no quadratic ones).","Cut the curves at their ULOQ and refit them (otherwise they keep their range).","ULOQ of linear curves: top levels whose back-calculated mean deviates more than this (%) are above the linear range.","Fit each curve as a straight line in log-log scale (weighting 1, no quadratic curves); the ULOQ is then found by SCALiR.","Weighting of the fit: the one with the largest R² (and the model), or a fixed 1, 1/x, 1/x².","LOD / LLOQ thresholds from the zero calibrant: 3 / 10 × its mean, or its mean + 3 / 10 SD.","The LLOQ level must also have an RSD% of at most 20%.","Replace values below the LOD / LLOQ by LLOQ/4 and LLOQ/2 (otherwise reported as n.d. / n.q.)."]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>Group<\/th>\n      <th>In the app<\/th>\n      <th>Setting<\/th>\n      <th>Default<\/th>\n      <th>What it does<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"dom":"t","paging":false,"scrollX":true,"scrollY":"480px","scrollCollapse":true,"columnDefs":[{"className":"dt-left","targets":[1,4]},{"className":"dt-center","targets":"_all"},{"name":"Group","targets":0},{"name":"In the app","targets":1},{"name":"Setting","targets":2},{"name":"Default","targets":3},{"name":"What it does","targets":4}],"order":[],"autoWidth":false,"orderClasses":false}},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+<p><br></p>
+<section id="processing-data" class="level3">
+<h3 class="anchored" data-anchor-id="processing-data">Processing data</h3>
+<ol start="4" type="1">
+<li>Having chosen your processing settings click <strong>Process data</strong>. A popup will warn you of any problems detected in the raw data.</li>
+</ol>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><a href="images/page1-process-popup.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="The popup before processing, with a note on the columns of the example file."><img src="images/page1-process-popup.png" class="screenshot img-fluid figure-img" style="width:75.0%" alt="The popup before processing, with a note on the columns of the example file."></a></p>
+<figcaption>The popup before processing, with a note on the columns of the example file.</figcaption>
+</figure>
+</div>
+<ol start="5" type="1">
+<li>Click <strong>Proceed</strong> to start. The <em>Processing log</em> on the right shows the progress; when it ends with “Finished.”, pages 3 and 4 show the results.</li>
+</ol>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><a href="images/page1-processed.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="Processing finished: the processing log on the right."><img src="images/page1-processed.png" class="screenshot img-fluid figure-img" alt="Processing finished: the processing log on the right."></a></p>
+<figcaption>Processing finished: the processing log on the right.</figcaption>
+</figure>
+</div>
+<ol start="6" type="1">
+<li>When processing is finished the “Processing history” tab will be automatically selected. In this view the various outcome of processing on samples, IS, vIS, non-targeted and targeted features, for each normalization or raw, can be evaluated. The <code>Feature flow</code> figure offers an overview of what transpired with all features. In the <code>Feature fallbacks and removals</code> the same information is organized as a table, with the addition of a summary of calibration status for targeted compounds. A detailed history of each targeted compound and non-targeted feature and sample is available in tabular format by clicking the <code>Feature history</code> or <code>Sample history</code> buttons. The <code>All events</code> button offers a table of everything that transpired during the entire processing session. These 3 tables are always exported together with the results in <code>Page 5: Report export</code>.</li>
+</ol>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Save your settings
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>Download parameters</strong>, in the header of the <em>Settings</em> card, saves metadata, processing settings and the name of the dataset (a <code>.yml</code> file; <strong>Load parameters</strong> sets them again).</p>
+</div>
+</div>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<!-- "View source" and "Report an issue" (Quarto puts them in the footer when there is no table
+     of contents) moved to the end of the menu on the left -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var actions = document.querySelector(".nav-footer .toc-actions");
+  var menu = document.querySelector("#quarto-sidebar .sidebar-menu-container");
+  if (!actions || !menu) return;
+  actions.classList.add("sidebar-repo-actions");
+  menu.appendChild(actions);
+});
+</script>
+
+<!-- The menu on the left between pages (each page is a file of its own, with a new menu):
+     - the menu of the open page is expanded, and the link of its section shown last is highlighted
+       (the links point to headings, which Quarto does not take as links to the page);
+     - the menus opened or closed by the user stay so (in this browser tab) -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var sidebar = document.getElementById("quarto-sidebar");
+  if (!sidebar) return;
+  var KEY = "quanta-tutorial-menus";
+  var saved = {};
+  try { saved = JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch (e) { saved = {}; }
+
+  // Opened or closed without Bootstrap's animation (and without being saved as the user's choice)
+  function setOpen(ul, open) {
+    ul.classList.toggle("show", open);
+    sidebar.querySelectorAll('[data-bs-target="#' + ul.id + '"]').forEach(function (t) {
+      t.classList.toggle("collapsed", !open);
+      t.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+  var sections = sidebar.querySelectorAll("ul.collapse[id]");
+  sections.forEach(function (ul) {
+    if (ul.id in saved) setOpen(ul, saved[ul.id]);
+  });
+
+  // The links of the open page: their menus (and the menus around them) are expanded
+  var links = Array.prototype.filter.call(sidebar.querySelectorAll("a.sidebar-link[href]"), function (a) {
+    var u = new URL(a.href, location.href);
+    return u.pathname === location.pathname && u.hash;
+  });
+  links.forEach(function (a) {
+    for (var ul = a.closest("ul.collapse"); ul; ul = ul.parentElement.closest("ul.collapse")) {
+      setOpen(ul, true);
+    }
+  });
+  function highlight() {
+    links.forEach(function (a) {
+      a.classList.toggle("active", new URL(a.href, location.href).hash === location.hash);
+    });
+  }
+  highlight();
+  window.addEventListener("hashchange", highlight);
+
+  // The user's clicks on the menus
+  function remember(e) {
+    if (!e.target.matches || !e.target.matches("ul.collapse[id]")) return;
+    saved[e.target.id] = e.type === "shown.bs.collapse";
+    try { sessionStorage.setItem(KEY, JSON.stringify(saved)); } catch (err) { /* Not kept */ }
+  }
+  sidebar.addEventListener("shown.bs.collapse", remember);
+  sidebar.addEventListener("hidden.bs.collapse", remember);
+});
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/SciLifeLabMetabolomicsExposomics\.github\.io\/QuaNTA\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions"><ul><li><a href="https://github.com/SciLifeLabMetabolomicsExposomics/QuaNTA/blob/main/tutorial/data-and-upload.qmd" class="toc-action"><i class="bi bi-github"></i>View source</a></li><li><a href="https://github.com/SciLifeLabMetabolomicsExposomics/QuaNTA/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div></div></footer><script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+(function() {
+  let previousOnload = window.onload;
+  window.onload = () => {
+    if (previousOnload) {
+      previousOnload();
+    }
+    lightboxQuarto.on('slide_before_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      const href = trigger.getAttribute('href');
+      if (href !== null) {
+        const imgEl = window.document.querySelector(`a[href="${href}"] img`);
+        if (imgEl !== null) {
+          const srcAttr = imgEl.getAttribute("src");
+          if (srcAttr && srcAttr.startsWith("data:")) {
+            slideConfig.href = srcAttr;
+          }
+        }
+      } 
+    });
+  
+    lightboxQuarto.on('slide_after_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(slideNode);
+      }
+    });
+  
+  };
+  
+})();
+          </script>
+
+
+
+
+</body></html>
