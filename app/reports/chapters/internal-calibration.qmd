@@ -1,0 +1,328 @@
+# 4 Calibration and quantification
+
+```{r}
+#| label: calib-data
+gcal <- tr[["global calibration"]][[BLK]]
+multi_batch <- length(batch_ids) > 1 && !is.null(gcal)
+in_log <- isTRUE(tr$params$log_calibration)
+# Point lists stay JSON arrays also with a single point (`to_json` unboxes length-1 vectors)
+npts <- function(...) lapply(list(...), I)
+model_label <- function(nm) if (is.null(nm) || is.na(nm)) NULL else show$calib_model_label(nm, short = TRUE)   # As the app's 4.1
+
+# The limits, model and notes of each compound and curve, for table 4.1 (the viewer in 4.1.1 has its
+# own data, `show$calib_viewer_data()`)
+global_view <- function(fid) {
+  i <- match(fid, gcal$limits$feature_id)
+  if (is.na(i)) return(NULL)
+  L <- gcal$limits[i, ]
+  list(src = if (isTRUE(L$has_proper_range)) "Global" else "None",
+       notes = util$calib_notes(L, batch_view = FALSE),
+       lod = sig(L$lod), lloq = sig(L$lloq), uloq = sig(L$uloq %||% L$max_c_conc),
+       model = model_label(L$model), r2 = if (is.na(L$r2)) NULL else round(L$r2, 3))
+}
+batch_view <- function(x, fid) {
+  if (!fid %in% rownames(x$concn)) return(NULL)
+  rd <- SumExp::row_df(x$concn)[fid, ]
+  m <- rd$calcurve_model[[1]]
+  has_m <- is.list(m) && !is.null(m$best_model_name)
+  list(src = if (is.na(rd$src_calcurve)) "None" else rd$src_calcurve,
+       notes = util$calib_notes(rd),
+       lod = sig(rd$lod), lloq = sig(rd$lloq), uloq = sig(rd$uloq %||% rd$max_c_conc),
+       model = if (has_m) model_label(m$best_model_name) else NULL,
+       r2 = if (has_m) round(m$R2s[[m$best_model_name]], 3) else NULL)
+}
+
+# View name -> batch ID ("Global": the global curve of all batches)
+view_ids <- c(if (multi_batch) c(Global = "Global"), setNames(batch_ids, batch_label(batch_ids)))
+view_names <- names(view_ids)
+tcomps <- feat |> filter(type == "Targeted") |> arrange(feature_name)
+in_calib_ids <- rownames(lst[[1]]$concn)
+cal_data <- lapply(seq_len(nrow(tcomps)), function(k) {
+  fid <- tcomps$feature_id[k]
+  in_calib <- fid %in% in_calib_ids
+  # Removed compounds have no calibration (not in table 4.1)
+  v <- lapply(view_names, function(nm) {
+    if (!in_calib) NULL else if (nm == "Global") global_view(fid) else batch_view(lst[[view_ids[[nm]]]], fid)
+  })
+  names(v) <- view_names
+  note <- if (!in_calib) {
+    r <- removed_tgt$reason[match(fid, removed_tgt$feature_id)]
+    paste("Removed before calibration:", if (is.na(r)) "no signal" else r)
+  } else if (!any(vapply(v, \(x) !is.null(x) && x$src != "None", logical(1)))) {
+    "No valid calibration range in any batch or globally"
+  } else ""
+  list(name = tcomps$feature_name[k], note = note, v = v)
+})
+```
+
+`r if (AVERAGE_CAL) paste0('<div class="callout-q">The calibration replicates were averaged within each batch (one point per concentration level and batch, named "CalAvg_B&lt;batch&gt;_&lt;concentration&gt;"). ', if (length(batch_ids) > 1) 'Each batch is calibrated with its own averaged points (the global curve, on the averaged points of all batches, where a batch curve is not valid).' else 'The curve of all samples has one point per concentration level and batch.', ' The RSD% 20% threshold and the SD of the zero calibrant are not used.</div>') else ""`
+
+## Calibration curve limits [(4.1)]{.q-num} {#calib-limits}
+
+The LOD and LLOQ are the lowest calibration levels whose mean signal exceeds 3 and 10 times the blank
+(Cal0) signal, the usual signal-to-noise criteria [@ichq2r2]; with the RSD% option, the replicates of
+the LLOQ level must also have an RSD% of at most 20% [@ichm10]. The curves are linear or quadratic, with
+the weighting 1, 1/x or 1/x² [@almeida2002].
+`r uloq_txt <- if (in_log) "The ULOQ is the top of the linear range of the log–log curve found by SCALiR (slope 1; the points farthest from the line are left out until the mean squared residual is at most 0.01, with at least 3 points) [@ponce2024]." else if (is.null(tr$params$linear_range_tol)) "The ULOQ is the highest calibration level of a linear curve; a quadratic curve has no ULOQ (empty)." else paste0("The ULOQ is the top of the linear range of a linear curve: while the back-calculated mean signal of the top level deviates more than ", tr$params$linear_range_tol, "% from its nominal concentration, that level is left out and the curve refitted, keeping at least 3 levels. A quadratic curve has no ULOQ (empty)."); paste(uloq_txt, if (is.null(tr$params$linear_range_tol)) "Concentrations above the ULOQ are extrapolated." else if (isTRUE(tr$params$enforce_linear_range)) "The curves were cut at the ULOQ and refitted (the levels above it are named in the notes); higher concentrations are extrapolated." else "The curves were not cut at the ULOQ: concentrations between the ULOQ and the top of the curve are above the linear range (\"> ULOQ, within curve\"), higher ones are extrapolated. The levels above the ULOQ are named in the notes.")`
+
+One row per compound and curve. *IS* is the internal standard assigned to the compound (closest in
+retention time), used by the Closest RT normalization. *Notes* shows an icon per kind of note (hover
+it for the full note): why a curve is not valid (red rows; no concentrations),
+why a batch uses the global curve, the levels above the ULOQ, and when no sample reaches the LLOQ.
+The exported tables have the notes as text. `r if (multi_batch) "Choose the **Batch** above the table (*Global*: the global curve of all batches); the viewer in 4.1.1 shows the same batch." else ""` Click
+a row to show the compound in 4.1.1, 4.1.2 and 4.2.
+
+```{r}
+is_of <- SumExp::row_df(lst[[1]]$concn) |> tibble::as_tibble(rownames = "feature_id") |>
+  select(feature_id, IS = closest_istd)
+lim_tbl <- purrr::map_dfr(cal_data, function(cd) {
+  purrr::map_dfr(names(cd$v), function(nm) {
+    v <- cd$v[[nm]]
+    if (is.null(v) || startsWith(cd$note, "Removed")) return(NULL)
+    # One batch only: its curve is the global curve
+    tibble(Compound = cd$name, Curve = nm, `Curve used` = util$calibration_label(v$src, length(batch_ids)),
+           Status = if (v$src == "None") "Not valid" else
+             if (nm != "Global" && v$src == "Global") "Global curve used" else "Valid",
+           LOD = v$lod %||% NA, LLOQ = v$lloq %||% NA, ULOQ = v$uloq %||% NA,
+           `R²` = v$r2 %||% NA, Model = v$model %||% NA,
+           Notes = show$calib_notes_html(v$notes))
+  })
+}) |>
+  left_join(transmute(tcomps, Compound = feature_name, feature_id), by = "Compound") |>
+  left_join(is_of, by = "feature_id") |> select(-feature_id) |>
+  mutate(Curve = factor(Curve, levels = view_names), `Curve used` = factor(`Curve used`),
+         Status = factor(Status))
+# The rows of the batch chosen above the table (the Curve column), also the viewer's batch; a click
+# on a row shows the compound in 4.1.1, 4.1.2 and 4.2 (`qPickCompound()`, report-internal.qmd)
+lim_js <- DT::JS(r"-[
+  table.on('click', 'tbody tr', function () { var d = table.row(this).data(); if (d && window.qPickCompound) qPickCompound(d[0], this); });
+  var s = document.getElementById('lim-batch');
+  if (s) {
+    var f = function () { table.column(1).search('^' + s.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', true, false).draw(); };
+    s.addEventListener('change', function () {
+      f();
+      var v = document.getElementById('calcurve-viewer');
+      if (v && v._qViewer) v._qViewer.setBatch(s.value);
+    });
+    f();
+  }]-")
+htmltools::tagList(
+  htmltools::tags$script(htmltools::HTML(paste0("window.CALNAMES = ", to_json(I(tcomps$feature_name)), ";"))),
+  if (multi_batch) htmltools::tags$label(
+    class = "q-tbl-filter", "Batch ",
+    htmltools::tags$select(id = "lim-batch", lapply(view_names, function(nm) {
+      htmltools::tags$option(value = nm, selected = if (nm == batch_label(batch_ids[1])) NA, nm)
+    }))
+  ),
+  # Red: no valid calibration curve for the compound (in that curve)
+  dt(lim_tbl, escape = setdiff(names(lim_tbl), "Notes"),   # The note icons are HTML
+     class = "display q-click", callback = lim_js, elementId = "lim-tbl", freeze = TRUE,
+     caption = htmltools::HTML(show$calib_notes_legend_html(setdiff(names(util$calib_note_categories), "removed")))) |>
+    DT::formatRound("R²", digits = 3) |>   # Always 3 decimals (also 0.950)
+    DT::formatStyle("Status", target = "row",
+                    backgroundColor = DT::styleEqual("Not valid", FAILED_BG))
+)
+```
+
+### Calibration curves per chemical [(4.1.1)]{.q-num}
+
+The calibration curve of each targeted compound, also those without a valid calibration or removed
+by a filter, as in the app (4.1.1), in two modes: **Calibration inspection** shows all calibration
+points coloured by their role (within the calibration range, above the ULOQ, at the LOD, Cal0, out of
+range), one symbol per batch; **Final calibration model** shows the fitted curve, the calibration
+points it was fitted on, and the QCs (blue; the QC group in the hover text) and study samples (by
+class) at their concentration, values replaced by the LOD/LLOQ rules as open circles. Grey areas are
+below the LOD and the LLOQ, the olive area above the ULOQ; the parameters of the curve are shown
+above the plot. `r if (multi_batch) "Choose the **Batch**: the curve used for that batch (its own, or the global one if the batch fell back to it) with its calibration points and samples. The globe button shows the global curve of all batches instead, at the same zoom, until it is clicked again; holding the key G shows it while held. Choosing a batch goes back to the batch's curve." else ""`The circled **IS** after the name tells, on hover, the internal standard used (Closest RT) or where the compound elutes relative to the internal standards (LOESS). Search a compound by
+name. After a click on the viewer (outlined then), the arrow keys up / down go to the previous / next
+compound, left / right switch between the modes; the other viewers of the report work the same way
+(left / right also go through the compounds where there are no modes). Click legend entries to hide or show groups; hover over a point for its details. On log axes,
+the zero calibrant (Cal0) is drawn as a short line at the left edge.
+
+```{r}
+#| label: calcurve-viewer
+# The viewer of the app (app/www/calcurve_viewer.js), with the data of the global curve and of each
+# batch; the compounds removed before calibration with their calibration points only
+samples_info <- as.data.frame(smp)
+rownames(samples_info) <- samples_info$sample_id
+if (!is.null(cal_avg) && nrow(cal_avg) > 0) {   # Averaged calibration points (option)
+  ca <- as.data.frame(cal_avg)
+  rownames(ca) <- ca$sample_id
+  ca$.ctrl_cat <- "CalCurve"
+  samples_info <- dplyr::bind_rows(samples_info, ca[, intersect(names(ca), names(samples_info))])
+  rownames(samples_info) <- c(smp$sample_id, ca$sample_id)
+}
+removed_why <- stats::setNames(dplyr::coalesce(as.character(removed_tgt$reason), "no signal"), removed_tgt$feature_id)
+removed_part <- function(batch = NULL) {
+  if (nrow(removed_tgt) == 0) return(NULL)
+  show$calib_view_removed(norm_all, MAT, removed_tgt$feature_id, removed_why, batch = batch)
+}
+cv_views <- list()
+if (multi_batch) cv_views[["Global"]] <- list(parts = list(show$calib_view_of_global(gcal, samples_info), removed_part()))
+for (b in batch_ids) {
+  cv_views[[batch_label(b)]] <- list(parts = list(show$calib_view_of_batch(lst[[b]], BLK), removed_part(b)))
+}
+# No `default_view`: the viewer has a "Batch" choice; the global curve with its globe button (key G)
+cv_data <- show$calib_viewer_data(
+  compounds = data.frame(id = tcomps$feature_id, name = tcomps$feature_name,
+                         is = show$is_badge_text(tr, MAT, tcomps$feature_id)),
+  views = cv_views, log_scale = in_log, unit = unit,
+  y_title = "Normalized, blank-subtracted signal", class_colors = class_colors,
+  global_view = if (multi_batch) "Global"
+)
+show$calib_viewer_html("calcurve-viewer", cv_data, script = file.path(app_root, "www", "calcurve_viewer.js"))
+```
+
+### Concentration [(4.1.2)]{.q-num}
+
+The concentrations of each compound in all samples of all batches, per class: a box per class and
+the samples as points. `r if (LLOX_IMPUTED) "Points of values replaced by the LOD/LLOQ rules are coloured as in the exported tables (red: not detected, LLOQ/4; yellow: detected but not quantified, LLOQ/2; blue: set to the LLOQ; beige-grey: capped at the peak of a quadratic curve, the real value is higher)." else paste0("Values below the LOD (n.d.) and the LLOQ (n.q.) have no value and are not shown (", sum(conc_long$conc_flag %in% 'n.d.' & is.na(conc_long$conc)), " n.d. and ", sum(conc_long$conc_flag %in% 'n.q.' & is.na(conc_long$conc)), " n.q. values of samples and QCs); blue points were set to the LLOQ, beige-grey ones capped at the peak of a quadratic curve (the real value is higher).")`
+Hover over a point for the sample; switch between linear and log axis.
+
+```{r}
+#| results: asis
+# One entry per compound with concentrations; samples by index in the shared sample table
+conc_q <- conc_long |> filter(!is.na(conc)) |>
+  mutate(kind = as.integer(show$imputed_kind(conc, lloq, conc_cap)) - 1L)
+# Per compound, as in the app: the detection frequency (DF%: at or above the LOD) and the
+# quantification frequency (QF%: at or above the LLOQ) in the study samples
+rates <- study_long |> group_by(feature_name) |>
+  summarise(df = round(100 * mean(status %in% c("< LLOQ", "Valid", "> ULOQ, within curve", "> ULOQ, extrapolated")), 1),
+            q = round(100 * mean(status %in% c("Valid", "> ULOQ, within curve", "> ULOQ, extrapolated")), 1))
+conc_data <- conc_q |> group_by(feature_name) |> group_split() |> lapply(function(d) {
+  r <- match(d$feature_name[1], rates$feature_name)
+  c(list(name = d$feature_name[1], df = rates$df[r], q = rates$q[r]),
+    npts(s = unname(s_idx[d$sample_name]), y = sig(d$conc), k = d$kind))
+})
+class_cols <- vapply(sort(unique(conc_q$Class)), function(cl) {
+  g <- smp$group[match(cl, smp$Class)]
+  unname(if (g %in% names(group_colors)) group_colors[[g]] else "#999999")
+}, character(1))
+cat('<div class="viewer" id="concv">',
+    '<div class="controls"><input type="search" class="search" placeholder="Search…" size="14"><button type="button" class="prev">&#9664;</button><select class="sel"></select>',
+    '<button type="button" class="next">&#9654;</button>',
+    '<label><input type="checkbox" class="log"> Log scale</label></div>',
+    '<div class="plot" style="height:480px;"></div></div>',
+    '<script>window.CONCVIEW = ',
+    to_json(list(comps = conc_data, kinds = names(show$imputed_colors),
+                 kind_colors = unname(show$imputed_colors), class_colors = as.list(class_cols),
+                 unit = unit)),
+    ';</script>', sep = "")
+```
+
+#### Average and median per compound
+
+Statistics of the study samples only (no QCs), from the measured values at or above the LLOQ: values
+`r if (LLOX_IMPUTED) "replaced by the LOD/LLOQ rules" else "below the LOD / LLOQ (n.d. / n.q.) or set to the LLOQ"` are left out, as in the exported tables. *All batches* pools the measured
+values of all batches; *n* is the number of these values. Concentrations in `r show$md_text(unit)`.
+
+```{r}
+# Measured values (as `msdial$measured_conc()` of the exports): study samples, at or above the
+# LLOQ, not replaced (unchanged from conc0)
+meas <- conc_long |>
+  filter(.ctrl_cat == "", !is.na(conc), conc >= lloq, conc == conc0) |>
+  mutate(Batch = batch_label(as.character(batch_id)))
+conc_stats <- function(d) summarise(d, n = n(), Average = round(mean(conc), 3),
+                                    Median = round(stats::median(conc), 3),
+                                    Min = round(min(conc), 3), Max = round(max(conc), 3), .groups = "drop")
+stats_tbl <- bind_rows(
+  meas |> group_by(Compound = feature_name) |> conc_stats() |> mutate(Batch = "All batches"),
+  if (length(batch_ids) > 1) meas |> group_by(Compound = feature_name, Batch) |> conc_stats()
+) |>
+  select(Compound, Batch, n, Average, Median, Min, Max) |>
+  arrange(Compound, Batch != "All batches", Batch) |>
+  mutate(Batch = factor(Batch, levels = c("All batches", batch_label(batch_ids))))
+if (nrow(stats_tbl) == 0) note("No measured concentrations at or above the LLOQ in the study samples.") else
+  dt(stats_tbl, search = FALSE, freeze = TRUE)
+```
+
+
+
+## Calibration summary [(4.2)]{.q-num}
+
+Per compound, the calibration of every batch, one dot each with the batch in it (hover a dot for
+the details): green, the batch's own curve; a blue globe, the global curve was used (the batch curve
+was not valid); a red globe, neither the batch curve nor the global curve was valid (no
+concentrations); grey, removed before calibration. DF% and QF%: the study samples of all batches in
+which the compound is detected (signal at or above the LOD) and quantified (a measured value at or
+above the LLOQ), as in the summary sheet of the export.
+
+```{r}
+#| label: calib-per-batch
+bs_tbl <- show$page4_batch_status(lst, tr, MAT)
+htmltools::tagList(
+  htmltools::tags$style(htmltools::HTML(paste(
+    ".q-bdot{display:inline-flex;align-items:center;justify-content:center;gap:1px;min-width:18px;height:18px;padding:0 4px;margin:1px 2px 1px 0;border-radius:9px;font-size:11px;font-weight:600;line-height:1;box-sizing:border-box;cursor:help;vertical-align:middle}",
+    ".q-bdot-ok{background:#12B76A;color:#fff}",
+    ".q-bdot-global{background:#E0F0FA;color:#0072B2;border:1px solid #0072B2}",
+    ".q-bdot-failed{background:#FDECEA;color:#B42318;border:1px solid #B42318}",
+    ".q-bdot-removed,.q-bdot-none{background:#D9D9D9;color:#555}"))),
+  # `q-c42`: the row of the compound clicked in 4.1 is marked (`qPickCompound()`)
+  dt(bs_tbl[, intersect(c("Chemical Name", "DF%", "QF%", "Calibration per batch"), names(bs_tbl))],
+     escape = intersect(c("Chemical Name", "DF%", "QF%"), names(bs_tbl)), class = "display q-c42", freeze = TRUE)
+)
+```
+
+## Calibration curve samples [(4.3)]{.q-num}
+
+```{r}
+# The same table as 2.2 (and the app's 2.2)
+show$calib_samples_per_batch(raw, unit) |> dt(search = FALSE, scroll = FALSE, filter = FALSE)
+```
+
+## Quantified analytes per batch [(4.4)]{.q-num}
+
+The number of chemicals per batch with a valid calibration curve and concentrations in the samples
+(as in the app): chemicals without any study sample at or above the LLOQ are not quantified or
+exported. Shown as *n* / all targeted compounds calibrated in the batch.
+
+```{r}
+tibble(Batch = batch_label(batch_ids),
+       Compounds = vapply(batch_ids, function(b) {
+         se <- lst[[b]]$concn
+         n_all <- nrow(se)
+         se <- se[SumExp::row_df(se)$has_proper_range %in% TRUE, ]
+         paste0(sum(rowSums(!is.na(se[["conc"]])) > 0), " / ", n_all)
+       }, character(1))) |>
+  dt(search = FALSE, scroll = FALSE, filter = FALSE)
+```
+
+## QC samples [(4.5)]{.q-num}
+
+One compound at a time in the QC samples of all batches, as in the app, as its **signal** (first) or
+its **concentration** (the buttons, or the key S after a click in the figure). The signal is what the
+concentrations are calculated from: normalized (`r method_label[MAT]`) and blank-subtracted (per
+the settings), without the calibration of each batch, so it shows the measurement and the
+normalization; QCs with a signal of 0 are left out and counted under the title. The concentrations
+include the calibration of each batch (each batch with its own curve). Both in two views:
+
+- **Control chart**: the % deviation of each QC from the median of its QC group along the injection
+  order, green within the limit of the QC RSD% filter for targeted compounds (30% if that filter is
+  not used) and red outside it, the batches shaded and a trend line (a moving mean within each
+  batch). Drift within a batch and steps between batches show here.
+- **Per batch**: the QC values of each batch with mean ± SD and their RSD% (red above 15%); the dashed
+  line is the mean of all batches.
+
+The line under the buttons says whether the QC RSD% filter was used (its limit is then the green
+band) or not (the band is for reading only). The RSD% is relative (SD / mean): the same RSD% is a
+larger spread at a higher concentration; the Log scale shows them alike. Only measured values count
+for the median, the means and the RSD%; open points are values
+replaced by the LOD/LLOQ rules. Choose the compound in the dropdown or search; hover over a point for
+the sample.
+
+```{r}
+#| results: asis
+# The figure of the app (app/www/quanta_figs.js), with the data of all compounds
+qc_figs <- show$conc_figs_data(lst, qc_limit = show$qc_chart_limit(tr[["qc rsd filter"]]))
+qc_comps <- show$conc_figs_qc_compounds(qc_figs)
+if (!has_qc) note(NO_QC) else if (nrow(qc_comps) == 0) note("No concentrations in the QC samples.") else {
+  # As raw HTML (not markdown); www/quanta_figs.js is in the page already (report-internal.qmd)
+  cat('\n```{=html}\n')
+  cat('<div class="viewer" id="qcv">',
+      '<div class="controls"><input type="search" class="search" placeholder="Search…" size="14"><button type="button" class="prev">&#9664;</button><select class="sel"></select>',
+      '<button type="button" class="next">&#9654;</button></div>',
+      '<div class="plot"></div></div>',
+      '<script>window.QCVIEW = { comps: ', to_json(lapply(seq_len(nrow(qc_comps)), \(k) list(id = qc_comps$id[k], name = qc_comps$name[k]))),
+      ', data: ', show$calib_viewer_json(qc_figs), ' };</script>\n```\n', sep = "")
+}
+```

@@ -1,0 +1,43 @@
+<!-- Section 3.8 of the internal report (report-internal.qmd); only for data with internal standards -->
+
+## Effect of normalization of internal standards [(3.8)]{.q-num}
+
+The internal standards (IS) of each sample in injection order, stacked, in two independent views (as
+in the app), e.g. raw above and normalized below: in each, switch the colours between sample group,
+batch and the contribution of each IS, and the values between raw and a normalization. The
+line is a LOESS trend of the total. Drag to zoom, double-click to reset; hover over a bar for details.
+Failed IS and outlier samples are left out. An IS normalized by itself (Closest RT) is 1 in every
+sample, so the normalized totals are flat for that method.
+
+```{r}
+#| results: asis
+is_se <- tr[["normalized"]][util$is_internal_std(tr[["normalized"]]), ]
+is_io <- SumExp::col_df(is_se)$injection_order
+is_methods <- intersect(c("raw", "closest_norm", "loess_norm", "mvis_norm"), names(method_label))
+isbar <- list(
+  names = SumExp::row_df(is_se)$feature_name,
+  is_colors = unname(show$hue_colors(SumExp::row_df(is_se)$feature_name)),   # As in the app
+  # The batches of the measurements (also when processed together), as `b` of the sample table
+  batch_colors = as.list(show$hue_colors(paste("Batch", stringr::str_sort(unique(show$measured_batch(SumExp::col_df(is_se))), numeric = TRUE)))),
+  group_order = names(group_colors),
+  s = unname(s_idx[SumExp::col_df(is_se)$sample_name]),
+  methods = unname(method_label[is_methods]),
+  v = lapply(setNames(is_methods, method_label[is_methods]), \(m) unname(sig(is_se[[m]]))),
+  trend = lapply(setNames(is_methods, method_label[is_methods]), function(m) {
+    tot <- colSums(is_se[[m]], na.rm = TRUE)
+    fit <- tryCatch(stats::loess(tot ~ is_io, span = 0.3), error = \(e) NULL)
+    if (is.null(fit)) return(NULL)
+    o <- order(is_io)
+    list(x = is_io[o], y = sig(stats::predict(fit)[o]))
+  })
+)
+# Two views: raw, and the normalization of this report (each can be switched)
+isbar$start <- unname(method_label[c("raw", if (MAT %in% is_methods) MAT else is_methods[length(is_methods)])])
+for (k in 1:2) cat('<div class="viewer isbar" id="isbar-', k, '">',
+    '<div class="controls"><label>Colour <select class="colour">',
+    '<option value="group">Sample group</option><option value="batch">Batch</option>',
+    '<option value="is">Internal standard</option></select></label>',
+    '<label>Values <select class="values"></select></label></div>',
+    '<div class="plot" style="height:480px;"></div></div>', sep = "")
+cat('<script>window.ISBAR = ', to_json(isbar), ';</script>', sep = "")
+```

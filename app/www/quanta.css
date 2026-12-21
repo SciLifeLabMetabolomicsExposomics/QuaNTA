@@ -1,0 +1,677 @@
+/* ------------------------------------------------------------------------------------------- *
+ * QuaNTA design: a light canvas with white cards; the logo's blue as the accent (navigation,
+ * headings, selections) and its orange only for the primary actions.
+ * Loaded after the Bootstrap theme (app.R), so these rules win over the theme's defaults.
+ * ------------------------------------------------------------------------------------------- */
+
+:root {
+  --q-blue: #1A0DF2;          /* QuaNTA logo blue */
+  --q-blue-hover: #1408C2;
+  --q-blue-light: #EEF0FE;    /* selected / group backgrounds */
+  --q-blue-soft: #DDE1FD;
+  --q-row-selected: #553CAB;  /* Selected table rows: the middle of the logo's blue-orange fade */
+  --q-navy: #0D1B3E;          /* headings, text */
+  --q-text: #1F2A44;
+  --q-muted: #667085;
+  --q-orange: #FFB326;        /* QuaNTA logo orange: primary actions only */
+  --q-orange-hover: #F5A30F;
+  --q-bg: #F5F7FA;            /* page background */
+  --q-border: #E3E7EE;
+  --q-input-border: #D0D5DD;
+  --q-radius: 12px;
+}
+
+body {
+  background-color: var(--q-bg) !important;
+  color: var(--q-text) !important;
+}
+h1, h2, h3, h4, h5, h6 { color: var(--q-navy); }
+a { color: var(--q-blue); }
+a:hover { color: var(--q-blue-hover); }
+
+/* ---------- Header: logo + stepper navigation ---------- */
+.navbar {
+  background-color: #FFFFFF !important;
+  border-bottom: 1px solid var(--q-border) !important;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+  padding: 8px 16px 22px !important;   /* Room below the logo for the tagline */
+}
+.navbar > .container-fluid { align-items: center; }
+.navbar-brand { padding: 0 !important; margin-right: 0 !important; }
+/* The tagline hangs below the logo, so the steps are centered on the logo itself */
+/* QuaNTA logo (with the tagline below it), a divider and the SciLifeLab logo, centred on the
+   QuaNTA logo */
+.quanta-brand { display: flex; align-items: center; gap: 16px; line-height: 1; }
+.quanta-brand-main { position: relative; display: block; }
+.quanta-brand a { display: block; }   /* The logos are links: no extra space around the images */
+.quanta-brand-main img { height: 46px; width: auto; object-fit: contain; display: block; }
+.quanta-brand-divider { width: 1px; height: 34px; background: var(--q-border); }
+.quanta-brand img.quanta-brand-partner { height: 26px; width: auto; display: block; }
+/* The SU logo has a round seal and two text lines: a bit taller to look as large as SciLifeLab */
+.quanta-brand img.quanta-brand-su { height: 32px; }
+.quanta-tagline {
+  position: absolute; left: 0; top: 100%; margin-top: 3px; white-space: nowrap;
+  font-size: .82rem; color: var(--q-text); letter-spacing: .01em;
+}
+/* The steps start a bit to the right of the logo */
+.navbar-collapse > .navbar-nav:first-child { margin-left: 48px; }
+/* Steps and the About link in one row; the labels keep their two lines */
+@media (min-width: 992px) {
+  .navbar-collapse > .navbar-nav { flex-wrap: nowrap; column-gap: 8px; }
+  .q-step-label, #help-open { white-space: nowrap; }
+}
+/* Laptop widths: a slightly smaller header so that everything fits in the row */
+@media (max-width: 1500px) {
+  .quanta-brand { gap: 10px; }
+  .quanta-brand-main img { height: 40px; }
+  .quanta-brand img.quanta-brand-partner { height: 22px; }
+  .quanta-brand img.quanta-brand-su { height: 27px; }
+  .quanta-brand-divider { height: 28px; }
+  .navbar-collapse > .navbar-nav:first-child { margin-left: 24px; }
+  .q-step-label { font-size: .88rem; }
+  #help-open { font-size: 1.2rem !important; padding: 0 4px !important; }
+}
+
+.navbar-nav .nav-link {
+  color: var(--q-text) !important;
+  padding: 12px 10px 13px !important;
+  border-bottom: 3px solid transparent;
+  background: transparent !important;
+}
+.navbar-nav .nav-link.active { border-bottom-color: var(--q-blue); }
+.navbar-nav .nav-link:hover .q-step-label { color: var(--q-blue); }
+.q-step { display: flex; align-items: center; gap: 10px; }
+.q-step-num {
+  flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #E9ECF2; color: var(--q-text); font-weight: 700; font-size: 1.05rem;
+}
+.q-step-label { font-size: .95rem; line-height: 1.2; text-align: left; color: var(--q-text); }
+.nav-link.active .q-step-num { background: var(--q-blue); color: #FFFFFF; }
+.nav-link.active .q-step-label { color: var(--q-blue); font-weight: 600; }
+/* Connector line between the steps */
+.q-step:not(.q-step-last)::after {
+  content: ""; width: 36px; height: 2px; background: #D5DAE3; margin-left: 8px;
+}
+@media (max-width: 1800px) { .q-step:not(.q-step-last)::after { width: 22px; } }
+@media (max-width: 1400px) { .q-step:not(.q-step-last)::after { width: 14px; } }
+
+/* ---------- Cards ---------- */
+.card {
+  background-color: #FFFFFF !important;
+  color: var(--q-text) !important;
+  border: 1px solid var(--q-border) !important;
+  border-radius: var(--q-radius) !important;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, .06) !important;
+  overflow: auto;
+}
+.card-header, .bslib-card-header {
+  background: transparent !important;
+  border-bottom: none !important;
+  padding: 20px 22px 6px !important;
+}
+.card-body { padding: 8px 22px 20px !important; }
+.q-card-head { display: flex; align-items: flex-start; gap: 14px; width: 100%; }
+.q-card-icon { color: var(--q-blue); font-size: 1.9rem; line-height: 1; margin-top: 2px; }
+.q-card-titles { flex: 1 1 auto; min-width: 0; }
+.q-card-title { margin: 0; font-size: 1.45rem; font-weight: 700; color: var(--q-navy); line-height: 1.2; }
+.q-card-sub { margin: 4px 0 0; font-size: .92rem; color: var(--q-muted); }
+.q-card-actions { margin-left: auto; }
+.q-card-actions .btn { white-space: nowrap; }
+/* A plot or table that shows a message instead (e.g. "Not enough QCs ...") takes only the height of
+   the message, not the height reserved for the plot or table */
+/* (htmlwidgets shows the message in a box laid over the hidden plot / table, which keeps its height
+   or, for an empty table, has none: the message then runs into the next title) */
+/* Height 0, not `display: none`: Shiny suspends hidden outputs, which would then not update (e.g.
+   3.5 stuck loading after selecting an IS) */
+*:has(> .htmlwidgets-error.shiny-output-error-validation) > .html-widget-output {
+  height: 0 !important; min-height: 0 !important; overflow: hidden !important;
+}
+/* Room for the loading spinner, also where the output had no height (e.g. after a message) */
+/* (The spinner and its caption are centred in the area: 240 px keeps it clear of the title above) */
+.shiny-spinner-output-container:has(> .load-container:not(.shiny-spinner-hidden)) { min-height: 240px; }
+.htmlwidgets-error.shiny-output-error-validation {
+  position: static !important; max-width: none !important; height: auto !important; margin: 4px 0 22px;
+}
+
+/* Plots: grey grid lines on the light grey plot area (set by a script in app.R) (pale colours stand out better than on
+   white); all plotly plots, the same as in the internal report */
+.js-plotly-plot .plotly .gridlayer path { stroke: #C8CDD5 !important; }
+
+/* A row under the title and subtitle (e.g. "Download settings"), aligned with the title text */
+.q-card-below { margin: 10px 0 0 calc(1.9rem + 14px); }
+.q-card-below .btn { white-space: nowrap; }
+/* A header with such a row: the button to the right of the title while it fits, under it (aligned
+   with the title text) in a narrow card, so that it never makes the card wider (a cut-off button
+   and a horizontal scroll bar) */
+.card-header:has(> .q-card-below) { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 12px; }
+.card-header:has(> .q-card-below) > .q-card-head { flex: 1 1 13rem; width: auto; min-width: 0; }
+.card-header:has(> .q-card-below) > .q-card-below { flex: 0 1 auto; max-width: 100%; }
+.card-header:has(> .q-card-below) > .q-card-below .btn { white-space: normal; }
+/* The labels of the settings wrap (also inside a long word) rather than widen a narrow card */
+.q-group-body label { overflow-wrap: anywhere; }
+.q-group-body .radio label, .q-group-body .checkbox label { white-space: normal; }
+
+/* Section titles inside the cards of the analysis tabs */
+.q-section-title { margin: 18px 0 8px; font-size: 1.15rem; font-weight: 700; color: var(--q-navy); }
+.q-section-title:first-child { margin-top: 4px; }
+.card-body h3 { font-size: 1.15rem !important; font-weight: 700; color: var(--q-navy); margin: 18px 0 8px !important; }
+/* The number of a section after its title, e.g. "(3.2)": light, so the name is what the eye reads */
+.q-num { color: #C3C7CF; font-weight: 400; margin-left: 0.3em; }
+/* Titles inside a card that are not numbered sections (e.g. the processing history) */
+.q-sub-title { font-size: 1rem; font-weight: 700; color: var(--q-navy); margin: 14px 0 4px; }
+/* Tables whose rows drive a figure (e.g. 3.3 -> 3.5) */
+table.dataTable.q-click tbody tr { cursor: pointer; }
+/* The chemical selected in 4.1, marked in 4.2 */
+/* !important: the striping rules of Bootstrap / DataTables are more specific */
+table.dataTable tbody tr.q-picked > td { box-shadow: inset 0 0 0 9999px rgba(26, 13, 242, .16) !important; font-weight: 600; }
+/* Copy / CSV buttons of the tables (DataTables Buttons), small, top left */
+div.dt-buttons { margin-bottom: 4px; }
+div.dt-buttons .dt-button, div.dt-buttons .btn, .q-data-btn {
+  font-size: 0.75rem; padding: 1px 8px; margin: 0 4px 0 0; border-radius: 4px;
+  border: 1px solid #C9CEDA; background: #fff; color: var(--q-navy); line-height: 1.5; cursor: pointer;
+}
+div.dt-buttons .dt-button:hover, .q-data-btn:hover { background: var(--q-blue-light); }
+
+/* Settings groups (Processing / Quality control / Calibration) */
+.q-group-head {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--q-blue-light); color: var(--q-blue);
+  font-weight: 700; font-size: 1.05rem;
+  padding: 9px 14px; border-radius: 8px; margin: 2px 0 8px;
+}
+.q-group-body { padding: 0 6px; }
+.q-group-body .shiny-input-container { margin-bottom: 6px; }
+.q-group-body .checkbox, .q-group-body .form-check { margin-top: 2px; margin-bottom: 2px; }
+/* A setting with its suboptions (`option_group()`): a very light neutral grey with a faint grey
+   outline, so that only the group headings (.q-group-head) are blue */
+.q-option-group {
+  background: rgba(16, 24, 40, .025); border: 1px solid rgba(16, 24, 40, .08);
+  border-radius: 10px; padding: 6px 10px 0; margin: 6px -10px;
+}
+/* Settings on one theme within a group (`settings_subhead()`), and a note under a setting (`settings_hint()`) */
+.q-subhead {
+  color: var(--q-muted); font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  margin: 14px 0 4px;
+}
+.q-group-body > .q-subhead:first-child { margin-top: 2px; }
+.q-hint { color: var(--q-muted); font-size: .85rem; margin: -4px 0 6px; }
+.q-hint .fa, .q-hint svg { margin-right: 5px; }
+.q-divider { border: 0; border-top: 1px solid var(--q-border); margin: 14px 0; opacity: 1; }
+
+/* Info icons with tooltips */
+.q-info { color: #98A2B3; margin-left: 6px; cursor: help; font-size: .9em; }
+.q-info:hover { color: var(--q-blue); }
+/* The tooltips: wider than Bootstrap's 200px and not see-through (default opacity .9) */
+.tooltip { --bs-tooltip-max-width: 360px; --bs-tooltip-opacity: 1; }
+.tooltip .tooltip-inner { text-align: left; }
+
+/* Page 5: the report and export boxes (a third of the width each) as high as their content, not
+   as high as the row */
+.bslib-grid-item:has(> .q-report-box), .bslib-grid-item:has(> .q-export-box) { align-self: start; }
+.card.q-report-box, .card.q-export-box { flex: 0 0 auto; }
+/* The long labels (methods with their RSD%) wrap in the narrow boxes instead of being cut off */
+.q-p5 .shiny-input-container label, .q-p5 .shiny-input-container span {
+  white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+}
+/* A report not generated yet: its download button greyed out */
+.q-gen-download.disabled, .q-gen-download[disabled] { opacity: .4; pointer-events: none; }
+
+/* A figure that has the arrow keys after a click in it (3.12): a thin outline */
+.q-key-area { border-radius: 8px; }
+.q-key-area.q-active { outline: 1.5px solid var(--q-blue); outline-offset: 4px; }
+.q-export-params { margin-top: 14px; }
+
+/* Groups of the exported tables in their order (page 5, www/quanta_order.js): the groups are
+   columns side by side, the text upright as a column header, dragged into their order */
+.q-order-hint { font-size: .85em; color: var(--q-muted, #667085); margin: 0 0 4px; }
+/* Drawn as the table: the axis labels above (columns) and to the left (rows, turned) */
+.q-order-wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto;
+                margin: 0 0 10px; }
+/* The blocks in one row; scrolls sideways when wider than the box */
+.q-order-wrap .q-order { flex-wrap: nowrap; overflow-x: auto; }
+.q-order-xlab { grid-column: 2; font-size: .8em; color: var(--q-muted, #667085); text-align: center; margin-bottom: 2px; }
+.q-order-ylab { grid-column: 1; grid-row: 2; display: flex; align-items: center; justify-content: center;
+                writing-mode: vertical-rl; transform: rotate(180deg); font-size: .8em;
+                color: var(--q-muted, #667085); padding-left: 4px; }
+.q-order { grid-column: 2; grid-row: 2; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; padding: 6px;
+           border: 1px dashed var(--q-border); border-radius: 6px; background: #FAFBFC; }
+/* Tall chips (columns of the table) with a grip, in a row that wraps (from left to right: the
+   column order); the metadata first, lower and fixed, all aligned at the bottom */
+.q-order-item, .q-order-meta { display: inline-flex; align-items: flex-start; gap: 6px; padding: 6px 10px 6px 6px;
+                border: 1px solid var(--q-border); border-radius: 6px; background: #FFFFFF;
+                user-select: none; box-sizing: border-box; height: 168px;
+                flex: 0 0 120px; width: 120px; min-width: 0; }   /* All the same size */
+.q-order-item { cursor: grab; position: relative; }
+/* The × in the lower right corner: leaves the group out of the export */
+.q-order-x { position: absolute; right: 4px; bottom: 4px; width: 18px; height: 18px; padding: 0; border: 0;
+             border-radius: 4px; background: transparent; color: #98A2B3; font-size: 15px; line-height: 18px;
+             cursor: pointer; }
+.q-order-x:hover { background: #FDECEA; color: #B42318; }
+/* The split / join button in the lower left corner (www/quanta_order.js) */
+.q-order-split { position: absolute; left: 4px; bottom: 4px; width: 20px; height: 18px; padding: 0; border: 0;
+                 border-radius: 4px; background: transparent; color: #98A2B3; font-size: 11px; line-height: 18px;
+                 cursor: pointer; }
+.q-order-split:hover { background: #EEF4FF; color: var(--q-blue); }
+/* The name of a block; a group with its injection type below it */
+.q-order-label { display: flex; flex-direction: column; min-width: 0; }
+.q-order-item .q-order-type { font-size: .75em; color: var(--q-muted, #667085); }
+/* Include: a type with some groups left out (app.R, `export_partial_r`): orange box with "(✓)" */
+.q-partial-help { display: none; }
+#export_keep_box[class*="q-partial-"] ~ .q-partial-help { display: block; }
+.q-partial-QC input[value="QC"]:checked, .q-partial-Samples input[value="Samples"]:checked,
+.q-partial-Blank input[value="Blank"]:checked, .q-partial-CalCurve input[value="CalCurve"]:checked {
+  -webkit-appearance: none; appearance: none; width: 1em; height: 1em; vertical-align: -0.125em;
+  border: 1px solid #F79009; border-radius: 0.25em;
+  background: #F79009 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 3.5Q2.5 10 5.5 16.5M14.5 3.5Q17.5 10 14.5 16.5'/%3E%3Cpath d='M7.3 10.3l2 2 3.6-4.6'/%3E%3C/g%3E%3C/svg%3E") center / 100% no-repeat;
+}
+/* Two checkboxes on one row (export options) */
+.q-p5-checks { display: flex; flex-wrap: wrap; gap: 0 28px; }
+.q-p5-checks .form-group, .q-p5-checks .shiny-input-container { margin-bottom: 4px; width: auto; }
+.q-order-meta { height: 140px; background: #EEF1F4; color: var(--q-muted, #667085); cursor: default; padding-left: 10px; }
+.q-order-meta span { font-size: .9em; }
+.q-order-item:hover { border-color: var(--q-blue); }
+.q-order-item::before { content: "⋮⋮"; color: #98A2B3; letter-spacing: -2px; font-size: .85em; }
+.q-order-item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .9em; }
+.q-order-item.q-dragging { opacity: .45; border-style: dashed; cursor: grabbing; }
+/* A narrow table column whose title wraps (table 4.1: "Highest cal. conc.", app.R) */
+table.dataTable th.q-col-wrap { white-space: normal; }
+/* Tables with compound names (app.R `q_datatable(freeze = )`): the names on one line, in place
+   while the other columns scroll sideways; the frozen cell takes its row's colour (hover, stripes) */
+table.dataTable td.q-name-col, table.dataTable th.q-name-col { white-space: nowrap; }
+table.dataTable tbody tr > .dtfc-fixed-left { background-color: inherit !important; }
+/* The filter row (`filter = "top"`) is not pinned by FixedColumns: its first cell, likewise */
+table.dataTable thead:has(th.dtfc-fixed-left) tr > td:first-child { position: sticky; left: 0; z-index: 2; background-color: #FFFFFF; }
+/* A light tint per injection type (app.R, `export_order_ui`), with a left border in the full
+   colour, so that the types stay apart also for colour-blind users (Okabe-Ito: QC blue and blank
+   vermillion as in the figures, calibration points green, samples orange) */
+.q-order-item.q-order-t-QC { background: #DCEAF5; border-left: 4px solid #0072B2; }
+.q-order-item.q-order-t-Blank { background: #FBE3D6; border-left: 4px solid #D55E00; }
+.q-order-item.q-order-t-CalCurve { background: #D9F0E8; border-left: 4px solid #009E73; }
+.q-order-item.q-order-t-Samples { background: #FCEFD5; border-left: 4px solid #E69F00; }
+
+/* A setting that belongs to the one above it (e.g. the minimum points under "Optimize"): indented */
+.q-suboption { margin-left: 22px; padding-left: 10px; border-left: 2px solid #EAECF0; }
+
+/* Table 4.2: the calibration of each batch as a small dot with the batch in it (show.R,
+   page4_batch_status()); the global curve with a small globe */
+.q-bdot { display: inline-flex; align-items: center; justify-content: center; gap: 1px; min-width: 18px; height: 18px;
+          padding: 0 4px; margin: 1px 2px 1px 0; border-radius: 9px; font-size: 11px; font-weight: 600;
+          line-height: 1; box-sizing: border-box; cursor: help; vertical-align: middle; }
+.q-bdot-ok { background: #12B76A; color: #FFFFFF; }
+.q-bdot-global { background: #E0F0FA; color: #0072B2; border: 1px solid #0072B2; }
+.q-bdot-failed { background: #FDECEA; color: #B42318; border: 1px solid #B42318; }
+.q-bdot-removed, .q-bdot-none { background: #D9D9D9; color: #555555; }
+
+/* Outputs with a spinner only the first time (`spinner(once = TRUE)` in app.R): later updates
+   do not grey the earlier output */
+.q-spin-once.q-loaded .recalculating { opacity: 1 !important; }
+
+/* ---------- Controls ---------- */
+.form-control, .selectize-input, .form-select {
+  background-color: #FFFFFF !important;
+  color: var(--q-text) !important;
+  border: 1px solid var(--q-input-border) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+/* ---------- File Inputs ---------- */
+.shiny-file-input {
+  height: 40px !important; /* Double the default height */
+  min-height: 40px !important;
+}
+
+/* For Bootstrap file input styling */
+.form-control[type="file"] {
+  height: 40px !important; /* Double the default height */
+  min-height: 40px !important;
+  padding: 8px 12px !important;
+}
+
+/* Custom file input styling for better visibility */
+.custom-file-input {
+  height: 40px !important; /* Double the default height */
+  min-height: 40px !important;
+}
+.form-control:focus, .selectize-input.focus, .form-select:focus {
+  border-color: var(--q-blue) !important;
+  box-shadow: 0 0 0 3px rgba(26, 13, 242, .12) !important;
+}
+.form-control[readonly] { background-color: #FFFFFF !important; }
+.control-label, .form-label, .shiny-input-container > label { font-weight: 600; color: var(--q-text); }
+.form-check-input:checked { background-color: var(--q-blue) !important; border-color: var(--q-blue) !important; }
+.form-check-input:focus { box-shadow: 0 0 0 3px rgba(26, 13, 242, .12) !important; border-color: var(--q-blue) !important; }
+.form-check-label { white-space: nowrap; display: inline-flex; align-items: center; flex-wrap: nowrap; }
+.form-check { display: flex; align-items: center; flex-wrap: nowrap; }
+.shiny-input-container { margin-bottom: 14px; }
+.help-block, .form-text { color: var(--q-muted); }
+
+/* ---------- Buttons: white / light blue, orange for every download ---------- */
+.btn {
+  background-color: #FFFFFF !important;
+  color: var(--q-blue) !important;
+  border: 1px solid #C7CBF9 !important;
+  border-radius: 6px !important;
+  font-weight: 600;
+  font-size: 1rem;
+}
+.btn:hover, .btn:focus {
+  background-color: var(--q-blue-light) !important;
+  border-color: var(--q-blue) !important;
+  color: var(--q-blue) !important;
+  box-shadow: none !important;
+}
+/* Downloads (every `downloadButton()` has the class `shiny-download-link`): orange */
+.btn.shiny-download-link {
+  background-color: var(--q-orange) !important;
+  border-color: var(--q-orange) !important;
+  color: var(--q-navy) !important;
+  font-weight: 700;
+}
+.btn.shiny-download-link:hover, .btn.shiny-download-link:focus {
+  background-color: var(--q-orange-hover) !important;
+  border-color: var(--q-orange-hover) !important;
+  color: var(--q-navy) !important;
+  box-shadow: 0 2px 8px rgba(245, 163, 15, .35) !important;
+}
+/* The template download under a file upload (R/msdialInfo.R): a small text link */
+.q-template-link { display: inline-block; margin-top: 3px; font-size: .85rem; }
+.q-template-link .fa { margin-right: 4px; }
+/* The search box of table 4.1 on the left, under the Copy / CSV buttons (DataTables puts it on the right) */
+#tb_4_2 div.dataTables_filter { float: none; clear: both; text-align: left; }
+/* Table 4.1 at least as wide as its box: `autoWidth` fixes a pixel width when drawn, which leaves
+   a gap before the scroll bar; a wider table keeps its width (and scrolls sideways) */
+#tb_4_2 .dataTables_scrollHead table.dataTable, #tb_4_2 .dataTables_scrollBody table.dataTable { min-width: 100%; }
+.btn-quanta-wide, #read_msdial-run_button, #proc-run_button { width: 100%; margin: 4px 0 8px; }
+.btn-sm-quanta { font-size: .88rem !important; padding: 5px 12px !important; }
+.btn:disabled, .btn.disabled, .btn:disabled:hover, .btn.disabled:hover {
+  background-color: #E4E7EC !important;
+  border-color: #E4E7EC !important;
+  color: #98A2B3 !important;
+  box-shadow: none !important;
+  cursor: not-allowed !important;
+}
+
+/* ---------- Log: console ---------- */
+pre.shiny-text-output, pre.shiny-text-output.monospace {
+  background-color: #0F172A !important;
+  color: #E5E7EB !important;
+  border: none !important;
+  border-radius: 8px !important;
+  padding: 12px 14px !important;
+  font-family: "JetBrains Mono", monospace !important;
+  font-size: .82rem !important;
+  line-height: 1.6;
+}
+.q-log pre[id$='script_output'] { min-height: 420px; max-height: 62vh !important; }
+pre[id$='script_output'] { max-height: 35vh; overflow-y: auto; }
+/* Progress bar above the reading and processing logs (R/runScript.R): as wide as the log; blue
+   while running, green when finished, red when stopped with an error */
+.q-runbar { position: relative; width: 100%; height: 18px; margin: 0 0 6px; border-radius: 4px;
+  background: #E4E7EC; overflow: hidden; }
+.q-runbar-fill { height: 100%; background: var(--q-blue); transition: width 0.6s ease; }
+.q-runbar-done .q-runbar-fill { background: #12B76A; }
+.q-runbar-failed .q-runbar-fill { background: #D92D20; }
+.q-runbar-running .q-runbar-fill { background-image: linear-gradient(45deg, rgba(255,255,255,0.18) 25%, transparent 25%,
+  transparent 50%, rgba(255,255,255,0.18) 50%, rgba(255,255,255,0.18) 75%, transparent 75%);
+  background-size: 18px 18px; animation: q-runbar-move 1s linear infinite; }
+@keyframes q-runbar-move { from { background-position: 0 0; } to { background-position: 18px 0; } }
+.q-runbar-text { position: absolute; inset: 0; text-align: center; font-size: 11px; font-weight: 600;
+  line-height: 18px; color: #101828; }
+/* Closest RT IS groups popup (R/closestRtGroups.R): a checkbox in front of each IS in the
+   dropdowns instead of the tick mark on the right. The dropdowns open in the page body
+   (`.bs-container`; only these dropdowns of the app do) */
+.q-crt-check .form-group, .q-crt-check .checkbox { margin: 0; }
+/* Only as wide as the checkbox (a Shiny input is 300px), so that the dropdown is right next to it */
+.q-crt-check .shiny-input-container { width: auto; }
+/* "Some ticked": the dash in QuaNTA blue, as a ticked box */
+.form-check-input:indeterminate, .q-crt-all:indeterminate { background-color: var(--q-blue) !important; border-color: var(--q-blue) !important; }
+.q-crt-check .checkbox label { padding-left: 0; }
+.q-crt-is .form-group { margin-bottom: 0; }
+.q-crt-is .dropdown-menu li a, .bs-container .dropdown-menu li a { position: relative; padding-left: 2.4em; }
+.q-crt-is .dropdown-menu li a span.check-mark, .bs-container .dropdown-menu li a span.check-mark { display: none !important; }
+.q-crt-is .dropdown-menu li a::before, .bs-container .dropdown-menu li a::before {
+  content: ""; position: absolute; left: 0.9em; top: 50%; width: 1em; height: 1em; margin-top: -0.5em;
+  border: 1px solid #98A2B3; border-radius: 3px; background: #FFFFFF;
+}
+.q-crt-is .dropdown-menu li.selected a::before, .q-crt-is .dropdown-menu li a.selected::before,
+.bs-container .dropdown-menu li.selected a::before, .bs-container .dropdown-menu li a.selected::before {
+  border-color: var(--q-blue);
+  background: var(--q-blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-6'/%3E%3C/svg%3E") center / 85% no-repeat;
+}
+
+/* The white copy of the text, clipped to the filled part (moves with the fill) */
+.q-runbar-text-on { color: #FFFFFF; clip-path: inset(0 100% 0 0); transition: clip-path 0.6s ease; }
+
+/* ---------- All popups: centred in the area below the header ----------
+   Every popup (Shiny's and the GDPR popup) is centred vertically in the window below the header
+   (--q-header-h: its height, set by quanta_ui.js) and horizontally, and is at most that high: a
+   long content scrolls inside the popup, while its title and buttons stay. Only the widths differ
+   (Bootstrap's sizes, and those below). */
+#shiny-modal .modal-dialog, .modal .modal-dialog {
+  display: flex;
+  align-items: center;
+  margin-top: calc(var(--q-header-h, 77px) + 1rem);
+  margin-bottom: 1rem;
+  min-height: calc(100% - var(--q-header-h, 77px) - 2rem);
+}
+#shiny-modal .modal-content, .modal .modal-content {
+  max-height: calc(100vh - var(--q-header-h, 77px) - 2rem);
+  overflow: hidden;
+}
+#shiny-modal .modal-body, .modal .modal-body { overflow-y: auto; }
+/* At least a quarter of the window and 600px wide (Bootstrap's default popup: 500px; wider ones
+   keep their width), at most 95% of a narrow window */
+#shiny-modal .modal-dialog, .modal .modal-dialog { min-width: min(max(25vw, 600px), 95vw); }
+/* The About popup and "The file needs to be corrected": ~40% of the window width (at least
+   360px, at most 90% on small screens) */
+#shiny-modal .modal-dialog:has(.quanta-help),
+#shiny-modal .modal-dialog:has(.quanta-input-errors) {
+  max-width: none;
+  width: max(40vw, min(360px, 90vw));
+}
+.q-log .nav-underline .nav-link, .q-log .nav-link { color: var(--q-muted) !important; font-weight: 600; }
+.q-log .nav-link.active { color: var(--q-blue) !important; border-bottom-color: var(--q-blue) !important; }
+.q-log .tab-content { padding-top: 10px; }
+
+
+/* ---------- Tables ---------- */
+table.dataTable { background-color: #FFFFFF !important; color: var(--q-text) !important; }
+table.dataTable thead th {
+  background-color: var(--q-blue-light) !important;
+  color: var(--q-navy) !important;
+  font-weight: 600;
+  border-bottom: 1px solid var(--q-blue-soft) !important;
+}
+table.dataTable tbody tr { background-color: #FFFFFF !important; }
+table.dataTable tbody tr:nth-child(even) { background-color: #F9FAFC !important; }
+table.dataTable tbody tr:hover { background-color: #F2F4FE !important; }
+table.dataTable.no-footer { border-bottom: 1px solid var(--q-border) !important; }
+table.dataTable tbody tr.failed-row td { background-color: #F8D0D0 !important; color: var(--q-text) !important; }
+/* The state of a calibration curve (table 4.1): before the selection rule, which overrides them */
+table.dataTable tbody tr.q-state-bad > td { background-color: lightcoral !important; color: #000 !important; }
+table.dataTable tbody tr.q-state-global > td { background-color: lightblue !important; color: #000 !important; }
+table.dataTable tbody tr.q-state-removed > td { background-color: #D9D9D9 !important; color: #000 !important; }
+/* Selected rows: the violet-blue in the middle of the logo's blue-orange fade, with white text
+   (DataTables draws its own selection colour as an inset shadow on the cells, replaced here) */
+table.dataTable tbody tr.selected, table.dataTable tbody tr.selected > td,
+table.dataTable tbody tr.selected:hover, table.dataTable tbody tr.selected:hover > td {
+  background: var(--q-row-selected) !important;
+  --bs-table-bg: var(--q-row-selected) !important;
+  --bs-table-accent-bg: var(--q-row-selected) !important;
+  --dt-row-selected: 85, 60, 171 !important;
+  --dt-row-selected-text: 255, 255, 255 !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+table.dataTable tbody tr.selected > td:first-child { box-shadow: inset 3px 0 0 var(--q-orange) !important; }
+/* Also a coloured row (failed IS, curve states) when selected: the selection colour and bold text */
+table.dataTable tbody tr.selected.failed-row > td,
+table.dataTable tbody tr.selected[class*="q-state-"] > td {
+  background-color: var(--q-row-selected) !important; color: #FFFFFF !important; font-weight: 600;
+}
+table.dataTable tbody tr.selected a { color: #FFFFFF !important; }
+/* Tables with column filters keep room for a whole filter dropdown (at most 200px before it
+   scrolls), also when filtered down to a row or two: the scroll area would clip it */
+.dataTables_scrollHead:has(.form-group) + .dataTables_scrollBody { min-height: 215px; }
+[data-bs-theme] .card table, [data-bs-theme] .card table th, [data-bs-theme] .card table td { color: var(--q-text) !important; }
+
+/* ---------- Resizable panes (analysis tabs) ---------- */
+.split-pane { display: flex; flex-direction: row; width: 100%; }
+.split-pane > div { overflow: auto; min-width: 0; }
+/* Pages 2-3 as page 4: the cards fill the window and each card body scrolls on its own (the card
+   headers stay visible) */
+.split-pane { flex: 1 1 auto; min-height: 0; height: 100%; }
+.split-pane > div { display: flex; flex-direction: column; min-height: 0; overflow: hidden !important; }
+.split-pane > div > .card { flex: 1 1 auto; min-height: 0; margin-bottom: 0; }
+.split-pane > div > .card > .card-body { overflow-y: auto; min-height: 0; }
+.gutter { background-color: var(--q-border); background-repeat: no-repeat; background-position: 50%; cursor: col-resize; border-radius: 4px; }
+.gutter:hover { background-color: var(--q-blue-soft); }
+.gutter.gutter-horizontal { width: 8px; }
+
+/* Card titles on one line in wide windows */
+@media (min-width: 992px) { .q-card-title { white-space: nowrap; } }
+
+/* Report buttons (page 5): as wide as their label, not the whole card */
+.q-gen-group { display: flex; flex-direction: column; align-items: flex-start; }
+.q-gen-group > .shiny-html-output, .q-gen-group > .shiny-text-output { align-self: stretch; }
+.q-gen-btn { width: auto; min-width: 220px; margin: 0 0 4px; }
+/* The download button of a report next to its generate button, of the same size */
+.q-gen-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.q-gen-buttons .q-gen-download { margin: 0 0 4px; min-width: 220px; }
+/* The generate button with its progress bar under it, as wide as the button; the bar's place is
+   kept while it is hidden (R/genReport.R) */
+.q-gen-col { display: inline-flex; flex-direction: column; }
+.q-gen-bar-slot { height: 18px; }
+.q-gen-bar-slot .q-runbar { margin: 0; }
+.q-gen-group + .q-gen-group { margin-top: 10px; }
+
+/* A row of controls above a figure (e.g. 3.12): all labels at the same height, and the radio
+   buttons as high as the dropdowns, so that the controls line up too */
+.q-controls-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+.q-controls-row > .form-group, .q-controls-row > .shiny-input-container { margin-bottom: 6px; }
+.q-controls-row .control-label { display: block; margin-bottom: 4px; line-height: 1.3; }
+.q-controls-row .shiny-options-group { display: flex; align-items: center; gap: 10px; min-height: 38px; }
+.q-controls-row .shiny-options-group .radio-inline,
+.q-controls-row .shiny-options-group .form-check-inline { margin: 0; }
+/* A short note under controls (e.g. how many features the blank filter removed) */
+.q-note-line { color: #333; font-size: 0.92em; margin: 0 0 6px; }
+
+/* The "Please check before processing" popup (R/runProcess.R): 2.5 times the default width (500 px)
+   and at most 75% of the window high; only its content scrolls, the title and the buttons stay */
+.modal-dialog:has(.q-proc-popup) { max-width: min(1250px, 95vw); }
+/* An empty line between its messages (not between the lines within a message) */
+.q-proc-popup > ul > li + li { margin-top: 1em; }
+/* Page 3: the batch of the RSD% (above 3.1) and the batch shown above 3.9 and 3.10 */
+/* The top of a Tables card (pages 3 and 4), frozen while the tables scroll under it */
+.q-sticky-head { position: sticky; top: -8px; z-index: 30; background: #FFFFFF;
+  margin: -8px -22px 6px; padding: 6px 22px 6px; border-bottom: 1px solid #EAECF0; }
+.q-sticky-head .q-note-line, .q-sticky-head .callout-q { margin-bottom: 2px !important; }
+.q-sticky-head .form-group, .q-sticky-head .shiny-input-container { margin-bottom: 4px; }
+.q-sticky-head .control-label { margin-bottom: 2px; }
+/* A batch choice: the batch in a box, an arrow on each side; the box opens the list */
+.q-stepper { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.q-stepper-label { font-weight: 600; color: var(--q-navy); margin-right: 2px; }
+.q-stepper .form-group, .q-stepper .shiny-input-container { margin: 0 !important; width: auto !important; }
+.q-stepper select { min-width: 110px; padding: 3px 26px 3px 10px; border: 1px solid #D0D5DD; border-radius: 6px;
+  background-color: #FFFFFF; font-weight: 600; color: var(--q-navy); cursor: pointer; height: 32px; }
+.q-bstep { border: 1px solid #D0D5DD; background: #FFFFFF; color: var(--q-navy); border-radius: 6px;
+  width: 30px; height: 32px; padding: 0; font-size: 12px; line-height: 1; cursor: pointer; }
+.q-bstep:hover { background: var(--q-blue-light); }
+/* The batch of page 4 with the keys ← / → (clicked): the outline close, in the sticky head */
+#calib_batch_area.q-active { outline-offset: 2px; }
+/* Table 4.2: a click on a row selects the chemical in table 4.1 */
+#tb_4_batches tbody tr { cursor: pointer; }
+.q-stepper-hint { font-size: 0.8em; color: var(--q-muted); }/* The batch of 3.9 / 3.10, right of the info icon of the title */
+.q-batch-label { display: inline-block; margin-left: 10px; padding: 1px 10px; border-radius: 12px; vertical-align: middle;
+  background: #E8F0FB; color: #0B4F8A; font-size: 0.6em; font-weight: 600; line-height: 1.7; }
+
+/* The eye button of a title (www/quanta_ui.js): open eye = shown, closed eye = hidden */
+.q-eye { display: inline-flex; align-items: center; margin-left: 2px; padding: 1px 3px; border-radius: 4px;
+  color: var(--q-muted); cursor: pointer; font-size: 0.75em; vertical-align: middle; user-select: none; }
+.q-eye:hover { color: var(--q-navy); background: var(--q-blue-light); }
+.q-eye .q-eye-closed { display: none; }
+.q-collapsed .q-eye .q-eye-open { display: none; }
+.q-collapsed .q-eye .q-eye-closed { display: inline-flex; }
+/* Two narrow tables side by side (page 4: 4.3 and 4.4); one under the other when there is no room */
+.q-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; align-items: start; }
+.q-pair > div { min-width: 0; }
+
+/* The info icon and the eye of a title in one row, their icons centred on each other (each icon
+   centred in its own box, not on the text baseline) */
+.q-title-icons { display: inline-flex; align-items: center; vertical-align: middle; }
+.q-title-icons > *, .q-title-icons .q-info, .q-title-icons .q-eye-open { display: inline-flex; align-items: center; }
+.q-collapsed .q-eye { color: #B54708; background: #FEF0C7; }
+.q-eye-hidden { display: none !important; }
+
+/* Tables with a scroll bar: the bar under them to drag (www/quanta_ui.js) */
+.q-table-resize { position: relative; height: 8px; cursor: ns-resize; }   /* The area to grab */
+.q-table-resize::before { content: ""; position: absolute; left: 0; right: 0; top: 3px; height: 2px; border-radius: 2px;
+  background: repeating-linear-gradient(90deg, #D0D5DD 0 6px, transparent 6px 10px); }
+.q-table-resize:hover::before { top: 2px; height: 4px; background: #98A2B3; }
+body.q-resizing, body.q-resizing * { cursor: ns-resize !important; user-select: none !important; }
+
+/* The head of every card of the analysis pages (Tables, Figures) ends with the same thin grey line
+   as the frozen head of the Tables cards (.q-sticky-head), so that it is clear where the fixed part
+   stops; a card with a frozen head has that head's line instead */
+.split-pane > div > .card:not(:has(.q-sticky-head)) > .card-header { border-bottom: 1px solid #EAECF0 !important; }
+
+/* Page 4: the normalization method and the batch on one row of the frozen head */
+.q-head-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 22px; }
+.q-head-row > .form-group, .q-head-row > .shiny-input-container { margin-bottom: 4px; width: auto; }
+.q-head-row .q-stepper { margin-bottom: 4px; }
+/* Page 4: the method shown, floated top right of the frozen head; a copy of the badge of the
+   internal report (.q-method-badge of report-internal.qmd, with its colours) */
+.q-sticky-head { display: flow-root; }
+.q-sticky-head .q-method-badge { float: right; margin: 0 0 6px 12px; }
+.q-method-badge { padding: 8px 12px; border-left: 4px solid #F4A259; background: #FFF6EC;
+  border-radius: 4px; font-size: .9em; line-height: 1.35; }
+.q-method-badge b { display: block; font-size: 1.15em; color: #0D121C; }
+/* A keyboard key next to a label (e.g. N: the next normalization method) */
+.q-key-hint { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px solid #D0D5DD; border-bottom-width: 2px;
+  border-radius: 4px; font-size: .75em; font-weight: 600; color: var(--q-muted); line-height: 1.4; vertical-align: 1px; }
+
+/* Page 5, layout B: the reports in one row on top; below, the export settings (2/3) and what the
+   export gives with its buttons (1/3); one column on narrow screens */
+/* ~80% of the window width, left-aligned (room for the column view of the export) */
+.q-p5 { display: flex; flex-direction: column; gap: 16px; width: min(80vw, 100%); max-width: none; }
+.q-p5 > .card, .q-p5-grid > .card { margin-bottom: 0; }
+.q-p5-report-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 28px; }
+.q-p5-report-method { flex: 0 1 380px; min-width: 260px; }
+.q-p5-report-method .form-group { margin-bottom: 4px; }
+.q-p5-report-buttons { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: flex-start; }
+.q-p5-report-buttons .q-gen-group + .q-gen-group { margin-top: 0; }
+.q-p5-report-buttons .q-gen-btn, .q-p5-report-buttons .q-gen-download { min-width: 180px; }
+/* One card: the settings (2/3) and, after a line, what will be exported (1/3); below each other
+   on narrow screens */
+.q-p5-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0; align-items: stretch; }
+.q-p5-settings { padding-right: 20px; }
+.q-p5-summary { padding-left: 20px; border-left: 1px solid #EAECF0; }
+@media (max-width: 1100px) {
+  .q-p5-grid { grid-template-columns: minmax(0, 1fr); }
+  .q-p5-settings { padding-right: 0; }
+  .q-p5-summary { padding: 12px 0 0; margin-top: 8px; border-left: 0; border-top: 1px solid #EAECF0; }
+}
+.q-p5-sec { border-top: 1px solid #EAECF0; padding: 10px 0 4px; }
+.q-p5-sec:first-child { border-top: 0; padding-top: 0; }
+.q-p5-sec-title { font-weight: 600; color: var(--q-navy); margin-bottom: 4px; }
+.q-p5-sec .form-group, .q-p5-sec .shiny-input-container { margin-bottom: 4px; }
+.q-p5-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; border-top: 1px solid #EAECF0; }
+.q-p5-two > .q-p5-sec { border-top: 0; }
+.q-p5-sum { font-size: .9em; margin: 0 0 12px; padding-left: 18px; }
+.q-p5-sum > li { padding: 3px 0; }
+.q-p5-sum-label { color: var(--q-muted); }
+.q-p5-sum ul { margin: 2px 0 0; padding-left: 18px; }
+.q-p5-grid { padding-bottom: 16px; }   /* Room at the bottom of the Export tables card */
+.q-p5-sum-warn { color: #B42318; font-weight: 600; }
+.q-p5-sum-empty { color: var(--q-muted); margin-bottom: 10px; }
+.q-p5-summary .btn, .q-p5-summary .shiny-download-link { width: 100%; }
+
+/* "Process data" (page 1): frozen at the bottom of the Settings card while the options scroll, with
+   the same thin grey line as the frozen heads */
+/* bottom: -20px: flush with the bottom edge (the card body's 20 px padding would otherwise leave a
+   row of options visible under it) */
+.q-sticky-action { position: sticky; bottom: -20px; z-index: 30; background: #FFFFFF;
+  margin: 8px -22px -20px; padding: 6px 22px 8px; border-top: 1px solid #EAECF0; }
+.q-sticky-action .btn { margin: 0; }

@@ -1,0 +1,206 @@
+---
+title: "Reports and exported tables (page 5)"
+---
+
+```{r}
+#| label: setup
+source("_prepare.R")
+tr <- tut$to_report
+# best <- tr[["best normalization"]]
+best <- "closest_norm"   # The app's default method ("best normalization" is not used for now)
+conc_file <- grep("\\.conc\\.xlsx$", tut$table_files, value = TRUE)[1]
+```
+
+Page 5 of the app, **Report export**, gives you the results to keep: two reports (the box
+**Reports**, at the top) and the tables of the data (the box **Export tables**, below it). The
+reports use one normalization method; the tables can be exported for several.
+
+## Normalization method of the reports
+
+<!-- "Best normalization" is not used for now:
+Choose the method first; the report buttons stay greyed out until you do. **Best** is the method with the
+lowest median RSD% among the QC replicates (here `r tut$method_labels[[best]]`), and each option shows
+its median RSD%: -->
+Choose the method first; the report buttons stay greyed out until you do. Each option shows its
+median RSD% among the QC replicates:
+
+```{r}
+#| label: table-final-norm
+rsd <- tr[["median RSD% per normalization"]]
+# tut_table(tibble::tibble(Option = c(paste("Best:", tut$method_labels[[best]]), unname(tut$method_labels[names(rsd)])),
+#                          `Median RSD%` = round(c(rsd[[best]], unname(rsd)), 1)), height = "240px")
+tut_table(tibble::tibble(Option = unname(tut$method_labels[names(rsd)]), `Median RSD%` = round(unname(rsd), 1)),
+          height = "240px")
+```
+
+Choose another method when, for example, 3.9 shows that it works clearly better for the compounds
+you are most interested in.
+
+## Reports
+
+| Button | Report | For |
+|---|---|---|
+| **QA/QC report (html)** | the internal report: all quality-control steps, tables and interactive figures, as on pages 2–4 of the app | checking and documenting the processing |
+| **Summary report (pdf)** | the external report: the project, the methods and the results in a few pages | sharing the results |
+
+The buttons are in the box **Reports**, next to the normalization method. A progress bar shows how
+far the report is. When it is ready, the **Download** button next to it is no longer greyed out. The reports name the settings that were used, so
+they document the processing.
+
+In the QA/QC report, click a figure with a compound list (e.g. 4.5 or 4.6) to use the arrow keys
+there: it gets a thin blue outline, and up / down go to the previous / next compound. Left / right
+switch the modes where a figure has two (4.5, 4.7, and the view in 3.12), otherwise they also go
+through the compounds. Only the outlined figure reacts to the keys.
+
+## Exported tables
+
+**Generate tables**, in the box **Export tables**, writes three Excel files for each ticked
+normalization method (four with *Export non-blank subtracted*), ready to download as one `.zip`
+file with **Download tables (.zip)**, which is greyed out until the tables have been generated.
+A progress bar shows how far the export is, and *What will be exported* next to the options
+lists the files in advance.
+
+| File | Content |
+|---|---|
+| `….norm.xlsx` | normalized peak areas of all features (also non-targeted); only with *Export non-blank subtracted* |
+| `….norm_blk.xlsx` | the same after blank subtraction (the blanks, when included, not blank-subtracted) |
+| `….conc.xlsx` | concentrations of the targeted compounds |
+| `….history.xlsx` | what the processing did with each feature and sample (see [Processing history](#processing-history)) |
+
+The options of the box choose the columns of the tables:
+
+- **Normalization methods**: one set of files per ticked method (`r tut$method_labels[[best]]` is ticked at first).
+- **Column order**:
+  - **Keep original** (chosen at first): the injections in the same order as in the input (the MS-DIAL
+    file or the feature table).
+  - **Rearrange columns**: the injections in blocks, shown as columns next to the metadata; drag
+    them into the order you want (the leftmost is the first block of the table). At first: QCs,
+    the study sample groups, blanks, calibration points. Within a block, the injections are in
+    batch and injection order. The button in the lower left corner of a block splits an injection
+    type into its groups (its classes, e.g. the QC groups or the calibration levels); each group
+    can then be placed anywhere, and the button of a group joins them again. When the blocks do
+    not fit, the view scrolls sideways.
+- **Include**: the study samples, QCs, blanks and calibration points (all ticked at first). The ×
+  of a block leaves it out: a whole injection type, or only that group. When some groups of a type
+  are left out, its box is orange with "(✓)"; ticking the box again brings all its groups back.
+- **Export non-blank subtracted** (unticked at first): also the file `….norm.xlsx`.
+- **Keep excluded features** (unticked at first): unticked, features detected in no study sample
+  (after blank subtraction; QCs, blanks and calibration points do not count) are left out of all
+  tables. The processing history lists them with the status *Not detected (not exported)*. Ticked,
+  they stay in the tables of peak areas.
+- **File formats**: Excel (`.xlsx`), CSV (one `.csv` file per sheet, without the *Legend* sheet),
+  or both (Excel ticked at first).
+
+With outlier removal off (processing settings), the outlier injections found by the internal
+standards (3.4) stay in the data: in the tables, their names and the injection information above them are in red, and the row *Outlier sample
+(N/Tot failed IS)* says "Outlier sample (X/Y failed IS)": X failed internal standards of the Y in total. The history file has a sheet
+*Settings* with the processing settings of the results.
+
+**Download parameters (.yml)** under the export saves these options with the processing settings, in
+the same file as on page 1; loading the file sets them again.
+
+On SciLifeLab Serve, very large tables (more than 55 million values, e.g. 60,000 features in
+900 injections) are written as `.csv` files only, with the same layout, since an Excel file
+of that size takes too much memory to create there. This concerns the table of peak areas, and
+the export box says so in advance. Run locally, QuaNTA always writes the Excel files as well.
+
+The tables have a column *Compound group* with the group of `Quant\<group>` in the `Comment`
+column of the input data.
+
+This is the start of a batch sheet of the concentration table of the example
+(`r basename(conc_file)`), the feature columns first and then the samples:
+
+```{r}
+#| label: table-export
+sh <- openxlsx::getSheetNames(conc_file)
+x <- openxlsx::read.xlsx(conc_file, sheet = sh[2], colNames = FALSE, rows = 1:40)
+hdr <- which(apply(x, 1, \(r) any(r %in% "Alignment ID")))[1]
+cols <- c(which(x[hdr, ] %in% c("Chemical", "LOD", "LLOQ", "ULOQ", "Min Conc.", "Max Conc.", "Avg. Conc.",
+                                "Median Conc.", "R2", "Model", "Calibration", "Notes")),
+          which(!is.na(x[hdr, ]))[seq(ncol(x) - 3, ncol(x))])
+cols <- unique(cols[cols <= ncol(x)])
+body <- x[(hdr + 1):nrow(x), cols]
+names(body) <- make.unique(as.character(unlist(x[hdr, cols])))
+tut_table(utils::head(body[!is.na(body$Chemical), ], 25), height = "380px")
+```
+
+**How to read it**
+
+- **Sheets**: *Full* has one row per compound over all batches (minimum, maximum, average and
+  median of the measured values of all batches together, the curve used per batch, and the notes
+  of the batches, batches with the same note together); then one sheet per batch with its limits,
+  statistics, model and **Notes**, the full text of the note icons of table 4.1.
+- **Statistics** (minimum, maximum, average, median) use the measured values of the study samples
+  only: values replaced by the LOD/LLOQ rules are left out.
+- **Blanks and calibration points** are never replaced: their values below the LOD/LLOQ (also those
+  that would be set to the LLOQ) are empty cells with *Replace values below the LOD/LLOQ* ticked,
+  and *n.d.* / *n.q.* without it.
+- **A compound without a valid curve in a batch** (neither the batch's own nor the global one) that
+  is exported in another batch: in *Full*, its values in that batch are *n.d.* (signal below the
+  LOD signal) or *n.q.* (otherwise), from the LOD signal and LLOQ of the batch, or the global ones.
+  Replaced, they are LLOQ / 4 and LLOQ / 2; without any LLOQ the cells stay empty, noted in the
+  processing history (*No LLOQ to impute with*).
+- **Coloured cells** in the sample columns are values that were replaced, are above the ULOQ, or
+  are capped at the peak of a quadratic curve (their value is the concentration of the peak; the
+  ULOQ column says "N/A (quadratic)" for quadratic curves); the last sheet, *Legend*, explains the
+  colours:
+
+```{r}
+#| label: table-legend
+leg <- openxlsx::read.xlsx(conc_file, sheet = "Legend", colNames = TRUE)
+fills <- c("#FAAFAF", "#FCEACF", "#D3EBF2", "#E0E0E0", "#9E9E9E", "#D9CFBF")   # The fills of the exported cells
+leg <- leg[!is.na(leg$Meaning) & nzchar(leg$Meaning), "Meaning", drop = FALSE][seq_along(fills), , drop = FALSE]
+leg$Colour <- ""
+DT::datatable(leg[, c("Colour", "Meaning")], rownames = FALSE, selection = "none",
+              options = list(dom = "t", paging = FALSE, ordering = FALSE)) |>
+  DT::formatStyle("Colour", backgroundColor = DT::styleRow(seq_along(fills), fills))
+```
+
+## Processing history
+
+Some steps of the processing cannot always be done the usual way, for example a batch without blank
+samples or a compound without a valid calibration curve in its batch. QuaNTA then uses a
+**fallback** (e.g. the blank of all batches, or the global curve) and logs it, as it logs every
+feature and sample it removes. The same log is shown in three places:
+
+- **In the app**, page 1, the tab *Processing history* next to the processing log: the fallbacks
+  and removals of each step, and the full feature and sample tables in a popup.
+- **In the internal report**, section 1.1, the tabs *Feature flow* (where the features ended),
+  *Fallbacks and removals*, *Feature history* and *Sample history*.
+- **In the exported tables**, the file `….history.xlsx` (each sheet also as a `.csv` file).
+
+```{r}
+#| label: table-history
+hist_file <- grep("\\.history\\.xlsx$", tut$table_files, value = TRUE)[1]
+```
+
+`r if (is.na(hist_file)) "" else paste0("The feature history of the example (", basename(hist_file), "), a few targeted compounds:")`
+
+```{r}
+#| label: table-feature-history
+if (!is.na(hist_file)) {
+  fh <- openxlsx::read.xlsx(hist_file, sheet = "Feature history", check.names = FALSE, sep.names = " ")
+  tut_table(utils::head(fh[fh$Type == "Targeted", ], 25), height = "380px")
+}
+```
+
+**How to read it**
+
+- **One row per feature** of the input data, also those removed on the way, with its **Status**:
+  where it ended (e.g. *Quantified*, *Kept*, *Removed (blank filter)*, *Not detected (not exported)*).
+- **A column per step**, in the order of the processing: what the step did with the feature
+  (*Passed*, *Removed* and why, *Not applied*). Empty: the step does not concern the feature, or
+  it was removed before. *Detected in study samples* says whether the feature was found in any
+  study sample, and if not, why it is not exported.
+- **Calibration, batch N**: the curve used in each batch, its own or the global one, or why the
+  compound was not quantified there.
+- The sheet **Sample history** does the same for the samples (outliers, vIS correction, replaced
+  IS zeros, the blank subtracted, the calibration of their batch), and **Events** lists every
+  logged event, with its kind: *removed*, *fallback*, *changed* (a value replaced) or *note*.
+
+::: {.callout-tip}
+## Reuse the processing
+Save the settings with **Download parameters** on page 1 or **Download parameters (.yml)** on page 5
+(also with the export options). Loading the file later, in the app or with `run_quanta.R` on the
+command line, processes new data the same way.
+:::

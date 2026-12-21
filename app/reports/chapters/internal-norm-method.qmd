@@ -1,0 +1,34 @@
+### `r method_label[[NORM_M]]` normalization [(3.9.`r NORM_K`)]{.q-num}
+
+`r norm_desc[[NORM_M]]`
+
+::: {.panel-tabset}
+
+#### QC RSD% before / after
+
+`r rsd_text`
+
+```{r}
+plot_rsd(NORM_M)
+```
+
+#### PCA by batch
+
+`r pca_text` `r pca_batch_text`
+
+```{r}
+#| fig-width: 13
+plot_pca(NORM_M, by = "batch")
+```
+
+#### PCA by sample group
+
+`r pca_text` `r pca_group_text`
+
+```{r}
+#| fig-width: 13
+plot_pca(NORM_M, by = "group")
+```
+
+:::
+

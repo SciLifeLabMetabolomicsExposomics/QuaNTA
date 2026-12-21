@@ -1,0 +1,65 @@
+<!-- "View source" and "Report an issue" (Quarto puts them in the footer when there is no table
+     of contents) moved to the end of the menu on the left -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var actions = document.querySelector(".nav-footer .toc-actions");
+  var menu = document.querySelector("#quarto-sidebar .sidebar-menu-container");
+  if (!actions || !menu) return;
+  actions.classList.add("sidebar-repo-actions");
+  menu.appendChild(actions);
+});
+</script>
+
+<!-- The menu on the left between pages (each page is a file of its own, with a new menu):
+     - the menu of the open page is expanded, and the link of its section shown last is highlighted
+       (the links point to headings, which Quarto does not take as links to the page);
+     - the menus opened or closed by the user stay so (in this browser tab) -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var sidebar = document.getElementById("quarto-sidebar");
+  if (!sidebar) return;
+  var KEY = "quanta-tutorial-menus";
+  var saved = {};
+  try { saved = JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch (e) { saved = {}; }
+
+  // Opened or closed without Bootstrap's animation (and without being saved as the user's choice)
+  function setOpen(ul, open) {
+    ul.classList.toggle("show", open);
+    sidebar.querySelectorAll('[data-bs-target="#' + ul.id + '"]').forEach(function (t) {
+      t.classList.toggle("collapsed", !open);
+      t.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+  var sections = sidebar.querySelectorAll("ul.collapse[id]");
+  sections.forEach(function (ul) {
+    if (ul.id in saved) setOpen(ul, saved[ul.id]);
+  });
+
+  // The links of the open page: their menus (and the menus around them) are expanded
+  var links = Array.prototype.filter.call(sidebar.querySelectorAll("a.sidebar-link[href]"), function (a) {
+    var u = new URL(a.href, location.href);
+    return u.pathname === location.pathname && u.hash;
+  });
+  links.forEach(function (a) {
+    for (var ul = a.closest("ul.collapse"); ul; ul = ul.parentElement.closest("ul.collapse")) {
+      setOpen(ul, true);
+    }
+  });
+  function highlight() {
+    links.forEach(function (a) {
+      a.classList.toggle("active", new URL(a.href, location.href).hash === location.hash);
+    });
+  }
+  highlight();
+  window.addEventListener("hashchange", highlight);
+
+  // The user's clicks on the menus
+  function remember(e) {
+    if (!e.target.matches || !e.target.matches("ul.collapse[id]")) return;
+    saved[e.target.id] = e.type === "shown.bs.collapse";
+    try { sessionStorage.setItem(KEY, JSON.stringify(saved)); } catch (err) { /* Not kept */ }
+  }
+  sidebar.addEventListener("shown.bs.collapse", remember);
+  sidebar.addEventListener("hidden.bs.collapse", remember);
+});
+</script>

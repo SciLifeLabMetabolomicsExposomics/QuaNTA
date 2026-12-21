@@ -1,0 +1,202 @@
+---
+title: "Internal standards and outliers (3.1–3.8)"
+---
+
+```{r}
+#| label: setup
+source("_prepare.R")
+box::use(show = projlib/show, util = projlib/msdial_utils, proc = projlib/proc)
+raw <- tut$raw
+tr <- tut$to_report
+is_se <- tr[["internal std. before qc"]]
+failed <- tr[["is failed internal std."]]
+is_out <- tr[["is outlier sample"]]
+is_rd <- SumExp::row_df(is_se)
+# The IS shown in 3.2 and 3.5: the first one, as preselected in the app
+i_sel <- 1L
+# The normalization method of 3.8 (bottom), the app's default: Closest RT ("best normalization" is
+# not used for now)
+# best <- tr[["best normalization"]]
+best <- "closest_norm"
+```
+
+Page 3 of the app, **Quality control and normalization**, facilitates quality control through evaluation of internal standards : which ones fail, which samples are
+outliers, and how stable signals are over the run.
+
+::: {.callout-note}
+## The batch of page 3
+When the data is processed per batch (with several batches), a **Batch** choice above table 3.1
+sets the batch of the RSD% in `3.1`, `3.2`, `3.9` and `3.10`.
+*Global* is all batches pooled into a single batch.
+The arrow keys ← / → switch it anywhere on page 3 (except after highlighting figure `3.12`, in which arrow keys are used to switch features).
+This tutorial shows *Global*. Without per-batch processing, the RSD% are always of all batches pooled.
+:::
+
+## 3.1 Internal standards
+All internal standards with their retention time, m/z, the RSD% of their raw peak areas over all
+samples (or the injections of the chosen batch), and the number of samples where they were not found (zero signal). **Failed** IS are red. In the
+app, select a row (or use the arrow keys ↑ / ↓) to show that IS in `3.2` and `3.5`.
+```{r}
+#| label: table-3-1
+d <- tibble::tibble(
+  `Internal standard` = is_rd$feature_name, `RT [min]` = round(is_rd$.rt, 2), `m/z` = round(is_rd$mz, 5),
+  `RSD% (raw)` = round(show$compute_rsd_per_feature(is_se[["raw"]]), 2),
+  `Zero values` = proc$count_zeros_per_feature(is_se[["raw"]]),
+  failed = failed
+)
+tut_table(d[, -6]) |>
+  DT::formatStyle(1:5, target = "row", backgroundColor = DT::styleRow(which(d$failed), "#F8D0D0"))
+```
+
+
+::: {.callout-tip}
+- **A low RSD%** (e.g. below 20–30%) means the IS was measured consistently; a high RSD% points to
+  drift, matrix effects or injection problems.
+- **Zero values** are samples where the IS had no signal at all.
+:::
+
+## 3.2 Raw RSD%
+```{r}
+prep <- show$is_rsd_by_group(is_se)
+```
+The RSD% of the raw peak areas of one IS (here **`r colnames(prep$rsd)[i_sel]`**) within each QC
+group and each sample class. *n* is the number of injections of the group; the zero values are included in the RSD%, and *n zeros* gives their number. The QC groups are
+replicates of the same material, so their RSD% shows the technical variation alone.
+```{r}
+#| label: table-3-2
+rsd <- prep$rsd[, i_sel]
+tut_table(tibble::tibble(Group = rownames(prep$rsd), `RSD%` = round(rsd, 2), n = prep$n,
+                         `n zeros` = paste0(prep$zeros[, i_sel], " / ", prep$n),
+                         Note = dplyr::case_when(prep$n < 2 ~ "Too few samples: RSD% needs at least 2",
+                                                 !is.finite(rsd) ~ "Not computable: all values 0 or missing",
+                                                 TRUE ~ "")),
+          caption = colnames(prep$rsd)[i_sel])
+```
+
+
+
+## 3.3 Outlier samples
+A sample is deemed an **outlier** when >20% of the IS in that sample deviate by >3 s.d. from their mean (in log scale). When this happens something is wrong with the whole sample,
+e.g. too little sample vol. <br>
+Outlier samples are removed before normalization
+(`r sum(is_out)` here). With the processing option *Non-calibration samples only*, calibration
+injections are never removed. With outlier removal off, the outliers are still found and listed here
+(column *Removed*: No), they then stay in the data and the exported tables mark them (a row *IS outlier
+(not removed)* and the injection name in orange). <br>
+The mean and SD of each internal standard are always calculated over all injections, even when the data is processed per batch.
+
+```{r}
+#| label: table-3-3
+n_out <- tr[["number of outlier internal std. per sample"]]
+tut_table(tibble::as_tibble(SumExp::col_df(is_se), rownames = "sample_id") |>
+            dplyr::mutate(n_out = unname(n_out[sample_id]), out = unname(is_out[sample_id])) |>
+            dplyr::filter(out %in% TRUE) |>
+            dplyr::transmute(Injection = sample_name, `Group (Class)` = Class, `Injection type` = sample_type,
+                             Batch = batch_id, `n outlier IS` = paste(n_out, "of", nrow(is_se)),
+                             Removed = if (isFALSE(tr[["outliers removed"]])) "No" else "Yes"))
+```
+
+::: {.callout-note}
+## Internal standards not found in a sample
+The mean and SD of each IS are taken from its non-zero values, zeroes (the IS was not found in
+that sample) counts as an outlying IS. After the outlier
+check, the remaining zeros of the IS are replaced, for the normalization only, by the mean of that IS
+in the same file type (`Sample`, `QC`, `Standard` or `Blank`), or by its mean in all samples when it
+has no value in that file type. The [processing history](reports-and-exports.qmd#processing-history)
+lists every replaced zero.
+:::
+
+
+
+## 3.4 Failed internal standards
+An IS **fails**, and is removed from the data set, when more than 10% of the samples have a zero value. Failed IS are removed before normalization. Here
+`r sum(failed)` of `r length(failed)` internal standards failed.
+
+```{r}
+#| label: table-3-4
+zeros <- proc$count_zeros_per_feature(is_se[["raw"]])
+n <- ncol(is_se)
+tut_table(tibble::tibble(`Internal standard` = is_rd$feature_name, `RT [min]` = round(is_rd$.rt, 2),
+                         `Zero values` = paste0(zeros, " / ", n, " (", round(100 * zeros / n, 1), "%)"))[failed, ])
+```
+
+
+::: {.callout-tip}
+- **Failed** IS are removed in order to avoid normalization artefacts due to missingness.
+:::
+
+
+
+## 3.5 Distribution of intensities of the internal standards
+The raw peak areas of the selected IS by sample group (left) and along the injection order (right).
+Outlier samples are drawn as crosses.
+```{r}
+#| label: figure-3-5
+cd <- SumExp::col_df(is_se)
+smp <- tibble::as_tibble(cd) |> dplyr::mutate(group = show$sample_group(cd))
+show$plotly_is_distribution(y = unname(is_se[["raw"]][i_sel, ]), smp = smp, name = is_rd$feature_name[i_sel],
+                            outlier = unname(is_out[colnames(is_se)] %in% TRUE), failed = isTRUE(failed[[i_sel]]),
+                            height = 480)
+```
+
+
+
+::: {.callout-tip}
+- **Boxes at similar heights in** in all groups with similar/same matrix. Since IS is added in the same amount
+  in all injections, injection types or sample groups with the same matrix should have similar signals. A group clearly higher or lower suggests a matrix effect in that group (e.g. not unusual for calibration injections).
+- **Along the injection order**, the points should theoretically form a flat band. A slope or a jump (e.g. at a
+  new batch) is likely instrument drift.
+:::
+
+## 3.6 Volumetric internal standards
+The volumetric IS (`vIS`) is added to the final extract just before injection. Deviation in peak area can be contributed to either matrix effects or technical variation.
+The bars are its raw peak area in each sample along the injection order.
+```{r}
+#| label: figure-3-6
+vis <- which(util$std_type(raw) %in% "vIS")
+rcd <- SumExp::col_df(raw)
+rsmp <- tibble::as_tibble(rcd) |> dplyr::mutate(group = show$sample_group(rcd))
+keep <- rcd$.ctrl_cat != "CalCurve"   # As in the app: calibration samples hidden by default
+show$plotly_vis_bars(unname(raw[["raw"]][vis[1], keep]), rsmp[keep, ], SumExp::row_df(raw)$feature_name[vis[1]],
+                     colour_by = "group")
+```
+
+::: {.callout-tip}
+- **A flatter row of bars** means little to no technical variance or matrix effect. Single low bars are likely failed injections, heavy matrix or heavy technical variation. The processing option *Pre-normalize by the volumetric IS* corrects
+  for this.
+:::
+
+## 3.7 RSD% of the volumetric internal standards
+The RSD% of the raw vIS peak areas within groups of samples: all samples, also the outliers and
+the calibration samples (not only those shown in 3.6). A low RSD% means that sample preparation is consistent and technical variance low.
+```{r}
+#| label: table-3-7
+vrsd <- show$vis_rsd_table(raw[["raw"]][vis, , drop = FALSE], SumExp::row_df(raw)$feature_name[vis], rcd)
+tut_table(vrsd, height = "300px")
+```
+
+## 3.8 Internal standards over the sequence
+```{r}
+norm_se <- tr[["normalized"]]
+keep <- util$ctrl_smpl_cat(norm_se) != "CalCurve"
+bars_se <- norm_se[util$is_internal_std(norm_se), keep]
+```
+The peak areas of all (non-failed) internal standards per sample along the injection order,
+stacked, with a LOESS trend of their total. The app has two panels to compare: here the raw values
+(top) and after `r tut$method_labels[[best]]` normalization (bottom).
+```{r}
+#| label: figure-3-7
+show$plotly_is_bars(bars_se, "raw", colour_by = "group", title = "Internal standards — Raw", height = 480)
+show$plotly_is_bars(bars_se, best, colour_by = "group",
+                    title = paste("Internal standards —", tut$method_labels[[best]]), height = 480)
+```
+
+
+
+::: {.callout-tip}
+- **Raw**: the height of the stacks follows the instrument response; a trend in the LOESS line is
+  drift over the run.
+- **Normalized**: the stacks should become even and the trend flatter. If they do not, the
+  normalization did not correct the drift well (compare the methods in 3.9).
+- **Closest RT**: As can be seen above, this figure is not very informative for closest RT normalization as it divides every IS area with itself, resulting in the ratio 1.
+:::

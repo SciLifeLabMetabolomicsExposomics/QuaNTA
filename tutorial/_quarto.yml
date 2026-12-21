@@ -1,0 +1,150 @@
+project:
+  type: website
+  output-dir: _site
+  render: ["*.qmd"]   # Not README.md (for the repository)
+  # The calibration curve viewer of the app, copied before each render (see _copy-viewer.ts)
+  pre-render: _copy-viewer.ts
+  resources: [assets/calcurve_viewer.js, assets/quanta_figs.js]
+
+website:
+  title: "Introduction"
+  description: "How to read and use the results of QuaNTA, step by step, with interactive figures."
+  repo-url: https://github.com/SciLifeLabMetabolomicsExposomics/QuaNTA
+  repo-subdir: tutorial
+  repo-actions: [source, issue]
+  sidebar:
+    style: docked
+    search: true
+    collapse-level: 1   # All menus collapsed (the one of the open page is expanded)
+    # A menu per page of the app, a submenu per tutorial page with links to its sections. The
+    # links use the IDs Quarto makes from the headings: rename a heading, update its link here.
+    contents:
+      - index.qmd
+      - section: "1 Input data and processing"
+        href: data-and-upload.qmd
+        contents:
+          - section: "File structure"
+            href: data-and-upload.qmd#file-structure
+            contents:
+              - text: "File types"
+                href: data-and-upload.qmd#file-types
+          - section: "MS-DIAL"
+            href: data-and-upload.qmd#ms-dial
+            contents:
+              - text: "The four sample rows"
+                href: data-and-upload.qmd#the-four-sample-rows
+              - text: "The feature columns"
+                href: data-and-upload.qmd#the-feature-columns
+              - text: "Naming conventions"
+                href: data-and-upload.qmd#naming-conventions
+              - text: "Example dataset"
+                href: data-and-upload.qmd#example-dataset
+          - text: "Other software tools"
+            href: data-and-upload.qmd#other-software-tools
+          - text: "Input checks"
+            href: data-and-upload.qmd#input-checks
+          - text: "Uploading and reading"
+            href: data-and-upload.qmd#uploading-and-reading
+          - text: "Processing settings"
+            href: data-and-upload.qmd#processing-settings
+      - section: "2 Data overview"
+        href: data-overview.qmd
+        contents:
+          - text: "2.1 Samples by category"
+            href: data-overview.qmd#samples-by-category
+          - text: "2.2 Calibration levels"
+            href: data-overview.qmd#calibration-levels
+          - text: "2.3 Classes of analytes"
+            href: data-overview.qmd#classes-of-analytes
+          - text: "2.4 The distribution of analytes across m/z and retention time"
+            href: data-overview.qmd#the-distribution-of-analytes-across-mz-and-retention-time
+          - text: "2.5 Distribution of m/z"
+            href: data-overview.qmd#distribution-of-mz
+          - text: "2.6 Distribution of intensities"
+            href: data-overview.qmd#distribution-of-intensities
+      - section: "3 Quality control and normalization"
+        contents:
+          - section: "Internal standards and outliers (3.1–3.8)"
+            href: internal-standards.qmd
+            contents:
+              - text: "3.1 Internal standards"
+                href: internal-standards.qmd#internal-standards
+              - text: "3.2 Raw RSD%"
+                href: internal-standards.qmd#raw-rsd
+              - text: "3.3 Outlier samples"
+                href: internal-standards.qmd#outlier-samples
+              - text: "3.4 Failed internal standards"
+                href: internal-standards.qmd#failed-internal-standards
+              - text: "3.5 Distribution of intensities of the internal standards"
+                href: internal-standards.qmd#distribution-of-intensities-of-the-internal-standards
+              - text: "3.6 Volumetric internal standards"
+                href: internal-standards.qmd#volumetric-internal-standards
+              - text: "3.7 RSD% of the volumetric internal standards"
+                href: internal-standards.qmd#rsd-of-the-volumetric-internal-standards
+              - text: "3.8 Internal standards over the sequence"
+                href: internal-standards.qmd#internal-standards-over-the-sequence
+          - section: "Normalization, filters and blanks (3.9–3.12)"
+            href: normalization-and-blanks.qmd
+            contents:
+              - text: "3.9 Comparison of normalization methods"
+                href: normalization-and-blanks.qmd#comparison-of-normalization-methods
+              - text: "3.10 RSD% values"
+                href: normalization-and-blanks.qmd#rsd-values
+              - text: "3.11 Removed targeted compounds"
+                href: normalization-and-blanks.qmd#removed-targeted-compounds
+              - text: "3.12 Blanks compared to samples"
+                href: normalization-and-blanks.qmd#blanks-compared-to-samples
+      - section: "4 Calibration and quantification"
+        contents:
+          - section: "Calibration limits (4.1–4.4)"
+            href: calibration-limits.qmd
+            contents:
+              - text: "4.1 Quantified analytes"
+                href: calibration-limits.qmd#calibration-curve-limits
+              - text: "4.2 Calibration per batch"
+                href: calibration-limits.qmd#calibration-per-batch
+              - text: "4.3 Calibration curve samples"
+                href: calibration-limits.qmd#calibration-curve-samples
+              - text: "4.4 Quantified analytes per batch"
+                href: calibration-limits.qmd#quantified-compounds-per-batch
+          - text: "4.5 Calibration curves per chemical"
+            href: calibration-curves.qmd
+          - section: "Concentrations (4.6 and 4.7)"
+            href: concentrations.qmd
+            contents:
+              - text: "4.6 Concentration"
+                href: concentrations.qmd#concentration
+              - text: "4.7 QC samples"
+                href: concentrations.qmd#qc-samples
+      - section: "5 Report export"
+        contents:
+          - section: "Reports and exported tables"
+            href: reports-and-exports.qmd
+            contents:
+              - text: "Normalization method of the reports"
+                href: reports-and-exports.qmd#normalization-method-of-the-reports
+              - text: "Reports"
+                href: reports-and-exports.qmd#reports
+              - text: "Exported tables"
+                href: reports-and-exports.qmd#exported-tables
+              - text: "Processing history"
+                href: reports-and-exports.qmd#processing-history
+              - text: "Reuse the processing"
+                href: reports-and-exports.qmd#reuse-the-processing
+
+format:
+  html:
+    theme: cosmo
+    css: styles.css
+    include-after-body: _sidebar-links.html   # "View source" / "Report an issue" in the menu
+    toc: false   # No "On this page": the sections are in the menu on the left
+    lightbox: true   # Images (the screenshots) open enlarged when clicked
+    mainfont: Lato, 'Segoe UI', sans-serif
+
+execute:
+  # Rendered locally (with R and the packages of the app); the results are stored in `_freeze/`,
+  # so that GitHub only publishes the pages and needs no R. Re-rendered when a page changes.
+  freeze: auto
+  echo: false
+  warning: false
+  message: false

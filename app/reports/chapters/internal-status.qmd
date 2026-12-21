@@ -1,0 +1,92 @@
+## Compound summary [(5.1)]{.q-num}
+
+Each targeted compound in each study sample gets one status, from the concentration before filtering
+(`conc0`) and the compound's limits: **Valid**, **> ULOQ, within curve** (above the ULOQ, the top of the linear range, but within a curve that was not cut at it), **> ULOQ, extrapolated** (above the top of the curve; quadratic curves without log calibration have no ULOQ), **< LLOQ**,
+**< LOD**, **Not detected**, **No valid calibration**, or **Removed** before calibration.
+
+```{r}
+# Horizontal bars of the statuses (stacked to 100%), one per row of `d` (`y`, `status`, `n`); the
+# legend in the order of the bars, above them (below, it would meet the axis title); hover: the number and share
+status_bars <- function(d, height, share_in_legend = FALSE) {
+  d <- d |> group_by(y) |> mutate(share = n / sum(n)) |> ungroup()
+  p <- plotly::plot_ly(height = height)
+  for (s in intersect(status_levels, as.character(unique(d$status)))) {
+    ds <- d[as.character(d$status) == s, ]
+    nm <- if (share_in_legend) sprintf("%s (%.1f%%)", s, 100 * sum(ds$share)) else s
+    # The texts now (formulas are evaluated later, when `s` is the last status)
+    lbl <- ifelse(ds$share >= 0.06, sprintf("%.0f%%", 100 * ds$share), "")
+    hov <- sprintf("%s<br>%s: %d (%.1f%%)", ds$y, s, ds$n, 100 * ds$share)
+    p <- plotly::add_trace(p, type = "bar", orientation = "h", x = ds$share, y = ds$y, name = nm,
+                           marker = list(color = unname(status_colors[s]), line = list(color = "#fff", width = 1)),
+                           text = lbl, textposition = "inside", insidetextanchor = "middle",
+                           hovertext = hov, hoverinfo = "text")
+  }
+  plotly::layout(p, barmode = "stack", bargap = 0.35,
+                 xaxis = list(title = "Share of compound × sample values", tickformat = ".0%", range = c(0, 1)),
+                 yaxis = list(title = "", autorange = "reversed", categoryorder = "trace"),
+                 legend = list(orientation = "h", x = 0, y = 1.02, yanchor = "bottom", traceorder = "normal",
+                               title = list(text = "<b>Status</b>  ")),
+                 margin = list(t = 10, b = 10)) |>
+    plotly::config(displaylogo = FALSE)
+}
+```
+
+::: {.panel-tabset}
+
+### Overall
+
+```{r}
+status_bars(study_long |> count(status) |> mutate(y = "All study samples"), height = 260, share_in_legend = TRUE)
+```
+
+### Sample groups
+
+```{r}
+grp_n <- study_long |> count(y = Class, status)
+status_bars(grp_n, height = 200 + 38 * length(unique(grp_n$y)))
+```
+
+### Per compound
+
+Compounds in rows, split by their compound group (Comment `Quant\<group>`): first *Other* (no group,
+or a group with a single IS), then each group with two or more IS; within each part sorted by the
+share of *Valid*. The buttons copy or save the shares as a table (one row per compound).
+
+```{r}
+#| fig-width: 10
+# The quant group of each compound, and the groups with 2 or more IS (as the Closest RT popup)
+std_type <- as.character(SumExp::row_df(raw)$.std_type)
+is_grp <- sub("^IS\\\\", "", std_type[grepl("^IS\\\\", std_type)])
+multi <- sort(names(which(table(is_grp) > 1)))
+grp_of <- stats::setNames(ifelse(grepl("^Quant\\\\", std_type), sub("^Quant\\\\", "", std_type), NA_character_),
+                          rownames(raw))
+heat <- study_long |> count(.row_id, status, .drop = FALSE) |>
+  group_by(.row_id) |> mutate(pct = 100 * n / sum(n)) |> ungroup() |>
+  left_join(distinct(study_long, .row_id, feature_name), by = ".row_id") |>
+  mutate(panel = ifelse(unname(grp_of[.row_id]) %in% multi, unname(grp_of[.row_id]), "Other"),
+         txt = paste0(feature_name, "<br>", status, ": ", round(pct, 1), "%"))
+# Rows from the top: per part a title row (empty: a small gap), then its compounds by share Valid
+ord <- heat |> filter(status == "Valid") |> arrange(desc(pct), feature_name)
+panels <- intersect(c("Other", multi), unique(ord$panel))
+rows <- if (length(panels) < 2) ord$feature_name else
+  unlist(lapply(panels, function(p) c(paste0("<b>", p, "</b>"), ord$feature_name[ord$panel == p])))
+heat$y <- factor(heat$feature_name, levels = rev(unique(rows)))
+p_heat <- ggplot(heat, aes(x = status, y = y, fill = pct, text = txt)) +
+  geom_tile() +
+  scale_fill_viridis_c(name = "% of samples", na.value = "white") +
+  scale_y_discrete(drop = FALSE) +   # The title rows too
+  labs(x = NULL, y = NULL) +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1), axis.text.y = element_text(size = 7))
+# The shares as a table (% of the study samples per status), for the buttons
+heat_tbl <- study_long |> count(Compound = feature_name, status) |>
+  group_by(Compound) |> mutate(pct = round(100 * n / sum(n), 1)) |> ungroup() |>
+  select(-n) |>
+  tidyr::pivot_wider(names_from = status, values_from = pct, values_fill = 0) |>
+  arrange(desc(Valid))
+htmltools::tagList(
+  show$data_buttons(heat_tbl, "compound_summary"),
+  plotly::ggplotly(p_heat, tooltip = "text", height = max(420, 14 * nlevels(heat$y) + 160))
+)
+```
+
+:::

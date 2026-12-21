@@ -1,0 +1,44 @@
+name: Create and publish a Docker image to ghcr.io
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    # Not in forks of the repository
+    if: github.event.repository.fork == false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write   # Lets GitHub's built-in token publish the image
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image name (lowercase, as Docker requires) and tag (date and time)
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> $GITHUB_ENV
+          echo "TAG=$(TZ="Europe/Stockholm" date +'%Y%m%d-%H%M%S')" >> $GITHUB_ENV
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64
+          load: true   # Kept locally: published only when the tests pass
+          tags: ${{ env.IMAGE }}:${{ env.TAG }}
+          # The image knows its own name and tag (the app's "Run locally" instructions)
+          build-args: QUANTA_IMAGE=${{ env.IMAGE }}:${{ env.TAG }}
+      - name: Run the tests in the image
+        # testthat is not part of the app's packages: installed in this throwaway container only (as
+        # root: the image runs as `shiny`, which cannot write to the R library)
+        run: |
+          docker run --rm --user root "$IMAGE:$TAG" Rscript -e 'install.packages("testthat"); testthat::test_dir("/srv/shiny-server/tests/testthat", stop_on_failure = TRUE)'
+      - name: Publish the image
+        run: docker push "$IMAGE:$TAG"

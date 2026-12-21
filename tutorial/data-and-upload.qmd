@@ -1,0 +1,332 @@
+---
+title: "1. Input data and processing"
+---
+
+```{r}
+#| label: setup
+source("_prepare.R")
+box::use(util = projlib/msdial_utils, settings = projlib/settings)
+raw <- tut$raw
+cd <- SumExp::col_df(raw)
+```
+The start page of QuaNTA where the user can fill in metadata, upload their data and process using their processing settings.
+All processing and export settings, as well as metadata, can be saved as a parameters file for ease of reprocessing at a later time or process new data with the same settings.
+<br>
+
+## File structure
+
+QuaNTA reads two input formats (chosen next to *Data file* on page 1):
+
+- [**MS-DIAL**](#ms-dial-format): the [MS-DIAL](https://systemsomicslab.github.io/compms/msdial/main.html)
+  **alignment result** format (described below).
+  
+- [**Other tools**](#other-software-tools) (software-agnostic): two tables, a feature table and an injection table, with
+  the same column names as an MS-DIAL file.
+
+Upload the example file as it is, or compressed as `.zip` or `.gz`.
+
+### File types
+
+The file types supported by QuaNTA (for the MS-DIAL file and for the tables of other tools):
+
+| File type | Content |
+|---|---|
+| `.txt` | the standard output format of MS-DIAL, as it is or edited to hold the metadata needed for quantification and more |
+| `.xlsx` | an Excel workbook with one or several sheets (QuaNTA asks which sheet has the data) |
+| `.tsv`, `.csv` | text separated by tabs, semicolons or commas, also with decimal commas (e.g. `1,5`) or saved as *Unicode text* |
+| `.zip`, `.gz` | compressed: a `.zip` must contain exactly one `.txt`, `.xlsx` or `.csv` file; a `.gz` only compressed text, with a name ending in `.txt.gz` or `.csv.gz` |
+
+## MS-DIAL format
+The legacy MS-DIAL output format of a single `.txt` file containing feature metadata, sample columns and peak areas / heights in every intesected cell between rows and columns.
+
+### The four sample rows
+
+The MS-DIAL data layout consists of four rows of **sample information** at the top as well as one row of injection names above all
+**feature** rows. Peak areas are read from the intersection between sample columns and feature rows.
+<br>
+
+### The feature columns
+
+The following feature metadata columns are required to use QuaNTA:
+`Alignment ID`, `Average Rt(min)`, `Average Mz`, `Metabolite name` and `Comment`. Duplicates of these will cause QuaNTA to reject the file and warn the user.
+Other columns are not used, but are carried through and appended to the QuaNTA results in the exported tables.
+
+A `Comment` with a `;` is split: the part before the first `;` is the Comment (e.g. `Quant` in
+`Quant; checked by AR`), and the rest goes into a new column `Comments2` of the exported tables.
+<br><br>
+
+This is the top-left corner of the example file:
+
+```{r}
+#| label: table-file-corner
+lines <- readLines(tut$input_file, n = 9, warn = FALSE)
+cells <- strsplit(lines, "\t", fixed = TRUE)
+hdr <- cells[[5]]
+keep_info <- match(c("Alignment ID", "Average Rt(min)", "Average Mz", "Metabolite name", "Comment"), hdr)
+first_smp <- which(hdr %in% cd$sample_name)[1:4]
+# The column before the samples names the four sample rows ("Class", "File type", ...)
+cols <- unique(c(keep_info, first_smp[1] - 1, first_smp))
+corner <- t(vapply(cells, function(x) { x <- c(x, rep("", max(cols))); gsub('"', "", x[cols]) }, character(length(cols))))
+colnames(corner) <- rep("", length(cols))
+knitr::kable(corner, align = "l") |>
+  kableExtra::kable_styling(full_width = FALSE, position = "left", font_size = 12) |>
+  kableExtra::row_spec(1:4, background = "#F4F6FB") |>
+  kableExtra::row_spec(5, bold = TRUE) |>
+  kableExtra::scroll_box(width = "100%")
+```
+
+<br>
+
+The four sample rows (shaded above) describe each injection column:
+
+| Row | Content | In QuaNTA |
+|---|---|---|
+| `Class` | the group of the sample, e.g. `Healthy`, `QC1`, `C0-5` | the groups in figures and statistics |
+| `File type` | `Sample`, `QC`, `Standard` or `Blank` | study sample, QC, calibration injection or method blank |
+| `Injection order` | a number | the order of injection |
+| `Batch ID` | a number | used for processing |
+
+
+### Naming conventions
+
+The **`Comment`** column tells QuaNTA what each feature is:
+
+| Comment | Meaning |
+|---|---|
+| `Quant` | a targeted compound, quantified with a calibration curve |
+| `Quant\<group>` | a targeted compound with a compound group after the backslash, e.g. `Quant\ATZ` (exported as the column *Compound group*) |
+| `IS` | an isotope-labelled internal standard |
+| `IS\<group>` | an internal standard with a compound group, e.g. `IS\ATZ` |
+| `vIS` | the volumetric internal standard |
+| `R` | removed from the data during "Read" step of QuaNTA |
+| empty or anything else | a non-targeted feature |
+<br>
+**Calibration injections** (`File type` = `Standard`) carry their concentration in the sample
+name, after `Cal`, with a dash instead of decimal point: `Cal0` (the zero calibrant), `Cal0-005` (0.005),
+`Cal0-5` (0.5), `Cal10` (10). <br>
+**QC injections** with the same `Class` are replicates of one QC material;
+several QC materials (e.g. `QC-low`, `QC-high`) are possible.
+
+When the file is read, QuaNTA checks the names of the calibration injections (see
+[Input checks](#input-checks)).
+
+### Example dataset
+
+The example dataset provided with the QuaNTA app is fully synthetic (generated from rules by
+`example_data/make_example_data.R`) and has `r sum(util$is_targeted_feature(raw))` targeted compounds,
+`r sum(util$is_internal_std(raw))` internal standards, `r sum(util$std_type(raw) %in% "vIS")` volumetric internal
+standard and `r sum(is.na(util$std_type(raw)) | util$std_type(raw) == "")` non-targeted features, measured in
+`r ncol(raw)` injections in `r length(unique(cd$batch_id))` batches. It is provided both as an
+MS-DIAL file and as the two tables of other tools (see below).
+
+## Other software tools
+
+Software agnostic data is uploaded as two tables: choose **Other tools**
+next to *Data file* on page 1, and upload the **feature table** and the **injection table**.
+
+**The feature table** has one row per feature: the five feature columns above (`Alignment ID`,
+`Metabolite name`, `Average Rt(min)`, `Average Mz`, `Comment`, with the
+[naming conventions](#naming-conventions)), then one column of peak areas per injection, named
+by the injection. Other columns are kept as feature information.
+
+**The injection table** has one row per injection, with the four sample rows of an MS-DIAL file
+as columns, and the injection name:
+
+| Column | Content |
+|---|---|
+| `File name` | identical name as its corresponding column in the feature table |
+| `Class` | the group, e.g. `Healthy`, `QC1` (empty: its `File type` is used) |
+| `File type` | `Sample`, `QC`, `Standard` or `Blank` |
+| `Injection order` | a whole number |
+| `Batch ID` | a whole number |
+| `Concentration` | optional: the concentration of a calibration standard (File type `Standard`) |
+
+A calibration standard with a `Concentration` does not need the `Cal<number>` name; without
+one, the concentration is read from its name as above.
+
+The link **Download a template** under each upload field downloads an empty template table with only the
+required columns and some made-up examplary fake rows (for MS-DIAL a `.txt` file, for other tools a `.csv` feature
+table and injection table).
+
+This is the top-left corner of the two tables of the example dataset
+(`example_data/generic_format/`):
+
+```{r}
+#| label: table-generic-example
+gen_dir <- file.path("..", "example_data", "generic_format")
+show_corner <- function(file, n_col) {
+  x <- utils::read.csv(file.path(gen_dir, file), nrows = 6, check.names = FALSE, colClasses = "character")
+  knitr::kable(x[, seq_len(min(n_col, ncol(x)))], align = "l") |>
+    kableExtra::kable_styling(full_width = FALSE, position = "left", font_size = 12) |>
+    kableExtra::scroll_box(width = "100%")
+}
+show_corner("QuaNTA_example_features.csv", 8)
+show_corner("QuaNTA_example_injections.csv", 6)
+```
+
+## Input checks
+
+QuaNTA checks the data in two steps. 
+
+**When you click Read data file**, the problems below stop
+the reading, a popup lists all of them, and the data cannot be processed until you correct the
+file (or the tables) and upload it again. The two tables of **Other tools** are checked first, then
+read like an MS-DIAL file, with the same checks.
+
+| Problem | Applies to |
+|---|---|
+| the file is not in the MS-DIAL format (e.g. without the `File type` row) | MS-DIAL |
+| the two tables uploaded the other way round | Agnostic |
+| a required column missing or used twice (the names must match exactly, including upper/lower case) | both |
+| an empty or repeated `Alignment ID` | both |
+| an injection name used twice (or an empty `File name`) | both |
+| a `File type` other than `Sample`, `QC`, `Blank` or `Standard` | both |
+| an `Injection order` or `Batch ID` that is empty or not a whole number | both |
+| an injection order used twice in a batch | both |
+| a class used both for QCs and for study samples | both |
+| a `Concentration` that is not a number of 0 or more, or given for an injection that is not a `Standard` | Agnostic |
+| an injection of the injection table without a column in the feature table, or named like a feature column | Agnostic |
+| no internal standard (`Comment` `IS` or `IS\<group>`) | both |
+| an internal standard or targeted compound without a `Metabolite name` | both |
+| an internal standard name used twice (also volumetric ones) | both |
+| an empty or non-numeric retention time or m/z | both |
+| negative peak areas | both |
+| a calibration name with two dashes in the concentration (`Cal0-5-1`) or a dash at its end | both |
+| a calibration name with a point or a comma instead of the dash (`Cal0.5`) | both |
+| a `Standard` named with `cal` but not `Cal<number>` (`cal5`, `Cal_5`, `Cal 5`) | both |
+| no zero calibrant (`Cal0`, or `Concentration` 0) | both |
+
+The checks of the calibration names apply only to data with targeted compounds, and not to
+standards with a `Concentration` in the injection table.
+
+**When you click Process data**, a popup lists what is probably, but not certainly, a mistake.
+You can proceed, or fix the file and upload it again:
+
+| Shown before processing | Applies to |
+|---|---|
+| `Comment` values that do not follow the [naming conventions](#naming-conventions) (e.g. `quant`, `IS-ATZ`); those that look like `Quant` or `IS` are in red, since they would be treated as non-targeted | both |
+| column names that look like a required one but are not exact (e.g. `Comment2`) | both |
+| empty or non-numeric peak areas (read as 0, not detected) | both |
+| a `Standard` without `Cal` in its name (treated as a study sample) | both |
+| a `Cal<number>` name of another `File type` (not used as a calibration standard) | both |
+| a concentration with a leading zero (`Cal05` is read as 5; 0.5 is `Cal0-5`) | both |
+
+## Uploading and reading
+
+The initial page has 3 sections: Input and metadata, reading and processing data and logs
+
+![Starting page of app when opened.](images/page1-start.png){.screenshot}
+
+
+### Upload file, read and process
+1. If the user has previously saved a parameters file it contains metadata, processing settings and which dataset was uploaded at the time of saving it as well as export preferences.
+2. Without previous parameters saved fill in metadata (optional). For **MS-DIAL format** choose a `.txt`, `.csv`, `.tsv` or `.xlsx` file, or a `.zip` or `.gz` (containing one of them) by clicking "Browse" in lower left corner (the link **Download a template** under it downloads a template of the file).
+For software agnostic format, choose **Other tools** and upload the feature table and the injection table ([Other software tools](#other-software-tools)).
+3. Choose whether to process batch-wise or globally and read file by clicking "Read data file". Global here means combining all batches present in the dataset into one large dataset and disregarding batches.<br> Page 2 (*Data overview*) is now viewable.
+   When the internal standards have compound groups (`IS\<group>`), a popup opens: choose which groups and
+   IS the *Closest RT* normalization may also use for features outside their group. The default is for all of them to be available for other compounds as well.
+   The popup can also be accessed from **Select groups** in the processing settings.
+
+![The popup of compound groups after reading the example data.](images/page1-crt-groups.png){.screenshot width="75%"}
+
+Uploading a new dataset (or loading a parameters file) clears all results of the previous one:
+the tables and figures of pages 2–4 and the processing log are empty until the new data is read
+and processed.
+
+![Example parameters file and data loaded and read.](images/page1-read.png){.screenshot}
+
+## Processing settings
+
+The settings are grouped as in the app. Hover the ⓘ next to each in the app for a brief summary and the supporting information of the publication for a  full description. options that the data cannot support (e.g. a volumetric IS option without a vIS) are
+greyed out.
+
+```{r}
+#| label: table-settings
+desc <- c(
+  per_batch = "Blank subtraction, calibration and QC rsd per batch (Batch ID), otherwise all batches together (Global).",
+  vis_prenorm = "Divide all peak areas (not of the IS) by the volumetric IS of each sample before normalization.",
+  rm_outlier = "Remove samples in which more than 20% of the internal standards deviate by more than 3 SD in all injections (log scale). Unticked, they are only listed (3.3) and marked in the exported tables.",
+  rm_outlier_scope = "Which samples can be removed as outliers: all injections, or all but the calibration samples.",
+  blank_filter = "Remove features whose maximum (or mean) in the study sample injections is not above factor × the blank mean.",
+  blank_filter_factor = "The factor of the blank filter.",
+  blank_filter_stat = "Compare the blank mean with the maximum or the mean of the study samples (QCs and calibration standards do not count).",
+  blank_subtract = "Subtract the blank mean (per batch, if selected) from the QCs and study samples. Unticked, the normalized or raw values are left untouched.",
+  rsd_filter = "Remove features with a high RSD% among the QC replicates (after normalization and blank subtraction).",
+  rsd_filter_scope = "Targeted, non-targeted features or both.",
+  rsd_max_targeted = "Maximum QC RSD% of targeted compounds.",
+  rsd_max_nontargeted = "Maximum QC RSD% of non-targeted features.",
+  optimize_cal_points = "End each curve just above the highest study sample (keeping at least 3 levels).",
+  set_minimum_number = "With *Optimize*: extend each curve to more levels than 3, when the data has them (a wish, not a requirement) ...",
+  min_cal_points = "... namely this many. With *Enforce ULOQ*, a curve is not extended above its ULOQ: it takes levels below the LLOQ (above the LOD) instead, as far as there are.",
+  average_cal_reps = "Average the replicates of each calibration level within a batch: per batch, each batch's own curve on its averages; otherwise one global curve with one point per level and batch.",
+  r2_filter = "Curves with a lower R² than the minimum are not valid ...",
+  min_r2 = "... namely this R².",
+  linear_only = "Fit linear curves only (no quadratic ones).",
+  linear_range_tol = "ULOQ of linear curves: top levels whose back-calculated mean deviates more than this (%) are above the linear range.",
+  enforce_linear_range = "Cut the curves at their ULOQ and refit them (otherwise they keep their range).",
+  log_calibration = "Fit each curve as a straight line in log-log scale (weighting 1, no quadratic curves); the ULOQ is then found by SCALiR.",
+  weight = "Weighting of the fit: the one with the largest R² (and the model), or a fixed 1, 1/x, 1/x².",
+  llox_method = "LOD / LLOQ thresholds from the zero calibrant: 3 / 10 × its mean, or its mean + 3 / 10 SD.",
+  use_rsd20 = "The LLOQ level must also have an RSD% of at most 20%.",
+  impute_llox = "Replace values below the LOD / LLOQ by LLOQ/4 and LLOQ/2 (otherwise reported as n.d. / n.q.)."
+)
+group <- c(per_batch = "Reading", vis_prenorm = "Quality control", rm_outlier = "Quality control",
+           rm_outlier_scope = "Quality control", blank_filter = "Quality control", blank_filter_factor = "Quality control",
+           blank_filter_stat = "Quality control", blank_subtract = "Quality control", rsd_filter = "Quality control", rsd_filter_scope = "Quality control", rsd_max_targeted = "Quality control",
+           rsd_max_nontargeted = "Quality control")
+# The names in the app (app/R/runReadMsdial.R, app/R/runProcess.R)
+in_app <- c(
+  per_batch = "Process data per batch", vis_prenorm = "Pre-normalize by the volumetric IS",
+  rm_outlier = "Remove outlier samples", rm_outlier_scope = "Outliers among", blank_filter = "Blank filter",
+  blank_filter_factor = "Blank filter factor", blank_filter_stat = "Compare the blanks with",
+  blank_subtract = "Blank subtraction", rsd_filter = "Remove features based on QC RSD%",
+  rsd_filter_scope = "Apply to", rsd_max_targeted = "Maximum QC RSD% of targeted features",
+  rsd_max_nontargeted = "Maximum QC RSD% of non-targeted features",
+  optimize_cal_points = "Optimize calibration curves based on sample range",
+  set_minimum_number = "Minimum calibration points per curve", min_cal_points = "Minimum n cal points per curve",
+  average_cal_reps = "Average calibration replicates per batch", r2_filter = "Minimum R²", min_r2 = "Minimum R² (0-1)",
+  linear_only = "Linear models only", linear_range_tol = "ULOQ: max error% from nominal conc.",
+  enforce_linear_range = "Enforce ULOQ", log_calibration = "Log scale calibration curve fitting",
+  weight = "Weighting method", llox_method = "LOD/LLOQ method",
+  use_rsd20 = "Use RSD 20% precision threshold for LLOQ", impute_llox = "Impute values below LOD/LLOQ"
+)
+po <- settings$processing_options
+show_val <- function(v) if (is.logical(v)) ifelse(v, "Yes", "No") else as.character(v)
+tbl <- tibble::tibble(
+  Group = ifelse(po$id %in% names(group), group[po$id], "Calibration"),
+  `In the app` = unname(in_app[po$id]),
+  Setting = po$id,
+  Default = vapply(po$default, \(x) show_val(x[[1]]), ""),
+  `What it does` = unname(desc[po$id])
+) |>
+  dplyr::filter(!is.na(`What it does`)) |>
+  dplyr::arrange(factor(Group, c("Reading", "Quality control", "Calibration")))
+tut_table(tbl, height = "480px", left = c("In the app", "What it does"))
+```
+
+<br>
+
+### Processing data
+
+4. Having chosen your processing settings click **Process data**. A popup will warn you of any problems detected in the raw data.
+
+![The popup before processing, with a note on the columns of the example file.](images/page1-process-popup.png){.screenshot width="75%"}
+
+5. Click **Proceed** to start. The *Processing log* on the right shows the progress; when it ends
+with "Finished.", pages 3 and 4 show the results.
+
+![Processing finished: the processing log on the right.](images/page1-processed.png){.screenshot}
+
+6. When processing is finished the "Processing history" tab will be automatically selected.
+In this view the various outcome of processing on samples, IS, vIS, non-targeted and targeted features, for each normalization or raw, can be evaluated.
+The `Feature flow` figure offers an overview of what transpired with all features.
+In the `Feature fallbacks and removals` the same information is organized as a table, with the addition of a summary of calibration status for targeted compounds.
+A detailed history of each targeted compound and non-targeted feature and sample is available in tabular format by clicking the `Feature history` or `Sample history` buttons.
+The `All events` button offers a table of everything that transpired during the entire processing session. These 3 tables are always exported together with the results in `Page 5: Report export`.
+
+
+::: {.callout-tip}
+## Save your settings
+**Download parameters**, in the header of the *Settings* card, saves metadata, processing
+settings and the name of the dataset (a `.yml` file; **Load parameters** sets them again).
+:::

@@ -1,0 +1,12 @@
+File name,Class,File type,Injection order,Batch ID,Concentration
+Blank_1,Blank,Blank,1,1,
+Cal0,Cal,Standard,2,1,0
+Cal0-5,Cal,Standard,3,1,0.5
+Cal5,Cal,Standard,4,1,5
+QC_1,QC1,QC,5,1,
+Sample_1,Control,Sample,6,1,
+Sample_2,Control,Sample,7,1,
+Sample_3,Control,Sample,8,1,
+Sample_4,Exposed,Sample,9,1,
+Sample_5,Exposed,Sample,10,1,
+Sample_6,Exposed,Sample,11,1,

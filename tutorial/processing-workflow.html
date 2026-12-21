@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuaNTA processing order</title>
+<!--
+  The order of the processing steps of QuaNTA, with every processing option, where it applies, the
+  fallbacks and which option wins when two conflict. Standalone (no libraries); the steps are the
+  data in `STEPS` below, written from app/scripts/read-msdial.R and app/scripts/process.R: update
+  it when the order of the processing changes.
+-->
+<style>
+:root {
+  --bg: #ffffff;
+  --panel: #f7f9fc;
+  --card: #ffffff;
+  --text: #1f2933;
+  --muted: #5f6b7a;
+  --line: #dde3ec;
+  --accent: #2780e3;
+  --accent-soft: #e8f1fc;
+  --title: #1f3b63;
+  --opt-bg: #eef3fb;
+  --opt-text: #1f4f8f;
+  --fallback: #a86100;
+  --fallback-bg: #fff4e0;
+  --priority: #6a3fb0;
+  --priority-bg: #f2ecfb;
+  --stop: #b42318;
+  --stop-bg: #fdecea;
+  --done: #2f7d4f;
+  --shadow: 0 1px 3px rgba(31, 59, 99, 0.08);
+  --s1: #2780e3; --s2: #7a5af5; --s3: #0f9d8a; --s4: #d97706; --s5: #c2410c; --s6: #475569;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161c; --panel: #1a2029; --card: #1d242e; --text: #e6e9ee; --muted: #9aa5b4;
+    --line: #2d3643; --accent: #5aa2f0; --accent-soft: #1e2d42; --title: #cfe0f7;
+    --opt-bg: #213148; --opt-text: #b9d4f6; --fallback: #f2b45a; --fallback-bg: #3a2c14;
+    --priority: #c3a6f2; --priority-bg: #2d2340; --stop: #f39a90; --stop-bg: #3d1e1b;
+    --done: #79c99a; --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161c; --panel: #1a2029; --card: #1d242e; --text: #e6e9ee; --muted: #9aa5b4;
+  --line: #2d3643; --accent: #5aa2f0; --accent-soft: #1e2d42; --title: #cfe0f7;
+  --opt-bg: #213148; --opt-text: #b9d4f6; --fallback: #f2b45a; --fallback-bg: #3a2c14;
+  --priority: #c3a6f2; --priority-bg: #2d2340; --stop: #f39a90; --stop-bg: #3d1e1b;
+  --done: #79c99a; --shadow: none;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.5 Lato, "Segoe UI", system-ui, sans-serif;
+}
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { color: var(--title); font-size: 1.6rem; margin: 0 0 4px; }
+.lead { color: var(--muted); margin: 0 0 18px; }
+code { font-family: Consolas, "SFMono-Regular", monospace; font-size: 0.88em; }
+
+/* Controls and legend */
+.controls {
+  display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px;
+  position: sticky; top: 0; z-index: 5;
+}
+.controls label { font-weight: 600; font-size: 0.9rem; }
+.controls select {
+  font: inherit; font-size: 0.9rem; padding: 5px 8px; border-radius: 6px; max-width: 100%;
+  border: 1px solid var(--line); background: var(--card); color: var(--text);
+}
+.controls button {
+  font: inherit; font-size: 0.85rem; padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card); color: var(--text);
+}
+.controls button:hover { border-color: var(--accent); color: var(--accent); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.82rem; color: var(--muted); margin: 12px 0 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.opt-info {
+  display: none; margin-top: 10px; padding: 8px 12px; border-left: 3px solid var(--accent);
+  background: var(--accent-soft); border-radius: 0 6px 6px 0; font-size: 0.9rem;
+}
+.opt-info.show { display: block; }
+
+/* Stages and steps */
+.stage { margin-top: 30px; }
+.stage-head {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  border-bottom: 2px solid var(--line); padding-bottom: 6px; margin-bottom: 12px;
+}
+.stage-head h2 { font-size: 1.15rem; margin: 0; color: var(--title); }
+.stage-head .where { font-size: 0.85rem; color: var(--muted); }
+.stage-head .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; align-self: center; }
+.steps { list-style: none; margin: 0; padding: 0 0 0 22px; position: relative; }
+.steps::before {
+  content: ""; position: absolute; left: 9px; top: 6px; bottom: 6px; width: 2px;
+  background: var(--stage-color); opacity: 0.35;
+}
+.step {
+  position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+  margin: 0 0 10px; box-shadow: var(--shadow); transition: opacity 0.15s, border-color 0.15s;
+}
+.step::before {
+  content: ""; position: absolute; left: -18px; top: 15px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--card); border: 2px solid var(--stage-color);
+}
+.step.optional::before { border-style: dashed; }
+.step-head {
+  display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; cursor: pointer;
+  background: none; border: 0; padding: 10px 12px; font: inherit; color: inherit; border-radius: 8px;
+}
+.step-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num {
+  flex: none; min-width: 28px; height: 22px; border-radius: 11px; font-size: 0.8rem; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; color: #fff; background: var(--stage-color);
+  margin-top: 1px;
+}
+.head-main { flex: 1; min-width: 0; }
+.title { font-weight: 700; }
+.summary { color: var(--muted); font-size: 0.9rem; margin-top: 1px; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 0.76rem; line-height: 1.3;
+  padding: 2px 7px; border-radius: 10px; white-space: nowrap;
+}
+.chip.opt { background: var(--opt-bg); color: var(--opt-text); }
+.chip.scope { border: 1px solid var(--line); color: var(--muted); }
+.chip.always { border: 1px solid var(--line); color: var(--done); }
+.chip.fallback { background: var(--fallback-bg); color: var(--fallback); font-weight: 700; }
+.chip.priority { background: var(--priority-bg); color: var(--priority); font-weight: 700; }
+.chip.stop { background: var(--stop-bg); color: var(--stop); font-weight: 700; }
+.chevron { flex: none; color: var(--muted); transition: transform 0.15s; margin-top: 2px; }
+.step.open .chevron { transform: rotate(90deg); }
+.body { display: none; padding: 0 14px 14px 50px; font-size: 0.92rem; }
+.step.open .body { display: block; }
+.body h4 { margin: 12px 0 4px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.body ul { margin: 0; padding-left: 18px; }
+.body li { margin: 2px 0; }
+.flag {
+  margin: 6px 0; padding: 6px 10px; border-radius: 6px; font-size: 0.9rem;
+  display: flex; gap: 8px; align-items: flex-start;
+}
+.flag b { white-space: nowrap; }
+.flag.fallback { background: var(--fallback-bg); }
+.flag.fallback b { color: var(--fallback); }
+.flag.priority { background: var(--priority-bg); }
+.flag.priority b { color: var(--priority); }
+.flag.stop { background: var(--stop-bg); }
+.flag.stop b { color: var(--stop); }
+.done-list { list-style: none; padding-left: 0 !important; columns: 2 280px; column-gap: 20px; }
+.done-list li { break-inside: avoid; font-size: 0.85rem; color: var(--muted); padding-left: 18px; position: relative; }
+.done-list li::before { content: "\2713"; position: absolute; left: 0; color: var(--done); }
+.done-list li.cond::before { content: "\25CB"; color: var(--muted); }
+.note-small { font-size: 0.82rem; color: var(--muted); }
+
+/* Highlight of one option */
+body.filtering .step:not(.hit) { opacity: 0.32; }
+body.filtering .step.hit { border-color: var(--accent); }
+.chip.opt.hit { background: var(--accent); color: #fff; }
+
+.icon { width: 13px; height: 13px; flex: none; }
+footer { margin-top: 36px; color: var(--muted); font-size: 0.82rem; border-top: 1px solid var(--line); padding-top: 10px; }
+@media (max-width: 600px) {
+  .body { padding-left: 14px; }
+  .steps { padding-left: 18px; }
+  .controls { position: static; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>The order of the processing</h1>
+  <p class="lead">
+    Every step QuaNTA applies to the data, in the order it applies them, with the processing option
+    of each. Click a step for what it does and for what has already happened to the data before it.
+  </p>
+
+  <div class="controls" role="region" aria-label="Controls">
+    <label for="opt-select">Show an option:</label>
+    <select id="opt-select"><option value="">All steps</option></select>
+    <button type="button" id="expand-all">Expand all</button>
+    <button type="button" id="collapse-all">Collapse all</button>
+  </div>
+  <div class="opt-info" id="opt-info"></div>
+
+  <div class="legend" aria-label="Legend">
+    <span><span class="chip opt">Option</span> a processing option (as named in the app)</span>
+    <span><span class="chip fallback">&#9888; fallback</span> what happens when a step cannot be done as set</span>
+    <span><span class="chip priority">&#8644; priority</span> which wins when options or data conflict</span>
+    <span><span class="chip stop">&#10005; stop</span> the step stops the processing</span>
+    <span><span class="chip always">always</span> done in every run (its options change how); without it, a dashed circle: only with its option</span>
+  </div>
+
+  <div id="stages"></div>
+
+  <footer>
+    From <code>app/scripts/read-msdial.R</code> ("Read data file") and
+    <code>app/scripts/process.R</code> ("Process data"). From the blank filter on, every step is done for each of the four data versions (raw,
+    closest IS, LOESS, multivariate); the calibration for each of them, once for all batches together
+    (the global curve) and once per batch. What each step did with each feature and sample of a run
+    is in its processing history (the last stage).
+  </footer>
+</div>
+
+<script>
+// ---------------------------------------------------------------------------------------------
+// The processing options (labels as in the app, with their defaults)
+// ---------------------------------------------------------------------------------------------
+var OPTIONS = {
+  per_batch:            { label: "Process data per batch", def: "on", group: "Reading" },
+  vis_prenorm:          { label: "Pre-normalize by the volumetric IS", def: "off", group: "Quality control" },
+  rm_outlier:           { label: "Remove outlier samples", def: "on", group: "Quality control" },
+  rm_outlier_scope:     { label: "Outliers among", def: "All injections", group: "Quality control" },
+  blank_filter:         { label: "Blank filter", def: "on", group: "Quality control" },
+  blank_filter_factor:  { label: "Blank filter factor", def: "5", group: "Quality control" },
+  blank_filter_stat:    { label: "Compare the blanks with", def: "maximum of the study samples", group: "Quality control" },
+  rsd_filter:           { label: "Remove features based on QC RSD%", def: "off", group: "Quality control" },
+  rsd_filter_scope:     { label: "Apply to (QC RSD% filter)", def: "Targeted and non-targeted", group: "Quality control" },
+  rsd_max:              { label: "Maximum QC RSD% (targeted / non-targeted)", def: "30 / 30", group: "Quality control" },
+  // Calibration: in the order of the app (calibration levels, LOD and LLOQ, curve fit, linear
+  // range, curve validity)
+  average_cal_reps:     { label: "Average calibration replicates per batch", def: "off", group: "Calibration" },
+  optimize_cal_points:  { label: "Optimize calibration curves based on sample range", def: "off", group: "Calibration" },
+  min_cal_points:       { label: "Minimum calibration points per curve", def: "off (3 levels)", group: "Calibration" },
+  llox_method:          { label: "LOD/LLOQ method", def: "mean + 3 (or 10) SD of Cal0", group: "Calibration" },
+  use_rsd20:            { label: "Use RSD 20% precision threshold for LLOQ", def: "on", group: "Calibration" },
+  impute_llox:          { label: "Replace values below the LOD/LLOQ", def: "on", group: "Calibration" },
+  log_calibration:      { label: "Log scale for calibration curve fitting", def: "off", group: "Calibration" },
+  weight:               { label: "Weighting method", def: "Largest R² (iterative)", group: "Calibration" },
+  linear_only:          { label: "Linear models only", def: "off", group: "Calibration" },
+  linear_range_tol:     { label: "Linear range: maximum deviation of the top level", def: "15%", group: "Calibration" },
+  enforce_linear_range: { label: "Enforce linear range (cut the curves at the ULOQ)", def: "off", group: "Calibration" },
+  r2_filter:            { label: "Minimum R² of the calibration curves", def: "off (0.99)", group: "Calibration" },
+  keep_all_calcurves:   { label: "Keep all calibration curves", def: "off", group: "Calibration" },
+  final_norm:           { label: "Final normalization method (page 5)", def: "the best one ([[best]])", group: "Report export" }
+};
+
+// ---------------------------------------------------------------------------------------------
+// The steps, in the order they are done. `done`: what the step has done to the data, as listed in
+// "Already done" of the steps after it; `optional`: only done with its option.
+// ---------------------------------------------------------------------------------------------
+var STAGES = [
+  { id: "read", title: "Reading the file", where: "“Read data file” · read-msdial.R", color: "var(--s1)" },
+  { id: "check", title: "Before processing", where: "“Process data”: the settings and the popup", color: "var(--s2)" },
+  { id: "is", title: "Internal standards and normalization", where: "process.R · raw peak areas, all batches together", color: "var(--s3)" },
+  { id: "blank", title: "Blank and QC filters", where: "process.R · each normalization method", color: "var(--s4)" },
+  { id: "cal", title: "Calibration and quantification", where: "process.R · each method, global curve and each batch", color: "var(--s5)" },
+  { id: "export", title: "History, reports and exported tables", where: "process.R (the history) · page 5", color: "var(--s6)" }
+];
+
+var STEPS = [
+  // ---- Reading ----
+  { stage: "read", title: "Parse the file", summary: "Sample rows, feature rows and their peak areas",
+    scope: ["all samples"], options: [],
+    what: [
+      "The required columns are found by their exact names (<code>Alignment ID</code>, <code>Average Rt(min)</code>, <code>Average Mz</code> or <code>Quant mass</code>, <code>Metabolite name</code>, <code>Comment</code>).",
+      "Features with <code>Comment</code> = <code>R</code> are removed.",
+      "<code>Comment</code> tells each feature's type: <code>Quant</code> (targeted), <code>IS</code>, <code>vIS</code>, or non-targeted.",
+      "Empty or non-numeric peak areas are read as 0 (not detected) and listed in the log."
+    ],
+    flags: [
+      { type: "fallback", text: "A <code>Comment</code> that does not follow the conventions (e.g. <code>quant</code>, <code>IS-ATZ</code>) makes the feature non-targeted; listed in the popup before processing." },
+      { type: "fallback", text: "A column with a similar but not exact name (e.g. <code>Comment2</code>) is not used." }
+    ],
+    done: "Features with Comment R removed; empty values read as 0" },
+  { stage: "read", title: "Check the file for errors", summary: "Problems that must be fixed in the file",
+    scope: ["all samples"], options: [],
+    what: [
+      "The same injection order twice in a batch; two internal standards with the same name; a class used for both QC and study samples; a missing retention time or m/z."
+    ],
+    flags: [
+      { type: "stop", text: "Any of these: the data is not saved and a popup lists the problems. <code>Blank</code> samples are also required (in at least one batch)." }
+    ],
+    done: "File checked (no input errors)" },
+  { stage: "read", title: "Batches and mode", summary: "Which batches, and whether there will be a calibration",
+    scope: ["all samples"], options: ["per_batch"],
+    what: [
+      "With <b>Process data per batch</b> off, all samples become one batch (<code>all</code>): every per-batch step below is then done once, for all samples.",
+      "Each batch is checked for Blank, QC and calibration (CalCurve) samples.",
+      "Without <code>Quant</code> features or without calibration samples, the data is processed in <b>non-targeted mode</b>: no calibration."
+    ],
+    flags: [
+      { type: "fallback", text: "A batch without blanks: the average of all blank samples is subtracted from it ([[blanksub]])." },
+      { type: "fallback", text: "A batch without QC samples: the QC-based evaluations do not include it." },
+      { type: "fallback", text: "A batch without calibration samples: it is quantified with the global curve ([[batchglobal]])." },
+      { type: "fallback", text: "Non-targeted mode: the processing ends after [[qcrsd]]; the calibration options are greyed out." }
+    ],
+    done: "Batches set (or one batch “all”); targeted or non-targeted mode" },
+
+  // ---- Before processing ----
+  { key: "settingsfix", stage: "check", title: "Settings that cannot be used together", summary: "Corrected before the processing starts",
+    scope: ["settings"], options: ["average_cal_reps", "log_calibration", "llox_method", "use_rsd20", "weight", "linear_range_tol", "min_cal_points", "vis_prenorm", "rsd_filter_scope"],
+    what: [
+      "The app greys out (and switches off) the options the data or the other settings do not allow, with a short note under the option saying why; a value outside its range is corrected. The popup lists what was changed and notes on the data.",
+      "Without <b>Minimum calibration points per curve</b>, the minimum is 3 levels."
+    ],
+    flags: [
+      { type: "priority", text: "<b>Average calibration replicates</b> wins over <b>Use RSD 20% precision threshold</b> and the LOD/LLOQ method <b>mean + SD</b>: averaged points have no replicates, so the RSD% threshold is off and the method is <b>mean</b>." },
+      { type: "priority", text: "<b>Log scale</b> wins over the <b>Weighting method</b> (only weight 1), <b>Linear models only</b> (not used: always a straight line) and the <b>Linear range tolerance</b> (not used: SCALiR finds the linear range, [[uloq]])." },
+      { type: "fallback", text: "Fewer than 2 Cal0 replicates: no <b>mean + SD</b> (then <b>mean</b>). Fewer than 2 replicates per level: no <b>RSD 20% precision threshold</b>." },
+      { type: "fallback", text: "No volumetric IS: no vIS pre-normalization. No targeted features: the QC RSD% filter applies to non-targeted features only." }
+    ],
+    done: "Settings checked and corrected" },
+
+  // ---- Internal standards and normalization ----
+  { key: "vis", stage: "is", title: "vIS pre-normalization", summary: "Every peak area divided by the volumetric IS of its sample",
+    scope: ["all batches together"], options: ["vis_prenorm"], optional: true,
+    what: [
+      "Every peak area (also of the internal standards) is divided by the vIS area of its sample and multiplied by the average vIS area of all injections.",
+      "With several vIS: one after the other. The vIS themselves are not changed."
+    ],
+    flags: [
+      { type: "fallback", text: "A sample without a vIS value (0 or missing) is left uncorrected by that vIS (nothing takes its place); with several vIS, the others still correct it. These samples are named in the report (3.6), the app and the processing history." }
+    ],
+    done: "Peak areas corrected by the vIS (with the option)", cond: true },
+  { key: "failedis", stage: "is", title: "Failed internal standards", summary: "IS with zeros in more than 10% of the injections removed",
+    scope: ["all batches together"], options: [],
+    what: [
+      "An internal standard with zeros in more than 10% of the injections is removed (also from the data)."
+    ],
+    flags: [
+      { type: "stop", text: "All internal standards failed: the data cannot be normalized." }
+    ],
+    done: "Failed internal standards removed" },
+  { key: "outlier", stage: "is", title: "Outlier samples", summary: "Samples in which > 20% of the IS deviate by > 3 SD or are missing",
+    scope: ["all batches together"], options: ["rm_outlier", "rm_outlier_scope"], optional: true,
+    what: [
+      "For each internal standard: the log of its non-zero peak areas (after [[vis]] and [[failedis]]), their mean and SD over all injections of all batches.",
+      "An IS counts as outlying in a sample when it is more than 3 SD from its mean there, or is zero (not found) there.",
+      "A sample in which more than 20% of the internal standards are outlying is removed from all the data."
+    ],
+    flags: [
+      { type: "priority", text: "<b>Outliers among: Non-calibration samples only</b>: calibration samples are never removed, but they still count for the mean and SD." }
+    ],
+    done: "Outlier samples removed (with the option)", cond: true },
+  { key: "iszeros", stage: "is", title: "Zeros of the internal standards", summary: "Replaced for the normalization",
+    scope: ["all batches together"], options: [],
+    what: [
+      "The remaining zeros of the internal standards (not failed, in the samples kept after [[outlier]]) are replaced by the mean of the IS in the same file type (Sample, QC, Standard, Blank), of its non-zero values.",
+      "Only in the IS used for the normalization: the data itself keeps its zeros."
+    ],
+    flags: [
+      { type: "fallback", text: "An IS without any value in a file type (e.g. zero in all blanks): its mean in all samples is used there. Logged in the processing history." }
+    ],
+    done: "Zeros of the IS replaced for the normalization" },
+  { key: "norm", stage: "is", title: "Normalization by the internal standards", summary: "Three normalized versions of the data, next to the raw one",
+    scope: ["all batches together", "4 data versions"], options: [],
+    what: [
+      "<b>Closest IS</b>: each feature divided by the internal standard closest in retention time.",
+      "<b>LOESS</b>: per sample, a LOESS fit over retention time of the internal standards (relative to their mean in the measured samples, without blanks and calibration samples); in log scale.",
+      "<b>Multivariate (PCA)</b>: a factor per sample from the first principal component of the internal standards.",
+      "The <b>raw</b> data is kept as a fourth version. All of the steps below are done for each version."
+    ],
+    flags: [
+      { type: "fallback", text: "The multivariate normalization cannot be computed (e.g. too few internal standards): it is skipped; the other methods are used." }
+    ],
+    done: "Normalized: closest IS, LOESS, multivariate (+ raw)" },
+  { key: "best", stage: "is", title: "The best normalization method", summary: "Lowest median RSD% of the QC replicates",
+    scope: ["all batches together"], options: [],
+    what: [
+      "The median RSD% of the QC replicates of each method, before the blank steps. The method with the lowest one is preselected as the final method (page 5)."
+    ],
+    flags: [
+      { type: "fallback", text: "No QC replicates: the replicates of the calibration levels are used. Neither: LOESS is chosen." }
+    ],
+    done: "Best normalization method chosen (preselected on page 5)" },
+  { stage: "is", title: "Internal standards set aside", summary: "Not features to quantify",
+    scope: ["all batches together"], options: [],
+    what: [ "The internal standards are removed from the features (they were used for the normalization; shown in 3.1–3.7)." ],
+    flags: [],
+    done: "Internal standards removed from the features" },
+
+  // ---- Blank and QC filters ----
+  { key: "blankfilter", stage: "blank", title: "Blank filter", summary: "Features not clearly above the blanks removed",
+    scope: ["all batches together", "each data version"], options: ["blank_filter", "blank_filter_factor", "blank_filter_stat"], optional: true,
+    what: [
+      "A feature is kept if the maximum (default) or, with that option, the mean of the study samples is above factor × the mean of the blanks; otherwise it is removed (kept as an empty row, listed in 3.10). QCs and calibration standards do not count.",
+      "Done on the normalized data of each version separately, so a feature can be removed in one version and kept in another."
+    ],
+    flags: [
+      { type: "priority", text: "The volumetric IS is never removed by the filters (it is added to the blanks too)." },
+      { type: "fallback", text: "The ratio to the blank mean cannot be computed (no value in the study samples nor the blanks): the feature is removed; the processing history tells why." },
+      { type: "fallback", text: "No study samples, or no blanks left (all removed as outliers): the blank filter is skipped and no feature is removed; the processing history logs why." }
+    ],
+    done: "Features at the blank level removed (with the option)", cond: true },
+  { key: "blanksub", stage: "blank", title: "Blank subtraction", summary: "The blank average subtracted from the samples",
+    scope: ["each batch", "each data version"], options: ["per_batch"],
+    what: [
+      "From each sample: the mean of the blanks of its batch, per feature. Negative values become 0.",
+      "Calibration samples are not blank-subtracted. The blanks themselves are set aside (quantified later without subtraction, [[blanksq]]).",
+      "The global curve uses the same subtracted values: there, too, each injection gets the blanks of its own batch (not one mean of all batches)."
+    ],
+    flags: [
+      { type: "fallback", text: "A batch without blanks: the mean of all blank samples is subtracted." }
+    ],
+    done: "Blank average subtracted (not from calibration samples)" },
+  { key: "qcrsd", stage: "blank", title: "QC RSD% filter", summary: "Features with a high RSD% in the QC replicates removed",
+    scope: ["all batches together", "each data version"], options: ["rsd_filter", "rsd_filter_scope", "rsd_max"], optional: true,
+    what: [
+      "The RSD% of each feature among the QC replicates of all batches, on the blank-subtracted data of each version. Above the maximum (for targeted or non-targeted features, as set in <b>Apply to</b>): removed from all batches."
+    ],
+    flags: [
+      { type: "fallback", text: "Fewer than 2 QC samples of the same class: the filter is skipped with a warning." },
+      { type: "priority", text: "The volumetric IS is never removed." },
+      { type: "fallback", text: "Non-targeted mode: the processing ends here." }
+    ],
+    done: "Features with a high QC RSD% removed (with the option)", cond: true },
+
+  // ---- Calibration ----
+  { key: "avgcal", stage: "cal", title: "Average the calibration replicates", summary: "One point per level and batch",
+    scope: ["global curve", "each batch"], options: ["average_cal_reps", "per_batch"], optional: true,
+    what: [
+      "The replicates of each calibration level within a batch (of the data file) are averaged into one point.",
+      "Processed per batch: each batch is calibrated with its own averaged points, the global curve (on the averaged points of all batches) as the fallback ([[batchglobal]]). Not per batch: the curve of all samples has one point per level and batch."
+    ],
+    flags: [
+      { type: "priority", text: "Without <b>Process data per batch</b> the averages are still taken per batch of the data file, not over all batches together." }
+    ],
+    done: "Calibration replicates averaged per batch (with the option)", cond: true },
+  { stage: "cal", title: "Targeted compounds only", summary: "The compounds to calibrate",
+    scope: ["global curve", "each batch"], options: [],
+    what: [ "Only <code>Quant</code> features, and only those not removed by the blank or QC RSD% filter of this data version." ],
+    flags: [],
+    done: "Only the targeted compounds left" },
+  { key: "log", stage: "cal", title: "Log scale", summary: "Straight lines in log-log scale",
+    scope: ["global curve", "each batch"], options: ["log_calibration"], optional: true,
+    what: [
+      "Each curve is fitted as a straight line of ln(signal) on ln(concentration) ([[fit]]); a sample's concentration is calculated back from its signal on the same line.",
+      "Only the fit is in log scale: the data, the limits and the reported values stay in the original scale. Points with a signal of 0 are left out of the fit (a log of 0 does not exist); a sample with signal 0 gets concentration 0 before the LOD/LLOQ rules ([[conc]])."
+    ],
+    flags: [
+      { type: "priority", text: "Only weight 1 is used (any other weighting is replaced), and no quadratic models (<b>Linear models only</b> is not used)." }
+    ],
+    done: "Log-log fitting chosen (with the option)", cond: true },
+  { stage: "cal", title: "LOD and LLOQ", summary: "From the zero calibrant (Cal0)",
+    scope: ["global curve", "each batch"], options: ["llox_method", "use_rsd20"],
+    what: [
+      "The LOD and LLOQ signals: 3 and 10 × the Cal0 mean, or the Cal0 mean + 3 and 10 SD.",
+      "LOD: the lowest level whose mean signal is above the LOD signal. LLOQ: the lowest level above the LLOQ signal (and, with <b>RSD 20% precision threshold</b>, with an RSD% of at most 20%).",
+      "Always on the signals in their original scale, also with <b>Log scale</b> (only the curve is fitted in log-log scale), so the limits are the same with and without it."
+    ],
+    flags: [
+      { type: "fallback", text: "No level above the LLOQ signal (with RSD% ≤ 20%): no valid range (see [[range]])." },
+      { type: "fallback", text: "No signal in Cal0: both signals are 0, so the LOD (and often the LLOQ) is the lowest level with any signal; a sample with signal 0 is still not detected ([[conc]])." },
+      { type: "fallback", text: "A batch without the replicates the method needs (2 Cal0, or 2 per level for the RSD 20% threshold): that batch uses the global curve ([[batchglobal]])." }
+    ],
+    done: "LOD and LLOQ found" },
+  { key: "range", stage: "cal", title: "Calibration range", summary: "From the LLOQ up to the top level of the curve",
+    scope: ["global curve", "each batch"], options: ["optimize_cal_points", "min_cal_points"],
+    what: [
+      "Bottom: the LLOQ level. Top: the highest level, or with <b>Optimize calibration curves based on sample range</b> the level just above the highest signal of the study samples (QCs left out).",
+      "The levels outside the range are not used for the fit."
+    ],
+    flags: [
+      { type: "priority", text: "The minimum number of levels wins over <b>Optimize</b>: a cut range is extended upwards to at least the minimum (3, or the number set)." },
+      { type: "fallback", text: "No study sample or QC at or above the LLOQ signal: the full range up to the highest level (not cut)." },
+      { type: "fallback", text: "Fewer levels than the minimum from the LLOQ up: no valid range." }
+    ],
+    done: "Calibration range set (LLOQ to the top level)" },
+  { stage: "cal", title: "Keep curves without a valid range", summary: "A forced range instead of no curve",
+    scope: ["global curve", "each batch"], options: ["keep_all_calcurves", "min_cal_points"], optional: true,
+    what: [
+      "A compound without a valid range gets one from its LLOQ (or the lowest level above 0) to the highest level, with at least the minimum number of levels. It is marked as kept."
+    ],
+    flags: [
+      { type: "priority", text: "A kept batch curve is replaced by a valid global curve where there is one ([[batchglobal]])." }
+    ],
+    done: "Curves without a valid range kept and marked (with the option)", cond: true },
+  { key: "fit", stage: "cal", title: "Fit the curves", summary: "Linear (and quadratic) models, with weighting",
+    scope: ["global curve", "each batch"], options: ["linear_only", "weight"],
+    what: [
+      "Linear models, and quadratic ones unless <b>Linear models only</b>. With the weighting set, or with <b>Largest R²</b> all of 1, 1/x, 1/x².",
+      "The model with the largest R² is used; a quadratic model gets a penalty of 0.01 on its R² only for this choice (a linear one is preferred when they fit about as well). The R² reported is the real one of the chosen model."
+    ],
+    flags: [
+      { type: "priority", text: "With log scale: one straight line in log-log scale, weight 1, no quadratic models; its R² is that of the log-log fit ([[log]])." }
+    ],
+    done: "Curves fitted (model and weighting with the largest R²)" },
+  { key: "uloq", stage: "cal", title: "Linear range (ULOQ)", summary: "Where the curve stops being linear",
+    scope: ["global curve", "each batch"], options: ["linear_range_tol", "enforce_linear_range", "log_calibration", "min_cal_points"],
+    what: [
+      "Linear curves: the top level is dropped while its back-calculated mean deviates more than the tolerance, down to 3 levels; the ULOQ is the top level left. With log scale: SCALiR instead, run again without the points above its result until the ULOQ is stable. Quadratic curves (without log scale) have no ULOQ.",
+      "The ULOQ is always the actual top of the linear range, whatever the options. Without <b>Enforce linear range</b> it is only shown; with it, the curve is cut at the ULOQ and refitted."
+    ],
+    flags: [
+      { type: "priority", text: "The minimum number of levels wins for the curve, not for the ULOQ: a cut curve keeps at least that many levels, so it can end above its ULOQ; the levels in between are marked as above the ULOQ, and the note names them." },
+      { type: "priority", text: "<b>Log scale</b> wins over the tolerance: SCALiR decides." }
+    ],
+    done: "ULOQ found (curves cut with “Enforce”)" },
+  { key: "r2", stage: "cal", title: "Minimum R²", summary: "Curves with a lower R² not valid",
+    scope: ["global curve", "each batch"], options: ["r2_filter", "keep_all_calcurves"], optional: true,
+    what: [ "The R² of the final curve (after [[uloq]]). Below the minimum: the curve is not valid (no concentrations, not exported)." ],
+    flags: [
+      { type: "priority", text: "<b>Keep all calibration curves</b> wins: the curve is kept and marked instead." }
+    ],
+    done: "Curves below the minimum R² not valid (with the option)", cond: true },
+  { key: "conc", stage: "cal", title: "Concentrations and the LOD/LLOQ rules", summary: "The samples calculated from the curves",
+    scope: ["global curve", "each batch"], options: ["impute_llox", "keep_all_calcurves"],
+    what: [
+      "Each sample's concentration from its signal. Below the LOD signal: LLOQ/4; below the mean signal of the LLOQ level: LLOQ/2; above it but below the LLOQ: the LLOQ.",
+      "A signal of 0 is never detected (LLOQ/4), also when the LOD signal is 0 (no signal in Cal0).",
+      "Above the ULOQ: marked “> ULOQ, within curve” or “> ULOQ, extrapolated” above the top of the curve.",
+      "A compound is exported only if a study sample (not a QC) is above its LLOQ."
+    ],
+    flags: [
+      { type: "priority", text: "The export decision uses the replaced values, so the same compounds are exported with or without <b>Replace values below the LOD/LLOQ</b> ([[ndnq]])." },
+      { type: "priority", text: "<b>Keep all calibration curves</b> wins over the export rule: every compound with a curve is exported, also without a study sample above its LLOQ (e.g. data with QCs only); the processing history marks it as a fallback." }
+    ],
+    done: "Concentrations calculated; LOD/LLOQ rules applied" },
+  { key: "batchglobal", stage: "cal", title: "Batch curve or global curve", summary: "Which curve each batch and compound uses",
+    scope: ["each batch"], options: ["per_batch", "average_cal_reps"],
+    what: [
+      "The global curve (all batches) is always fitted first. Then each batch gets its own curves, if it can.",
+      "The calibration used per batch is shown as <b>Batch</b>, <b>Batch + Global</b> or <b>Global</b>."
+    ],
+    flags: [
+      { type: "priority", text: "A valid batch curve wins over the global one." },
+      { type: "fallback", text: "A compound without a valid range in the batch (or only a kept one): the global curve, if it is valid there (“Batch + Global”)." },
+      { type: "fallback", text: "A batch that cannot be calibrated (no calibration samples, too few replicates, or none valid): the global curve for all its compounds (“Global”)." }
+    ],
+    done: "Each batch on its own or the global curve" },
+  { key: "blanksq", stage: "cal", title: "Blanks quantified", summary: "For the exported tables",
+    scope: ["each batch"], options: [],
+    what: [ "The blank samples (normalized, not blank-subtracted) are calculated with the final calibration of their batch." ],
+    flags: [],
+    done: "Blanks quantified" },
+  { key: "ndnq", stage: "cal", title: "Values below the LOD/LLOQ", summary: "Replaced, or no value (n.d. / n.q.)",
+    scope: ["each batch"], options: ["impute_llox"],
+    what: [ "With <b>Replace values below the LOD/LLOQ</b> off, the replaced values are removed: reported as n.d. (below the LOD) and n.q. (below the LLOQ)." ],
+    flags: [],
+    done: "Values below the LOD/LLOQ kept replaced or removed (n.d. / n.q.)" },
+
+  // ---- Export ----
+  { key: "history", stage: "export", title: "The processing history", summary: "What each step did with each feature and sample",
+    scope: ["each data version", "all samples"], options: [],
+    what: [
+      "Every step above logs what it removes and where it needs a fallback, as it goes: settings not used ([[settingsfix]]), samples not corrected by a vIS ([[vis]]), failed IS ([[failedis]]), outlier samples ([[outlier]]), replaced IS zeros ([[iszeros]]), a normalization method not computed ([[norm]]), the best method chosen without QC replicates ([[best]]), features removed by the blank filter, or the filter skipped ([[blankfilter]]), features removed by the QC RSD% filter ([[qcrsd]]), batches without blanks ([[blanksub]]), per batch and compound the curve used or why there is none ([[range]] to [[batchglobal]]), levels above the ULOQ ([[uloq]]), and compounds exported only because of <b>Keep all calibration curves</b>.",
+      "At the end of the processing, the log is made into a <b>feature history</b> (one row per feature of the file and data version, a column per step), a <b>sample history</b> and the list of all <b>events</b>.",
+      "Shown in the app (page 1, tab <i>Processing history</i>: where the features ended, the fallbacks and removals per step, the full tables) and the internal report (1.1), and exported with the tables (<code>….history.xlsx</code>, each sheet also as <code>.csv</code>)."
+    ],
+    flags: [],
+    done: "Processing history saved" },
+  { stage: "export", title: "Final normalization method", summary: "Which data version is reported and exported",
+    scope: ["page 5"], options: ["final_norm"],
+    what: [
+      "The reports and the exported tables use one of the four versions; the best one ([[best]]) is preselected.",
+      "The internal report, the external report and the Excel tables, with the processing history of that version ([[history]]), are made from it."
+    ],
+    flags: [
+      { type: "fallback", text: "Without calibration (non-targeted mode): no external (PDF) report; the reason is shown instead." }
+    ],
+    done: "Reported and exported" }
+];
+
+// ---------------------------------------------------------------------------------------------
+// Drawing
+// ---------------------------------------------------------------------------------------------
+var ICON_CHEVRON = '<svg class="icon chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+var FLAG_LABEL = { fallback: "&#9888; fallback", priority: "&#8644; priority", stop: "&#10005; stop" };
+
+function el(tag, cls, html) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html != null) e.innerHTML = html;
+  return e;
+}
+
+var container = document.getElementById("stages");
+var stepEls = [];
+STEPS.forEach(function (s, i) { s.n = i + 1; });
+// "[[key]]" in a text: "step N" of the step with that key (the numbers follow the order above)
+var KEYS = {};
+STEPS.forEach(function (s) { if (s.key) KEYS[s.key] = s.n; });
+function refs(text) {
+  return text.replace(/\[\[(\w+)\]\]/g, function (m, k) { return KEYS[k] ? "step " + KEYS[k] : m; });
+}
+STEPS.forEach(function (s) {
+  s.what = s.what.map(refs);
+  s.flags.forEach(function (f) { f.text = refs(f.text); });
+});
+Object.keys(OPTIONS).forEach(function (id) { OPTIONS[id].def = refs(OPTIONS[id].def); });
+
+STAGES.forEach(function (stage) {
+  var sec = el("section", "stage");
+  sec.style.setProperty("--stage-color", stage.color);
+  var head = el("div", "stage-head");
+  var dot = el("span", "dot"); dot.style.background = stage.color;
+  head.appendChild(dot);
+  head.appendChild(el("h2", null, stage.title));
+  head.appendChild(el("span", "where", stage.where));
+  sec.appendChild(head);
+  var ol = el("ol", "steps");
+  STEPS.filter(function (s) { return s.stage === stage.id; }).forEach(function (s) {
+    var li = el("li", "step" + (s.optional ? " optional" : ""));
+    li.id = "step-" + s.n;
+    li.dataset.options = s.options.join(" ");
+    var btn = el("button", "step-head");
+    btn.type = "button";
+    btn.setAttribute("aria-expanded", "false");
+    var tags = s.scope.map(function (x) { return '<span class="chip scope">' + x + '</span>'; });
+    if (!s.optional) tags.unshift('<span class="chip always">always</span>');
+    s.options.forEach(function (o) {
+      tags.push('<span class="chip opt" data-opt="' + o + '">' + OPTIONS[o].label + '</span>');
+    });
+    var counts = {};
+    s.flags.forEach(function (f) { counts[f.type] = (counts[f.type] || 0) + 1; });
+    ["stop", "fallback", "priority"].forEach(function (t) {
+      if (counts[t]) tags.push('<span class="chip ' + t + '">' + FLAG_LABEL[t] + (counts[t] > 1 ? " ×" + counts[t] : "") + '</span>');
+    });
+    btn.innerHTML = '<span class="num">' + s.n + '</span>' +
+      '<span class="head-main"><span class="title">' + s.title + '</span>' +
+      '<div class="summary">' + s.summary + '</div>' +
+      '<div class="tags">' + tags.join("") + '</div></span>' + ICON_CHEVRON;
+    li.appendChild(btn);
+
+    var body = el("div", "body");
+    var html = "<h4>What happens</h4><ul>" + s.what.map(function (w) { return "<li>" + w + "</li>"; }).join("") + "</ul>";
+    if (s.flags.length) {
+      html += "<h4>Fallbacks and priorities</h4>" + s.flags.map(function (f) {
+        return '<div class="flag ' + f.type + '"><b>' + FLAG_LABEL[f.type] + "</b><span>" + f.text + "</span></div>";
+      }).join("");
+    }
+    var before = STEPS.slice(0, s.n - 1);
+    if (before.length) {
+      html += "<h4>Already done to the data</h4><ul class=\"done-list\">" + before.map(function (b) {
+        return '<li class="' + (b.cond ? "cond" : "") + '">' + b.n + ". " + b.done + "</li>";
+      }).join("") + '</ul><div class="note-small">○ only with its option</div>';
+    }
+    body.innerHTML = html;
+    li.appendChild(body);
+    btn.addEventListener("click", function () { setOpen(li, !li.classList.contains("open")); });
+    ol.appendChild(li);
+    stepEls.push(li);
+  });
+  sec.appendChild(ol);
+  container.appendChild(sec);
+});
+
+function setOpen(li, open) {
+  li.classList.toggle("open", open);
+  li.querySelector(".step-head").setAttribute("aria-expanded", open ? "true" : "false");
+}
+document.getElementById("expand-all").addEventListener("click", function () { stepEls.forEach(function (li) { setOpen(li, true); }); });
+document.getElementById("collapse-all").addEventListener("click", function () { stepEls.forEach(function (li) { setOpen(li, false); }); });
+
+// ---------------------------------------------------------------------------------------------
+// Show an option: the steps it is used in highlighted, the others faded
+// ---------------------------------------------------------------------------------------------
+var select = document.getElementById("opt-select");
+var groups = {};
+Object.keys(OPTIONS).forEach(function (id) {
+  var g = OPTIONS[id].group;
+  if (!groups[g]) { groups[g] = el("optgroup"); groups[g].label = g; select.appendChild(groups[g]); }
+  var o = el("option", null, OPTIONS[id].label);
+  o.value = id;
+  groups[g].appendChild(o);
+});
+var info = document.getElementById("opt-info");
+select.addEventListener("change", function () {
+  var id = select.value;
+  document.body.classList.toggle("filtering", !!id);
+  document.querySelectorAll(".chip.opt").forEach(function (c) { c.classList.toggle("hit", c.dataset.opt === id); });
+  var hits = stepEls.filter(function (li) { return id && li.dataset.options.split(" ").indexOf(id) >= 0; });
+  stepEls.forEach(function (li) { li.classList.toggle("hit", hits.indexOf(li) >= 0); });
+  if (!id) { info.classList.remove("show"); return; }
+  info.innerHTML = "<b>" + OPTIONS[id].label + "</b> (default: " + OPTIONS[id].def + ") is used in step" +
+    (hits.length > 1 ? "s " : " ") + hits.map(function (li) { return li.id.replace("step-", ""); }).join(", ") + ".";
+  info.classList.add("show");
+  if (hits.length) hits[0].scrollIntoView({ behavior: "smooth", block: "center" });
+});
+</script>
+</body>
+</html>
